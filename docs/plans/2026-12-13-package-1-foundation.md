@@ -88,7 +88,7 @@ Unit tests sit next to their code as `*.test.ts`. Browser tests go in `tests/e2e
   - npm scripts: `dev`, `build` (`vite build` → `dist/`), `preview`, `typecheck`, `test:e2e`. Later tasks add scripts but don't rename these.
   - Aliases `$core`, `$state`, `$playback`, `$ui`, each mapped to `src/<layer>`, in both Vite and `tsconfig.app.json`.
 
-- [ ] **Step 1: Branch and identity**
+- [x] **Step 1: Branch and identity**
 
 The branch `v1-foundation` already exists, holding the planning documents. Work on it:
 
@@ -98,7 +98,7 @@ git config user.name "Cristian Vasilache"
 git config user.email "greyfocus@users.noreply.github.com"
 ```
 
-- [ ] **Step 2: Manifest, install, setup script**
+- [x] **Step 2: Manifest, install, setup script**
 
 `package.json` fields:
 - `"name": "astrochord"`, `"version": "0.0.0"`, `"private": true`, `"license": "MIT"`, `"type": "module"`.
@@ -114,7 +114,7 @@ Install with `npm install --save-exact`, at the exact versions above:
 
 `scripts/setup.sh` (POSIX `sh`, `set -eu`, executable) runs `npm ci`, then `npx playwright install chromium webkit`. The browser install is a quick no-op when the browsers are already present. A comment notes that a fresh Linux machine needs `npx playwright install --with-deps chromium webkit`, run as root.
 
-- [ ] **Step 3: Write the failing browser test** in `tests/e2e/smoke.test.ts`
+- [x] **Step 3: Write the failing browser test** in `tests/e2e/smoke.test.ts`
 
 ```ts
 test('shows the placeholder page cleanly', async ({ page }) => {
@@ -149,12 +149,12 @@ Compare against `clientWidth`, not `innerWidth`. Under Chromium's mobile emulati
 | `desktop-webkit` | `Desktop Safari` | webkit |
 | `desktop-chromium` | `Desktop Chrome` | chromium |
 
-- [ ] **Step 4: Run it to verify it fails**
+- [x] **Step 4: Run it to verify it fails**
 
 Run: `npm run test:e2e` (script: `playwright test`)
 Expected: FAIL. The webServer can't start because there's no app yet.
 
-- [ ] **Step 5: Build the placeholder app**
+- [x] **Step 5: Build the placeholder app**
 
 - `index.html`:
   - `<html lang="en">`;
@@ -184,16 +184,16 @@ Expected: FAIL. The webServer can't start because there's no app yet.
 
 Don't add an ambient `declare module '*.svelte'` shim. It hides real type errors.
 
-- [ ] **Step 6: Run the checks to verify they pass**
+- [x] **Step 6: Run the checks to verify they pass**
 
 Run: `npm run typecheck && npm run test:e2e`
 Expected: 0 errors and 0 warnings; 6 passed.
 
-- [ ] **Step 7: Prove the overflow check fires**
+- [x] **Step 7: Prove the overflow check fires**
 
 Temporarily add `<div style="width: 2000px">wide</div>` to `App.svelte`. `npm run test:e2e` should fail in all six projects on `overflow`. Remove the element, and the tests should pass again.
 
-- [ ] **Step 8: Commit**
+- [x] **Step 8: Commit**
 
 Title: `Scaffold the app with a placeholder page`.
 
