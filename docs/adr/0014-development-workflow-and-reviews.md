@@ -1,7 +1,7 @@
 # 0014. Development workflow, model roles and reviews
 
 - **Date:** 2026-12-13
-- **Status:** Proposed
+- **Status:** Accepted
 
 ## Context
 

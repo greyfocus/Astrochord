@@ -1,7 +1,7 @@
 # 0015. Licence allowlist amendments
 
 - **Date:** 2026-12-13
-- **Status:** Proposed
+- **Status:** Accepted
 - **Amends:** ADR 0013 (licence rules only; the rest stands)
 
 ## Context

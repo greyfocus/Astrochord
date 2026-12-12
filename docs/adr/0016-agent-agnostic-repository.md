@@ -1,7 +1,7 @@
 # 0016. Agent-agnostic repository
 
 - **Date:** 2026-12-13
-- **Status:** Proposed
+- **Status:** Accepted
 - **Amends:** ADR 0001, ADR 0006 and the v1 design (where they name
   `CLAUDE.md` as the living guidance document); ADR 0009 (commit trailer, branch names)
 
