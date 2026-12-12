@@ -12,8 +12,10 @@ pull request would give nothing to try on an iPhone until the very end. The
 riskiest part on a phone, audio playback in iOS Safari, should be proven
 early.
 
-Each package below gets its own plan in `docs/plans/`, its own branch and
-pull request, and its own Cloudflare preview. "One branch and pull request
+Each package below gets its own plan in `docs/plans/`, its own branch
+(`v1-foundation`, `v1-walking-skeleton`, `v1-theory-and-keys`,
+`v1-parts-and-visuals`, `v1-explorer-and-presets`) and pull request, and
+its own Cloudflare preview. "One branch and pull request
 per spec" (ADR 0009) applies per package: this document is the spec each
 package's plan argues from, together with the v1 design.
 
@@ -23,7 +25,7 @@ The order is a thin end-to-end slice first, then widening it.
 
 | # | Package | What can be tried afterwards |
 |---|---------|------------------------------|
-| 1 | **Foundation** | A deployed placeholder page. Tooling, quality gates, CI, dependency and licence checks, `CLAUDE.md`. Nothing musical. |
+| 1 | **Foundation** | A deployed placeholder page. Tooling, quality gates, CI, dependency and licence checks, `AGENTS.md`. Nothing musical. |
 | 2 | **Walking skeleton** | Tap a chord and hear it on an iPhone. Major keys only, diatonic triads, a progression that loops with play/stop, close voicing, a block pattern, Tone.js playback with an electric piano, silent-switch workaround. Passes through every layer (`core → playback → state → ui`). |
 | 3 | **Theory and keys** | All 12 keys and the 6 scales with correct spelling, seventh chords, borrowed chords, harmonic-function colours with hints, tempo, time signature, saved state. |
 | 4 | **Parts and visuals** | Voicings and voice leading, rhythm patterns, the arpeggiator, step grids, note list, piano roll, lit keyboard. |
@@ -60,8 +62,9 @@ in CI.
   checks of ADR 0013.
 - A plain Git pre-commit hook and a GitHub Actions workflow running all
   gates.
-- `CLAUDE.md` and a short `README.md`.
-- A setup script for cloud sessions.
+- `AGENTS.md` (with `CLAUDE.md` importing it, ADR 0016) and a short
+  `README.md`.
+- `scripts/setup.sh`, one setup script for every agent environment.
 
 **Done when** the pull request's CI is green, the Cloudflare preview shows
 the placeholder page on an iPhone, and a deliberately broken change (a

@@ -1,61 +1,71 @@
-# 0014. Development workflow, models and reviews
+# 0014. Development workflow, model roles and reviews
 
 - **Date:** 2026-12-13
-- **Status:** Accepted
+- **Status:** Proposed
 
 ## Context
 
-Astrochord is built by AI agents across many sessions. Quality depends less
-on any single session than on a repeatable process: agreeing what to build,
-planning it, building it test-first, and having every part checked by a
-reviewer who did not write it. Different steps need different strengths:
-design and review need judgement, implementation from a detailed plan
-needs speed and consistency. Gaps, meaning requirements with no code or
-test and inputs nobody thought about, are the most common failure and
-the easiest to miss for the author.
+Astrochord is built by AI agents across many sessions, and not always by
+the same agent (ADR 0016). Quality depends less on any single session than
+on a repeatable process: agreeing what to build, planning it, building it
+test-first, and having every part checked by a reviewer who did not write
+it. Different steps need different strengths. Design and review need
+judgement. Implementation from a detailed plan needs speed and
+consistency. Gaps are the most common failure, and the easiest for the
+author to miss. A gap is a requirement with no code or test, or an input
+nobody thought about.
 
 ## Decision
 
-**Skills.** Work follows the Superpowers skills:
+**Phases.** Every piece of work goes through these phases in order:
 
-1. *brainstorming* → an agreed spec in `docs/specs/`;
-2. *writing-plans* → a plan in `docs/plans/`;
-3. *subagent-driven-development* → implementation, task by task, with
-   *test-driven-development* for all of `core`;
-4. *requesting-code-review* and *verification-before-completion* before
-   claiming anything is done;
-5. *finishing-a-development-branch* → the pull request.
+1. **Design:** agree what to build, recorded as a spec in `docs/specs/`.
+2. **Plan:** break it into tasks, each with its own tests, in
+   `docs/plans/`.
+3. **Plan review:** a fresh reviewer checks the plan against the spec.
+4. **Implementation:** task by task. All of `core` is built test-first.
+5. **Task review:** after each task, a fresh reviewer checks it.
+6. **Branch review:** before the pull request, a fresh reviewer checks
+   the whole branch.
+7. **Pull request:** reviewed and merged by the owner.
 
-**Models and effort per phase.**
+**Roles and models.** Each role has a model tier. Each agent maps the
+tiers onto its own models.
 
-| Phase | Model | Effort |
-|-------|-------|--------|
-| Brainstorming, design, planning (the main session) | Opus | medium |
-| Implementing a task (subagent) | Sonnet | medium |
-| Every review: plan, task, whole branch (subagent) | Opus | high |
+| Role | Tier | Effort | Claude Code mapping |
+|------|------|--------|---------------------|
+| Planner (design, plan; the main session) | strongest reasoning model | medium | Opus, medium |
+| Implementer (one task at a time) | fast coding model | medium | Sonnet, medium |
+| Reviewer (plan, task, branch) | strongest reasoning model | high | Opus, high |
 
-The main session's model and effort are set by the person running it.
-Subagents get theirs explicitly when dispatched.
+Agents that can't run subagents do the phases themselves in sequence. In
+that case each review starts from a fresh context: a new session, or a
+reviewer subagent where one is available.
 
-**Reviews.** Nothing is handed over or merged unreviewed:
+**Reviews.**
 
-- **Plan review:** before the plan goes to the owner, a fresh reviewer
-  checks it against the spec for missing requirements, ambiguous steps,
-  inconsistent names and untested failure modes. Findings are fixed or
-  brought to the owner.
-- **Task review:** after each task, a fresh reviewer checks spec
-  compliance (everything asked is built and tested, nothing extra), then
-  code quality (ADR 0006 rules, clarity, test quality). Findings go back to
-  an implementer and are re-reviewed until clean.
-- **Branch review:** before the pull request, a fresh reviewer checks the
-  whole branch against the spec and the plan, looking especially for
-  missing pieces across tasks.
+- **Plan review:** the reviewer looks for missing requirements, ambiguous
+  steps, inconsistent names, wrong technical claims and untested failure
+  modes. Findings are fixed or brought to the owner.
+- **Task review:** first spec compliance (everything asked is built and
+  tested, nothing extra), then code quality (ADR 0006 rules, clarity, test
+  quality). Findings go back to an implementer and are re-reviewed until
+  clean.
+- **Branch review:** the whole branch against the spec and the plan,
+  looking especially for pieces missing between tasks.
 - Every review states explicitly what is **missing**, not only what is
   wrong.
-- The owner reviews and merges the pull request.
 
-**Plans** are kept in `docs/plans/`. Checkboxes are ticked during
-execution; otherwise plans are treated like specs and not rewritten later.
+**Plans** are kept in `docs/plans/`. Each task's commit ticks its own
+checkboxes. Otherwise plans are treated like specs and not rewritten
+later.
+
+**Claude Code** runs these phases with the Superpowers skills:
+brainstorming, writing-plans, subagent-driven-development,
+test-driven-development, requesting-code-review,
+verification-before-completion and finishing-a-development-branch. Other
+agents use their own equivalents. The phases and reviews are the rule;
+the skills are one way to follow it.
 
 ## Consequences
 
@@ -74,3 +84,5 @@ execution; otherwise plans are treated like specs and not rewritten later.
   before anyone sees them.
 - **Owner review only:** the owner's hands-on time is for trying the
   product (ADR 0007), not for catching bugs.
+- **Tie the process to one agent's skills:** less to write down, but
+  other agents couldn't follow it (ADR 0016).
