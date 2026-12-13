@@ -1,19 +1,12 @@
 import { expect, test } from '@playwright/test';
+import { collectErrors, horizontalOverflow } from './helpers.ts';
 
 test('shows the page cleanly', async ({ page }) => {
-  const errors: string[] = [];
+  const errors = collectErrors(page);
 
-  page.on('console', (m) => {
-    if (m.type() === 'error') errors.push(m.text());
-  });
-  page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1, name: 'Astrochord' })).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-  const overflow = await page.evaluate(
-    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-  );
-
-  expect(overflow).toBeLessThanOrEqual(0);
+  expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
   expect(errors).toEqual([]);
 });

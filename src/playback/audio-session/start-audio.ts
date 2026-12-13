@@ -21,14 +21,12 @@ export function setPlaybackSession(host: AudioHost): void {
   }
 }
 
-/** Resumes the context. `resume` runs before this returns, so it stays inside the tap. */
-export function resumeAudio(context: ResumableContext): Promise<void> {
-  return context.resume();
-}
-
-/** Resumes a context iOS has suspended or interrupted; a failure is left for the next tap. */
+/**
+ * Resumes a context iOS has suspended or interrupted. `resume` runs before this returns, so it stays
+ * inside the tap; a failure is left for the next tap.
+ */
 export function wakeAudio(context: ResumableContext): void {
   if (context.state !== 'running') {
-    resumeAudio(context).catch(() => undefined);
+    context.resume().catch(() => undefined);
   }
 }

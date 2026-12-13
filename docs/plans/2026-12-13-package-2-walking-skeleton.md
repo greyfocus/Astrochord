@@ -596,7 +596,7 @@ Commit: `Build the chord palette, progression and transport`.
 **Interfaces:**
 - Consumes: `App` (`connectAudio` prop) and the `ConnectAudio` type from `$ui/audio-link.svelte.js`; `setPlaybackSession`, `resumeAudio`, `wakeAudio`; `Player`, `createIntervalTicker`, `TICK_INTERVAL_MS`; `createSynthEngine` (dynamic import); `seconds`.
 
-- [ ] **Step 1: Write the failing browser tests** in `tests/e2e/walking-skeleton.test.ts`
+- [x] **Step 1: Write the failing browser tests** in `tests/e2e/walking-skeleton.test.ts`
 
 Collect console errors and page errors as in `smoke.test.ts`, and assert that there are none at the end of each test. Count `AudioContext` constructions with `page.addInitScript` (wrap `window.AudioContext` in a subclass that increments a counter), and assert exactly 1 after the flow: this keeps Tone.js from ever creating its own (ADR 0022).
 
@@ -608,11 +608,11 @@ Collect console errors and page errors as in `smoke.test.ts`, and assert that th
 - **Edit:** add 8 chords; the palette is disabled and the full text shows. Remove one, and the palette is enabled again. Press `Clear`: `Tap a chord to start.` shows, and `Play` is disabled.
 - **Narrow phone:** at `page.setViewportSize({ width: 320, height: 640 })`, after adding 8 chords, no horizontal overflow, measured as in the smoke test.
 
-- [ ] **Step 2: Run to verify they fail**
+- [x] **Step 2: Run to verify they fail**
 
 Run: `npm run test:e2e`. Expected: FAIL. The stand-in `connectAudio` from Task 7 rejects, so `Sound on.` never shows.
 
-- [ ] **Step 3: Implement `src/main.ts`**
+- [x] **Step 3: Implement `src/main.ts`**
 
 ```ts
 const connectAudio: ConnectAudio = async () => {
@@ -632,13 +632,13 @@ mount(App, { target, props: { connectAudio } });
 
 The comments in this code block are notes for the implementer; the code itself needs no comment. Change the `src/main.ts` reason in `COVERAGE_EXCLUSIONS` to "App wiring: creates the AudioContext and the engine, covered by the browser tests". In `README.md`, add one line after the description on what can be tried so far: tap chords in C major, then loop them.
 
-- [ ] **Step 4: Run to verify they pass**
+- [x] **Step 4: Run to verify they pass**
 
 Run: `npm run check && npm run test:e2e`. Expected: all gates pass, and every e2e test passes in all six projects.
 
 If WebKit in CI cannot start audio, report it to the owner rather than loosening the assertion. A spike showed `AudioContext` resuming in Playwright's Linux WebKit.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 Commit: `Wire the sound engine into the page`.
 
