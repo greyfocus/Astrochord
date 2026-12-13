@@ -50,7 +50,7 @@ const importSelectors = (groups, { dynamic }) =>
     const re = `/${patterns.map(patternToRegex).join('|')}/`;
     return [
       ...(dynamic ? [{ selector: `ImportExpression[source.value=${re}]`, message }] : []),
-      { selector: `TSImportType[argument.literal.value=${re}]`, message },
+      { selector: `TSImportType[source.value=${re}]`, message },
     ];
   });
 
