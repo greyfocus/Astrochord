@@ -1,7 +1,7 @@
 # 0022. A sound engine interface that fits sample libraries
 
 - **Date:** 2026-12-13
-- **Status:** Proposed
+- **Status:** Accepted
 - **Amends:** ADR 0021 (the shape of `SoundEngine` and what `core` knows
   about sounds; the module split, lint rules and wiring stand)
 
