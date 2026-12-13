@@ -15,6 +15,7 @@ test('the walk finds test files', () => {
 
 test('no test or spec file sits under a dot-folder (the project includes do not match them)', () => {
   const hidden = files.filter((file) => hasDotSegment(file));
+
   expect(hidden).toEqual([]);
 });
 
@@ -26,7 +27,9 @@ test('every test or spec file is matched by exactly one Vitest project', () => {
         ['unit', UNIT_TEST_INCLUDE],
         ['component', COMPONENT_TEST_INCLUDE],
       ].filter(([, globs]) => (globs as string[]).some((glob) => matchesGlob(file, glob)));
+
       return matches.length === 1 ? [] : [`${file}: matched by ${String(matches.length)} projects`];
     });
+
   expect(problems).toEqual([]);
 });
