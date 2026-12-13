@@ -552,7 +552,7 @@ Behaviour:
 - **Following the music:** while playing, a `requestAnimationFrame` loop in an `$effect` with clean-up reads `player.currentStep()`. The chip of bar `floor(step / 16)` gets `aria-current="true"` and a visible highlight.
 - **Layout:** fits a 320 px wide phone without horizontal scrolling. The palette wraps. Tap targets are at least 44 px. Keep the package 1 colours.
 
-- [ ] **Step 1: Write the failing component tests**
+- [x] **Step 1: Write the failing component tests**
 
 Use `FakeSoundEngine`, `ManualClock`, `ManualTicker` and `TEST_SOUND` with a real `Player`, through a `connect` stub whose rig has a spy `wake`.
 
@@ -574,13 +574,13 @@ Use `FakeSoundEngine`, `ManualClock`, `ManualTicker` and `TEST_SOUND` with a rea
   - Removing the last chord while playing turns the button back to `Play`.
 - `ChordPalette`, `ProgressionStrip` and `Transport` tests cover their props: labels, disabled state, `aria-current` on the given chip, the callbacks and the empty text.
 
-- [ ] **Step 2: Run to verify they fail**
+- [x] **Step 2: Run to verify they fail**
 
 Run: `npx vitest run --project component`. Expected: FAIL.
 
-- [ ] **Step 3: Implement** the components and `App`.
+- [x] **Step 3: Implement** the components and `App`.
 
-- [ ] **Step 4: Verify and commit**
+- [x] **Step 4: Verify and commit**
 
 Run: `npm run check`. `src/ui` meets 80% lines and 70% branches.
 Commit: `Build the chord palette, progression and transport`.
