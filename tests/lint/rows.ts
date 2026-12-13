@@ -8,16 +8,17 @@ import {
   type FailRow,
   type Row,
 } from './rows-groups.ts';
+import { numberFailRows, numberPassRows } from './rows-numbers.ts';
 
 // Generators for the limit rows. Each makes code exactly at, or one over, a limit.
 const statements = (n: number) =>
-  Array.from({ length: n }, (_, i) => `v(${String(i)});`).join('\n');
+  Array.from({ length: n }, (_, i) => `v${String(i)}();`).join('\n');
 const functionOfLines = (n: number) => `export function f() {\n${statements(n - 2)}\n}`;
 const fileOfLines = (n: number) => `${statements(n)}\n`;
 const params = (n: number) =>
   `export const f = (${Array.from({ length: n }, (_, i) => `p${String(i)}: number`).join(', ')}) => 0;`;
 const branches = (n: number) =>
-  `export function f(x: number) {\n${Array.from({ length: n }, (_, i) => `if (x === ${String(i)}) { v(x); }`).join('\n')}\n}`;
+  `export function f(x: number) {\n${Array.from({ length: n }, (_, i) => `if (x === 'k${String(i)}') { v(x); }`).join('\n')}\n}`;
 const nestedIfs = (n: number) =>
   `export function f(x: number) {\n${'if (x) {\n'.repeat(n)}v(x);\n${'}\n'.repeat(n)}}`;
 const nestedCallbacks = (n: number) =>
@@ -35,6 +36,7 @@ const limits: { rule: string; over: string; atLimit: string }[] = [
 export const mustFail: FailRow[] = [
   ...groupRows,
   ...audioContextRows,
+  ...numberFailRows,
   {
     name: 'svelte file creates an AudioContext',
     file: 'src/ui/X.svelte',
@@ -183,6 +185,7 @@ export const mustFail: FailRow[] = [
 
 export const mustPass: Row[] = [
   ...audioContextPassRows,
+  ...numberPassRows,
   {
     name: 'ui imports core',
     file: 'src/ui/x.ts',

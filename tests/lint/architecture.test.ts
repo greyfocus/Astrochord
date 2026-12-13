@@ -24,7 +24,8 @@ async function lintRules(code: string, filePath: string): Promise<string[]> {
   return messages.map((m) => m.ruleId ?? 'unknown');
 }
 
-const GUARDED = /^(no-restricted-|max-|complexity$|@typescript-eslint\/no-explicit-any$)/;
+const GUARDED =
+  /^(no-restricted-|max-|complexity$|@typescript-eslint\/no-explicit-any$|astrochord\/no-magic-numbers$)/;
 
 describe('architecture rules: code that must fail', () => {
   it.each(mustFail)('$name', async ({ file, code, rule }) => {
