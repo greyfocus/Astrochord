@@ -116,7 +116,7 @@ Install with `npm install --save-exact`, at the exact versions above:
 
 `scripts/setup.sh` (POSIX `sh`, `set -eu`, executable):
 - changes to the repository root (`cd "$(dirname "$0")/.."`);
-- compares the running Node major version with `.nvmrc` and fails before `npm ci`, with a message naming `.nvmrc` and the required version (D1; `tests/config/setup-script.test.ts` runs it against stand-in `node`, `npm` and `npx`);
+- compares the running Node major version with `.nvmrc` and fails before `npm ci`, with a message naming `.nvmrc` and the required version (the owner's decision on ADR 0020; `tests/config/setup-script.test.ts` runs it against stand-in `node`, `npm` and `npx`);
 - runs `npm ci`, then `npx playwright install chromium webkit`, a quick no-op when the browsers are already present.
 
 A comment notes that a fresh Linux machine needs `npx playwright install --with-deps chromium webkit`, run as root after this script, so the locked Playwright version is the one used.
@@ -226,7 +226,7 @@ Install as dev dependencies, at exact versions: `vitest`, `@vitest/coverage-v8`,
 - `.prettierignore`: `docs/`, `dist`, `coverage`, `playwright-report`, `test-results`, `package-lock.json`.
 - `vitest.config.ts`: `mergeConfig` of `vite.config.ts` with:
   - `test.include: ['src/**/*.test.ts', 'scripts/**/*.test.ts', 'tests/lint/**/*.test.ts']`, which keeps Vitest away from `tests/e2e`;
-  - `passWithNoTests: true` (removed in the branch fix wave, once both projects had tests);
+  - `passWithNoTests: true` (removed in the branch review fixes, once both projects had tests);
   - `coverage: { provider: 'v8', include: ['src/core/**/*.ts'], exclude: ['**/*.test.ts'], thresholds: { 'src/core/**/*.ts': { lines: 90 } } }`.
 
 - [x] **Step 2: Write the failing rule tests** in `tests/lint/architecture.test.ts`
@@ -715,30 +715,39 @@ Keep it short: rules and commands only, pointing to the ADRs for reasons. It mus
 
 Run: `npm run check && npm run test:e2e`, then commit with the title `Add guidance for agents and contributors`.
 
-- [ ] **Step 4: Branch review** (controller)
+- [x] **Step 4: Branch review** (controller)
 
 Get a fresh reviewer (ADR 0014) to check the whole branch against this plan and the spec, listing anything missing. Fix the findings and have the fixes re-reviewed.
 
-- [ ] **Step 5: Push and confirm CI** (controller)
+- [x] **Step 5: Push and confirm CI** (controller)
 
 Run `git push -u origin v1-foundation`. Both CI jobs must pass on GitHub. If one fails, debug it systematically before going further.
 
-- [ ] **Step 6: Cloud setup for Claude Code** (controller, Claude Code only)
+- [x] **Step 6: Cloud setup for Claude Code** (controller, Claude Code only)
 
-The cloud image puts Node 22 first on `PATH`, but `scripts/setup.sh` needs Node 24 (D1). Propose an environment setup script with `update_environment`. It is stored outside the repository, POSIX `sh` and idempotent. It points the Node 22 tools at Node 24 with symlinks, because a symlink persists for later shells and the hooks, while a `PATH` export would last only for the setup script, and it skips that part when `/opt/node24` is absent:
+The cloud image puts Node 22 first on `PATH`, but `scripts/setup.sh` needs Node 24 (ADR 0020). Propose an environment setup script with `update_environment`. It is stored outside the repository, POSIX `sh` and idempotent. It points the Node 22 tools at Node 24 with symlinks, because a symlink persists for later shells and the hooks, while a `PATH` export would last only for the setup script, and it skips that part when `/opt/node24` is absent:
 
 ```sh
+#!/bin/bash
+set -euo pipefail
+
+# Astrochord needs Node 24 (.nvmrc). Point the image's Node 22 tools at
+# Node 24, so every later shell and the Git hook use it too.
 if [ -d /opt/node24/bin ] && [ -d /opt/node22/bin ]; then
   for tool in node npm npx corepack; do
     ln -sfn "/opt/node24/bin/$tool" "/opt/node22/bin/$tool"
   done
 fi
-if [ -d Astrochord ]; then (cd Astrochord && sh scripts/setup.sh); fi
+if [ -d Astrochord ]; then
+  (cd Astrochord && sh scripts/setup.sh && npx --no -- playwright install --with-deps chromium webkit)
+fi
 ```
 
-Run the script in this container first, before proposing it. The Playwright download hosts are already reachable in this environment. If they aren't, request `cdn.playwright.dev` and `playwright.download.prss.microsoft.com` in the same call.
+After `setup.sh` it installs the browsers' system libraries as root with the locked Playwright, as `AGENTS.md` describes. Run the script in this container first, before proposing it. The Playwright download hosts are already reachable in this environment. If they aren't, request `cdn.playwright.dev` and `playwright.download.prss.microsoft.com` in the same call.
 
-- [ ] **Step 7: Open the PR, with the owner's settings in its description** (controller)
+- [ ] **Step 7: Update the PR, with the owner's settings in its description** (controller)
+
+Draft PR #2 (`v1-foundation` → `main`) has been open since plan review. Replace its description and mark it ready for review.
 
 The PR description contains:
 - the Task 5 Step 2 results;
