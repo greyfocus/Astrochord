@@ -3,6 +3,7 @@ import stylistic from '@stylistic/eslint-plugin';
 import { defineConfig, globalIgnores } from 'eslint/config';
 import svelte from 'eslint-plugin-svelte';
 import tseslint from 'typescript-eslint';
+import { MAGIC_NUMBERS_CONFIG } from './scripts/lint/magic-numbers.ts';
 
 /**
  * @param {string[]} patterns
@@ -231,6 +232,8 @@ export default defineConfig(
     },
   },
   { plugins: { '@stylistic': stylistic }, rules: SPACING },
+  // No magic numbers in src and scripts (ADR 0023).
+  MAGIC_NUMBERS_CONFIG,
   {
     files: ['**/*.test.ts', 'tests/**'],
     rules: { 'max-lines-per-function': 'off', 'max-nested-callbacks': ['error', 4] },
