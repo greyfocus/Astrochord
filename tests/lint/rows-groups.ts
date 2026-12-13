@@ -1,6 +1,8 @@
 export type Row = { name: string; file: string; code: string };
 export type FailRow = Row & { rule: string };
 
+const ENGINE_FILE = 'src/playback/synth-sounds/x.ts';
+
 // Each group pattern has a row, and the sub-path rows prove that a bare pattern covers sub-paths.
 const SPECIFIERS = {
   up: ['..', '../b'],
@@ -41,7 +43,7 @@ const blocks: { file: string; internals: string[]; forbidden: Group[] }[] = [
     forbidden: ['up', 'internals', 'tonal', 'tone', 'engine', 'svelte', 'state', 'ui'],
   },
   {
-    file: 'src/playback/synth-sounds/x.ts',
+    file: ENGINE_FILE,
     internals: ['$playback/synth-sounds/x', '$playback/q/internal', '$core/theory/chords'],
     forbidden: ['up', 'internals', 'tonal', 'engine', 'svelte', 'state', 'ui'],
   },
@@ -61,11 +63,27 @@ const ways: { how: string; rule: () => string; code: (s: string) => string }[] =
   },
 ];
 
-// A sound engine may import tone, in every import form.
-export const enginePassRows: Row[] = SPECIFIERS.tone.flatMap((specifier) =>
+// A sound engine may import tone by deep path, in every import form.
+const DEEP_TONE = ['tone/build/esm/core/Global.js', 'tone/build/esm/instrument/FMSynth.js'];
+// A name that only starts with "tone" is not Tone's entry, so the whole-entry
+// rule must not match it.
+const TONE_LOOKALIKES = ['tonebuild/esm'];
+// These reach Tone's whole entry, which creates a second AudioContext (ADR 0022).
+const WHOLE_TONE = [
+  'tone',
+  'tone/',
+  'tone/build/esm',
+  'tone/build/esm/',
+  'tone/build/esm/index',
+  'tone/build/esm/index.js',
+  'tone/build/Tone',
+  'tone/build/Tone.js',
+];
+
+export const enginePassRows: Row[] = [...DEEP_TONE, ...TONE_LOOKALIKES].flatMap((specifier) =>
   ways.map(({ how, code }) => ({
     name: `sound engine ${how} tone: ${specifier}`,
-    file: 'src/playback/synth-sounds/x.ts',
+    file: ENGINE_FILE,
     code: code(specifier),
   })),
 );
@@ -74,7 +92,7 @@ export const enginePassRows: Row[] = SPECIFIERS.tone.flatMap((specifier) =>
 export const engineBoundaryPassRows: Row[] = [
   {
     name: 'sound engine imports the player interface',
-    file: 'src/playback/synth-sounds/x.ts',
+    file: ENGINE_FILE,
     code: "import { p } from '$playback/player'; export const v = p;",
   },
   {
@@ -113,26 +131,25 @@ export const corePassRows: Row[] = [
   },
 ];
 
-export const groupRows: FailRow[] = blocks.flatMap(({ file, internals, forbidden }) =>
-  forbidden.flatMap((g) =>
-    (g === 'internals' ? internals : SPECIFIERS[g]).flatMap((specifier) =>
-      ways.map(({ how, rule, code }) => ({
-        name: `${file} ${how} ${g}: ${specifier}`,
-        file,
-        code: code(specifier),
-        rule: rule(),
-      })),
-    ),
-  ),
-);
+/** One failing row per import form for each specifier. */
+const failRows = (file: string, label: string, specifiers: string[]): FailRow[] =>
+  specifiers.flatMap((specifier) =>
+    ways.map(({ how, rule, code }) => ({
+      name: `${file} ${how} ${label}: ${specifier}`,
+      file,
+      code: code(specifier),
+      rule: rule(),
+    })),
+  );
+
+export const groupRows: FailRow[] = blocks
+  .flatMap(({ file, internals, forbidden }) =>
+    forbidden.flatMap((g) => failRows(file, g, g === 'internals' ? internals : SPECIFIERS[g])),
+  )
+  .concat(failRows(ENGINE_FILE, 'whole tone entry', WHOLE_TONE));
 
 // Only src/main.ts creates an AudioContext (ADR 0022), in every spelling of the constructor.
-const CONTEXT_FILES = [
-  'src/ui/x.ts',
-  'src/state/s/x.ts',
-  'src/playback/p/x.ts',
-  'src/playback/synth-sounds/x.ts',
-];
+const CONTEXT_FILES = ['src/ui/x.ts', 'src/state/s/x.ts', 'src/playback/p/x.ts', ENGINE_FILE];
 const CONTEXT_CODE = [
   'new AudioContext()',
   'new OfflineAudioContext(1, 1, 44100)',

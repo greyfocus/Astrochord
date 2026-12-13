@@ -151,3 +151,16 @@ describe('NoteLedger.prune', () => {
     expect(ledger.cancelFrom(at(0))).toEqual(['live']);
   });
 });
+
+describe('NoteLedger.forget', () => {
+  it('forgets one sound and keeps the others', () => {
+    const ledger = new NoteLedger<string>();
+
+    ledger.add(entry('p', 4, 8, { sound: piano }));
+    ledger.add(entry('o', 4, 8, { sound: organ }));
+    ledger.forget(piano);
+
+    expect(ledger.add(entry('p2', 0, 6, { sound: piano }))).toEqual([]);
+    expect(ledger.cancelFrom(at(0))).toEqual(['o', 'p2']);
+  });
+});

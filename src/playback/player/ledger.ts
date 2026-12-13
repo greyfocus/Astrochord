@@ -68,6 +68,11 @@ export class NoteLedger<H> {
     this.entries = this.entries.filter((e) => e.end > time);
   }
 
+  /** Forgets every note of one sound, for when the engine unloads it. */
+  forget(sound: SoundId): void {
+    this.entries = this.entries.filter((e) => e.sound !== sound);
+  }
+
   private take(match: (entry: LedgerEntry<H>) => boolean): readonly H[] {
     const taken = this.entries.filter(match);
 

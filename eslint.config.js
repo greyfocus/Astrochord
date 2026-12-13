@@ -42,6 +42,21 @@ const AUDIO_CONTEXT = {
     'Only src/main.ts creates the AudioContext; engines and the player receive it (ADR 0022).',
 };
 const NO_CONTEXT = { extraSyntax: [AUDIO_CONTEXT] };
+const BARE_TONE_MESSAGE =
+  'Import Tone.js by deep path (tone/build/esm/<file>.js): the whole entry creates its own AudioContext (ADR 0022).';
+// Every name that reaches Tone's whole entry (the package has no exports map, so a directory or an
+// extensionless path resolves to it). Spelled out, not built with patternToRegex, which would also
+// match the deep paths. One source for no-restricted-imports and the syntax selectors.
+const BARE_TONE_NAMES = String.raw`^tone(?:\/|\/build\/(?:esm(?:\/(?:index(?:\.js)?)?)?|Tone(?:\.js)?)\/?)?$`;
+const BARE_TONE = ['ImportExpression', 'TSImportType'].map((type) => ({
+  selector: `${type}[source.value=/${BARE_TONE_NAMES}/]`,
+  message: BARE_TONE_MESSAGE,
+}));
+const BARE_TONE_PATTERNS = {
+  regex: BARE_TONE_NAMES,
+  caseSensitive: true,
+  message: BARE_TONE_MESSAGE,
+};
 const SVELTE = group(
   ['svelte'],
   'core and playback are framework-free; Svelte is for state and ui (ADR 0006.1).',
@@ -87,11 +102,11 @@ const NON_LITERAL_IMPORT = {
 
 /**
  * @param {{ group: string[]; message: string }[]} groups
- * @param {{ dynamic?: boolean; extraSyntax?: { selector: string; message: string }[] }} [options]
+ * @param {{ dynamic?: boolean; extraSyntax?: { selector: string; message: string }[]; patterns?: { regex: string; message: string }[] }} [options]
  * @returns {import('eslint').Linter.RulesRecord}
  */
-const restrictImports = (groups, { dynamic = true, extraSyntax = [] } = {}) => ({
-  'no-restricted-imports': ['error', { patterns: groups }],
+const restrictImports = (groups, { dynamic = true, extraSyntax = [], patterns = [] } = {}) => ({
+  'no-restricted-imports': ['error', { patterns: [...groups, ...patterns] }],
   'no-restricted-syntax': [
     'error',
     ...extraSyntax,
@@ -264,7 +279,7 @@ export default defineConfig(
     files: ['src/playback/?*-sounds/*.{ts,svelte}'],
     rules: restrictImports(
       PLAYBACK_RESTRICTED.filter((g) => g !== TONE),
-      NO_CONTEXT,
+      { extraSyntax: [AUDIO_CONTEXT, ...BARE_TONE], patterns: [BARE_TONE_PATTERNS] },
     ),
   },
 );

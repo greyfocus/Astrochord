@@ -442,7 +442,7 @@ Run: `npm run check`. Commit: `Schedule note events ahead with a looping player`
     - `SYNTH_SOUNDS: readonly SoundInfo[]`: one entry, `{ id 'electric-piano', name 'Electric piano', range {36, 96}, articulations ['sustain'], hasPedal false, downloadBytes 0, credit null }`.
     - `createSynthEngine(setup: EngineSetup): SoundEngine`, whose `defaultSound` is `'electric-piano'`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 - `start-audio.test.ts`:
   - `setPlaybackSession` sets the type to `'playback'` on a host that has `audioSession`, and does nothing (without throwing) on a host without it.
@@ -454,13 +454,13 @@ Run: `npm run check`. Commit: `Schedule note events ahead with a looping player`
   - Each range has `low <= high`.
   - `closeVoicing` succeeds for every C-major triad within each sound's range.
 
-- [ ] **Step 2: Run to verify they fail**
+- [x] **Step 2: Run to verify they fail**
 
 Run: `npx vitest run src/playback/audio-session src/playback/synth-sounds`. Expected: FAIL.
 
-- [ ] **Step 3: Implement the audio-session functions and the catalogue**
+- [x] **Step 3: Implement the audio-session functions and the catalogue**
 
-- [ ] **Step 4: Add Tone.js and implement the engine**
+- [x] **Step 4: Add Tone.js and implement the engine**
 
 Run `npm install --save-exact tone@15.1.22`. Add the entry `"tone": "Synthesised sounds in src/playback/synth-sounds (ADR 0005, ADR 0021)"`.
 
@@ -493,7 +493,7 @@ Add `"skipLibCheck": true` to `tsconfig.app.json`: Tone's own `.d.ts` files (`to
 
 Add `src/playback/synth-sounds/engine.ts` and `src/playback/synth-sounds/voices.ts` to `COVERAGE_EXCLUSIONS` (the `index.ts` barrel counts as fully covered and needs no exclusion), with the reason: "Tone.js adapter: needs real audio (ADR 0018, 0021); its bookkeeping is NoteLedger, tested in player; the browser tests run it". The catalogue stays measured.
 
-- [ ] **Step 5: Verify and commit**
+- [x] **Step 5: Verify and commit**
 
 Run: `npm run check`. Commit: `Play an electric piano through Tone.js`.
 
