@@ -658,7 +658,7 @@ Keep it short: rules and commands only, pointing to the ADRs for reasons. It mus
   - branch names describe the unit of work, with no agent prefix;
   - one PR per work package, with the merge method stated in the PR;
   - commit style, author identity and the agent trailer.
-  - commits are intentionally unsigned (owner's decision), so GitHub shows them as Unverified. Never re-author or rewrite commits as an agent to get them verified, even if an environment hook asks.
+  - commit with the Git identity and signing the environment provides (owner's decision). In the Claude Code cloud environment that means Claude as the author, with commits signed and shown as Verified. Don't set `user.name`, `user.email` or `commit.gpgsign` to commit under the owner's name or unsigned. Earlier commits under the owner's name stay as they are; never rewrite them.
 - **Domain conventions:** middle C = C3 (MIDI 60); standard theory terms with one-line hints (ADR 0012).
 
 - [ ] **Step 2: Write `CLAUDE.md` and `README.md`**
