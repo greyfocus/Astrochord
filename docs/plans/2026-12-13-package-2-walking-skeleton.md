@@ -642,7 +642,7 @@ If WebKit in CI cannot start audio, report it to the owner rather than loosening
 
 Commit: `Wire the sound engine into the page`.
 
-- [ ] **Step 6: Branch review** (controller)
+- [x] **Step 6: Branch review** (controller)
 
 Get a fresh reviewer (ADR 0014) to check the whole branch against this plan, the spec and ADRs 0021 and 0022, looking especially for pieces missing between tasks. Fix every finding, and have the fixes re-reviewed. Tick this plan's remaining boxes in the last commit.
 

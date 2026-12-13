@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { collectErrors, horizontalOverflow } from './helpers.ts';
 
+const MAX_CHORDS = 8; // the state module's cap; a unit test pins it
 const CHORD = /^[A-G][a-z]* · [IViv°]+$/;
 
 async function countAudioContexts(page: Page): Promise<void> {
@@ -74,9 +75,9 @@ test('taps chords, then loops and stops them', async ({ page }) => {
 test('fills, removes and clears the progression', async ({ page }) => {
   const palette = page.getByRole('button', { name: CHORD });
 
-  await addChords(page, 8);
+  await addChords(page, MAX_CHORDS);
   await expect(page.getByText('Eight chords is the most.')).toBeVisible();
-  await expect(page.getByRole('listitem')).toHaveCount(8);
+  await expect(page.getByRole('listitem')).toHaveCount(MAX_CHORDS);
   await expect(palette).toHaveCount(7);
 
   for (const button of await palette.all()) await expect(button).toBeDisabled();
@@ -84,7 +85,7 @@ test('fills, removes and clears the progression', async ({ page }) => {
     .getByRole('button', { name: /^Remove / })
     .first()
     .click();
-  await expect(page.getByRole('listitem')).toHaveCount(7);
+  await expect(page.getByRole('listitem')).toHaveCount(MAX_CHORDS - 1);
   await expect(page.getByText('Eight chords is the most.')).toHaveCount(0);
 
   for (const button of await palette.all()) await expect(button).toBeEnabled();
@@ -95,10 +96,42 @@ test('fills, removes and clears the progression', async ({ page }) => {
 
 test('fits a narrow phone with eight chords', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
-  await addChords(page, 8);
+  await addChords(page, MAX_CHORDS);
 
-  await expect(page.getByRole('listitem')).toHaveCount(8);
+  await expect(page.getByRole('listitem')).toHaveCount(MAX_CHORDS);
   await expect(page.getByText('Eight chords is the most.')).toBeVisible();
   await expect(page.getByText('Sound on.')).toBeVisible();
   expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
+});
+
+test('edits the progression while it plays', async ({ page }) => {
+  const chips = page.getByRole('listitem');
+
+  await tap(page, 'C · I');
+  await tap(page, 'F · IV');
+  await tap(page, 'G · V');
+  await tap(page, 'Play');
+  await expect(chips.nth(0)).toHaveAttribute('aria-current', 'true', { timeout: 1000 });
+  await tap(page, 'Am · vi');
+  await expect(chips).toHaveCount(4);
+  await expect(page.getByRole('button', { name: 'Stop', exact: true })).toBeVisible();
+  await chips
+    .and(page.locator('[aria-current="true"]'))
+    .getByRole('button', { name: /^Remove/ })
+    .click();
+  await expect(chips).toHaveCount(3);
+  await expect(page.locator('[aria-current="true"]')).toHaveCount(1);
+  await tap(page, 'Clear');
+  await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible();
+  await expect(page.locator('[aria-current="true"]')).toHaveCount(0);
+  await expect(chips).toHaveCount(0);
+});
+
+test('says when the sound is paused and wakes on a tap', async ({ page }) => {
+  await tap(page, 'C · I');
+  await expect(page.getByText('Sound on.')).toBeVisible();
+  await page.evaluate(() => (window as unknown as { __context: AudioContext }).__context.suspend());
+  await expect(page.getByText('Sound is paused. Tap a chord or Play to wake it.')).toBeVisible();
+  await tap(page, 'F · IV');
+  await expect(page.getByText('Sound on.')).toBeVisible();
 });

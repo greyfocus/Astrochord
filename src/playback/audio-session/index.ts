@@ -1,2 +1,2 @@
-export { setPlaybackSession, wakeAudio } from './start-audio';
-export type { AudioHost, ResumableContext } from './start-audio';
+export { controlContext, setPlaybackSession } from './start-audio';
+export type { ContextControls } from './start-audio';

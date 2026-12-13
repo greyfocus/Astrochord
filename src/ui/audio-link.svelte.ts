@@ -1,17 +1,20 @@
 import type { SoundInfo } from '$core/sound';
+import type { ContextControls } from '$playback/audio-session';
 import type { Player } from '$playback/player';
 
 /** What the page needs once audio is connected. */
-export interface AudioRig {
+export interface AudioRig extends ContextControls {
   readonly player: Player;
   readonly sound: SoundInfo;
-  /** Resumes a context iOS suspended. Synchronous: it runs inside the tap. */
-  wake(): void;
 }
 
 export type ConnectAudio = () => Promise<AudioRig>;
 
-export type AudioStatus = 'off' | 'starting' | 'on' | 'failed';
+export type AudioStatus = 'off' | 'starting' | 'on' | 'paused' | 'failed';
+
+function statusOf(running: boolean): AudioStatus {
+  return running ? 'on' : 'paused';
+}
 
 /** Connects audio on the first tap and wakes it on every later one. */
 export class AudioLink {
@@ -43,7 +46,12 @@ export class AudioLink {
     return this.start().then(
       (rig) => {
         this.rig = rig;
-        this.status = 'on';
+        // While not running it stays 'starting': the first resume may still settle, and the next
+        // report decides between 'on' and 'paused'.
+        this.status = rig.running() ? 'on' : 'starting';
+        rig.onRunningChange((running) => {
+          this.status = statusOf(running);
+        });
 
         return rig;
       },
