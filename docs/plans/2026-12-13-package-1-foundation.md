@@ -37,7 +37,7 @@
   - Imperative, capitalised title of about 50 characters; a body explaining why, wrapped at 72.
   - Trailer naming the agent. For Claude Code: `Co-Authored-By: Claude <noreply@anthropic.com>`.
   - Author: the Git identity and signing the environment provides, using a no-reply email (ADR 0010). In the Claude Code cloud environment that is `Claude <noreply@anthropic.com>`, signed. Never set a local `user.name`, `user.email` or `commit.gpgsign` (owner's decision; earlier commits under the owner's name stay as they are).
-- `docs/adr/` and `docs/specs/` are immutable. Tools must never reformat them.
+- `docs/adr/` and `docs/specs/` are immutable, and plans are working records that are frozen once executed. `.prettierignore` excludes `docs/` for that reason, so tools never reformat them.
 
 ## Review Focus
 
@@ -57,19 +57,22 @@
 
 | Path | Responsibility |
 |------|----------------|
-| `package.json`, `package-lock.json`, `.nvmrc`, `.gitignore` | Manifest, scripts, lockfile, Node version (`24`), ignored outputs |
-| `index.html`, `src/main.ts`, `src/ui/App.svelte` | Placeholder app (Svelte and Vite client types come from `tsconfig.app.json` `types`) |
+| `package.json`, `package-lock.json`, `.nvmrc`, `.gitignore`, `.npmrc` | Manifest, scripts, lockfile, Node version (`24`), ignored outputs, `save-exact=true` |
+| `index.html`, `src/main.ts`, `src/ui/App.svelte`, `src/ui/App.test.ts`, `src/ui/vitest-browser.d.ts` | Placeholder app (Svelte and Vite client types come from `tsconfig.app.json` `types`), its component test and the browser-matcher types |
+| `src/core/.gitkeep`, `src/state/.gitkeep`, `src/playback/.gitkeep` | Empty files that keep the layer folders in a fresh clone |
 | `vite.config.ts`, `svelte.config.js` | Build, aliases, Svelte runes mode |
 | `tsconfig.json`, `tsconfig.app.json`, `tsconfig.node.json` | Solution file; app (DOM) and tooling (Node) type-checks |
 | `playwright.config.ts`, `tests/e2e/smoke.test.ts` | Browser tests |
 | `vitest.config.ts` | Unit tests and coverage |
+| `tests/config/*` | Guards on the repository itself: source-file rules, test-file matching, coverage exclusions, ignore lists, `setup.sh` |
 | `.prettierrc.json`, `.prettierignore` | Formatting |
-| `eslint.config.js`, `tests/lint/architecture.test.ts` | Lint rules and the tests proving them |
+| `eslint.config.js`, `tests/lint/{rows,rows-groups}.ts`, `tests/lint/architecture.test.ts`, `tests/lint/spacing.test.ts` | Lint rules, the rows that prove them and the tests that run the rows |
 | `dependencies.approved.json`, `licences.policy.json` | Approved packages; licence allowlist and exceptions |
 | `scripts/lib/dependencies.ts` (+ `.test.ts`), `scripts/check-dependencies.ts` | Approval check: pure logic and command-line script |
-| `scripts/lib/licences.ts` (+ `.test.ts`), `scripts/check-licences.ts` | Licence check: pure logic and command-line script |
+| `scripts/lib/licences.ts` (+ `.test.ts`), `scripts/lib/lockfile.ts`, `scripts/lib/policy.ts` (+ `.test.ts`), `scripts/check-licences.ts` | Licence check: pure logic, lockfile reader, policy validators and command-line script |
 | `scripts/setup.sh` | Environment setup for any agent or person |
 | `.githooks/pre-commit` | Local gate |
+| `.claude/` | Optional Claude Code convenience: a PostToolUse hook that fixes edited files (ADR 0016) |
 | `.github/workflows/ci.yml` | CI gates |
 | `AGENTS.md`, `CLAUDE.md`, `README.md` | Living guidance; Claude import line; front page |
 
@@ -177,7 +180,8 @@ Expected: FAIL. The webServer can't start because there's no app yet.
 - `tsconfig.node.json`:
   - The same strict flags, plus `erasableSyntaxOnly` and `allowImportingTsExtensions`.
   - `module`/`moduleResolution` `nodenext`, `types: ["node"]`, `noEmit`.
-  - Include `scripts/**/*.ts`, `tests/**/*.ts` and `*.config.ts`.
+  - Also `allowJs`, `checkJs` and `verbatimModuleSyntax` (Node's type stripping needs it: a value import of a type passes `tsc` but crashes at run time).
+  - Include `scripts/**/*.ts`, `tests/**/*.ts`, `*.config.ts` and `*.config.js`.
 - `typecheck` script: `svelte-check --tsconfig ./tsconfig.app.json --fail-on-warnings && tsc -p tsconfig.node.json`.
 
 Don't add an ambient `declare module '*.svelte'` shim. It hides real type errors.
@@ -305,7 +309,7 @@ Expected: FAIL. The rows that must fail have no rules to trigger them yet.
 **Base config:**
 - Use `defineConfig` from `eslint/config`. `tseslint.config()` is deprecated.
 - Extend `@eslint/js` recommended and `typescript-eslint` `strictTypeChecked`.
-- `parserOptions`: `projectService: { allowDefaultProject: ['*.js'] }`, `tsconfigRootDir: import.meta.dirname`, `extraFileExtensions: ['.svelte']`.
+- `parserOptions`: `projectService: true`, `tsconfigRootDir: import.meta.dirname`, `extraFileExtensions: ['.svelte']`.
 - Extend `eslint-plugin-svelte` `recommended`, using the TypeScript parser for `<script lang="ts">`.
 - Set `'no-undef': 'off'` for `**/*.svelte`, because svelte-check covers it.
 - Ignore `dist`, `coverage`, `playwright-report`, `test-results` and `docs`.
@@ -391,7 +395,7 @@ Added during execution by the owner's decision (ADR 0018). It replaces the singl
 **Interfaces:**
 - Consumes: Task 2's `vitest.config.ts` and its `test:unit` script.
 - Produces:
-  - Two Vitest projects: `unit` (Node) for `src/{core,state,playback}/**/*.test.ts`, `scripts/**/*.test.ts` and `tests/lint/**/*.test.ts`; `component` (browser mode, Playwright provider, Chromium, headless) for `src/ui/**/*.test.ts`.
+  - Two Vitest projects: `unit` (Node) for `src/{core,state,playback}/**/*.test.ts`, `scripts/**/*.test.ts`, `tests/lint/**/*.test.ts` and `tests/config/**/*.test.ts`; `component` (browser mode, Playwright provider, Chromium, headless) for `src/ui/**/*.test.ts`.
   - Script `test` (`vitest run --coverage`) runs both projects with coverage. It **replaces** `test:unit`: remove that script, and use `test` everywhere from here on.
   - A single, commented `COVERAGE_EXCLUSIONS` list in `vitest.config.ts`. Each entry is an exact path with a one-line reason. Later tasks append to it.
 
@@ -424,18 +428,21 @@ In `vitest.config.ts`, keep the `mergeConfig` with `vite.config.ts` and define `
 
 Coverage (root level):
 - `provider: 'v8'`.
-- `include: ['src/**/*.{ts,svelte}', 'scripts/**/*.ts']`, so files with no tests count as 0%.
+- `include: ['src/**/*.{ts,svelte}', 'scripts/**/*.ts']`, so files with no tests count as 0%. `tests/config/source-files.test.ts` forbids code in dot-files and dot-folders under `src`, which the threshold globs would skip.
 - `exclude: ['**/*.test.ts', '**/*.d.ts', ...COVERAGE_EXCLUSIONS]`.
-- `COVERAGE_EXCLUSIONS` starts with `src/main.ts`. Reason: the entry point only mounts `App`, and browser tests cover it.
+- `COVERAGE_EXCLUSIONS` (exported) starts with `src/main.ts`. Reason: the entry point only mounts `App`, and browser tests cover it.
 - `thresholds`, with `perFile: true`:
 
 | Glob | lines | branches |
 |------|-------|----------|
-| `src/core/**/*.ts` | 95 | 90 |
-| `src/state/**/*.ts` | 90 | 85 |
-| `src/playback/**/*.ts` | 90 | 85 |
+| `src/core/**/*.{ts,svelte}` | 95 | 90 |
+| `src/state/**/*.{ts,svelte}` | 90 | 85 |
+| `src/playback/**/*.{ts,svelte}` | 90 | 85 |
 | `src/ui/**/*.{ts,svelte}` | 80 | 70 |
 | `scripts/**/*.ts` | 90 | 85 |
+| `src/*.{ts,svelte}` | 100 | 100 |
+| `src/{core,state,playback,ui}?*/**/*.{ts,svelte}` | 100 | 100 |
+| `src/!(core\|state\|playback\|ui)/**/*.{ts,svelte}` | 100 | 100 |
 
 Remove Task 2's `test:unit` script and add `test`.
 
@@ -550,10 +557,10 @@ Expected: PASS.
   - Prints one line per problem, naming the package and the fix (e.g. "needs owner approval, then an entry with a reason in dependencies.approved.json").
   - Exits 1 if there are problems.
 - `scripts/check-licences.ts`:
-  - Reads `package-lock.json` from the repository root (`import.meta.dirname`), not `npm query`. The lockfile lists every platform's packages (binaries, `fsevents`) and needs no install. `lockfileToPackages` in `scripts/lib` converts it. npm's lockfile records only `license` (arborist turns legacy `{type}` objects into strings and drops `licenses`), so the legacy shapes are handled in `licences.ts` but not reached from this path. It: it fails unless `lockfileVersion` is 3 and there are non-root entries, skips the root and `link: true` entries, takes the name from `name` or the text after the last `node_modules/`, and treats only `dev: true` as dev-only (`devOptional` counts as runtime).
-  - Validates `licences.policy.json` and `dependencies.approved.json` with validators in `scripts/lib`, then checks the packages, then prints `name@version: found` for each violation.
+  - Reads `package-lock.json` from the repository root (`import.meta.dirname`), not `npm query`. The lockfile lists every platform's packages (binaries, `fsevents`) and needs no install. `lockfileToPackages` in `scripts/lib` converts it. npm's lockfile records only `license` (arborist turns legacy `{type}` objects into strings and drops `licenses`), so the legacy shapes are handled in `licences.ts` but not reached from this path. It fails unless `lockfileVersion` is 3 and there are non-root entries, skips the root and `link: true` entries, takes the name from `name` or the text after the last `node_modules/`, and treats only `dev: true` as dev-only (`devOptional` counts as runtime).
+  - Validates `licences.policy.json` with a validator in `scripts/lib` (`dependencies.approved.json` is validated by `check-dependencies.ts`), then checks the packages, then reports each exception that matches no package (a stale exception), then prints `name@version: found` for each violation.
   - Exits 1 on any violation. Otherwise it prints the number of packages checked.
-- Keep all logic in `scripts/lib` so the two command-line scripts are thin input/output shells. Append both to `COVERAGE_EXCLUSIONS` in `vitest.config.ts`, with the reason "command-line shell: reads files, logic is in scripts/lib and unit-tested; run by CI from Task 5" (ADR 0018).
+- Keep all logic in `scripts/lib` so the two command-line scripts are thin input/output shells. Append both to `COVERAGE_EXCLUSIONS` in `vitest.config.ts`, with the reason "command-line shell: reads files, logic is in scripts/lib and unit-tested; run by `npm run check` in the hook and CI" (ADR 0018).
 
 - [x] **Step 6: Run the checks against the real tree**
 
@@ -625,7 +632,7 @@ Note each result for the PR description. With nothing staged and the tree clean,
 The workflow has a top-level `concurrency` group (`${{ github.workflow }}-${{ github.ref }}`) with `cancel-in-progress: true`.
 
 The two jobs:
-- `checks`: `npx playwright install --with-deps chromium` (component tests need it), then `npm run check`.
+- `checks`: `npx playwright install --with-deps chromium` (component tests need it), then `npm run check` (step `id: check`). When that step failed (`if: failure() && steps.check.outcome == 'failure'`), `actions/upload-artifact@v7` uploads `.vitest/attachments/` (Vitest's default `attachmentsDir`, where component-test failure screenshots go), with `if-no-files-found: ignore` (a lint failure produces none) and `retention-days: 14`.
 - `browser-tests`: `npx playwright install --with-deps chromium webkit`, then `npm run test:e2e` (step `id: e2e`). When that step failed (`if: failure() && steps.e2e.outcome == 'failure'`, so a failed setup does not add a second error), `actions/upload-artifact@v7` uploads `playwright-report/` and `test-results/`, with `if-no-files-found: error` and `retention-days: 14`. A cancelled run (concurrency or timeout) uploads nothing, on purpose.
 
 - [x] **Step 4: Verify the whole gate locally**

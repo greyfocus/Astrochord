@@ -1,3 +1,5 @@
+# docs/: ADRs and specs are immutable, and plans are working records that are
+# frozen once executed, so Prettier must never reformat them.
 docs/
 dist
 coverage
