@@ -1,0 +1,75 @@
+import type { Midi } from '$core/theory';
+import { seconds, type Seconds } from '$core/time';
+import type { SoundId } from '$core/sound';
+
+export interface LedgerEntry<H> {
+  readonly sound: SoundId;
+  readonly pitch: Midi;
+  readonly time: Seconds;
+  end: Seconds;
+  readonly handle: H;
+}
+
+export interface EarlyRelease<H> {
+  readonly handle: H;
+  readonly at: Seconds;
+}
+
+/**
+ * The notes an engine has been given, so that every engine treats a repeated
+ * pitch alike: the earlier note is released when the later one starts.
+ */
+export class NoteLedger<H> {
+  private entries: LedgerEntry<H>[] = [];
+
+  /** Records a note and returns the early releases the engine must apply. */
+  add(entry: LedgerEntry<H>): readonly EarlyRelease<H>[] {
+    const releases: EarlyRelease<H>[] = [];
+    const same = this.entries.filter((e) => e.sound === entry.sound && e.pitch === entry.pitch);
+
+    for (const earlier of same) {
+      if (earlier.time <= entry.time && earlier.end > entry.time) {
+        releases.push({ handle: earlier.handle, at: entry.time });
+        earlier.end = entry.time;
+      }
+    }
+
+    const next = Math.min(
+      ...same.filter((e) => e.time > entry.time && e.time < entry.end).map((e) => e.time),
+    );
+
+    const own = { ...entry };
+
+    if (next < entry.end) {
+      own.end = seconds(next);
+      releases.push({ handle: entry.handle, at: own.end });
+    }
+
+    this.entries.push(own);
+
+    return releases;
+  }
+
+  /** Removes and returns the notes that start at or after `time`. */
+  cancelFrom(time: Seconds): readonly H[] {
+    return this.take((e) => e.time >= time);
+  }
+
+  /** Removes and returns the notes sounding at `time`. */
+  releaseAll(time: Seconds): readonly H[] {
+    return this.take((e) => e.time < time && time < e.end);
+  }
+
+  /** Forgets the notes that ended at or before `time`. */
+  prune(time: Seconds): void {
+    this.entries = this.entries.filter((e) => e.end > time);
+  }
+
+  private take(match: (entry: LedgerEntry<H>) => boolean): readonly H[] {
+    const taken = this.entries.filter(match);
+
+    this.entries = this.entries.filter((e) => !match(e));
+
+    return taken.map((e) => e.handle);
+  }
+}

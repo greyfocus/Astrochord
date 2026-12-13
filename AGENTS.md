@@ -24,7 +24,7 @@ Specs and ADRs are immutable (ADR 0001). A changed decision gets a new ADR. Plan
 6. Clean code: cohesive modules, clear names, no duplication, no dead code.
 7. What is shown equals what plays: display and audio come from the same note events produced by `core`, and `core` keeps notes within the chosen sound's range (ADR 0022).
 
-Tonal is only allowed in `src/core/theory`; Tone.js only in sound-engine modules, `src/playback/*-sounds`, which only `src/main.ts` or `ui` import (ADR 0005, 0021); Svelte not in `core` or `playback`. ESLint limits: functions 40 lines, complexity 10, 4 parameters, nesting depth 3, 3 nested callbacks, files 250 lines (blank lines and comments excluded; test files: no function-length limit, 4 nested callbacks). A lint-rule change needs matching rows in `tests/lint/rows.ts` or `tests/lint/rows-groups.ts` (exercised by `tests/lint/architecture.test.ts`), or in `tests/lint/spacing.test.ts`, so no rule silently matches nothing.
+Tonal is only allowed in `src/core/theory`; Tone.js only in sound-engine modules, `src/playback/*-sounds`, which only `src/main.ts` or `ui` import (ADR 0005, 0021); only `src/main.ts` creates an `AudioContext` (ADR 0022); Svelte not in `core` or `playback`. ESLint limits: functions 40 lines, complexity 10, 4 parameters, nesting depth 3, 3 nested callbacks, files 250 lines (blank lines and comments excluded; test files: no function-length limit, 4 nested callbacks). A lint-rule change needs matching rows in `tests/lint/rows.ts` or `tests/lint/rows-groups.ts` (exercised by `tests/lint/architecture.test.ts`), or in `tests/lint/spacing.test.ts`, so no rule silently matches nothing.
 
 ## Commands
 

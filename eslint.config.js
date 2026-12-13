@@ -27,6 +27,21 @@ const ENGINES = group(
   ['$playback/?*-sounds'],
   'Only the app wiring (src/main.ts or ui) chooses a sound engine; playback modules use the SoundEngine interface (ADR 0021).',
 );
+const CONTEXT_NAME = '/^(webkit)?(Offline)?AudioContext$/';
+// Reported on the callee, so a `new` is flagged once and its arguments are never searched.
+const CONTEXT_FALLBACK =
+  'NewExpression > :matches(LogicalExpression, ConditionalExpression).callee' +
+  `:has(Identifier[name=${CONTEXT_NAME}])`;
+const AUDIO_CONTEXT = {
+  selector: [
+    `NewExpression[callee.name=${CONTEXT_NAME}]`,
+    `NewExpression[callee.property.name=${CONTEXT_NAME}]`,
+    CONTEXT_FALLBACK,
+  ].join(', '),
+  message:
+    'Only src/main.ts creates the AudioContext; engines and the player receive it (ADR 0022).',
+};
+const NO_CONTEXT = { extraSyntax: [AUDIO_CONTEXT] };
 const SVELTE = group(
   ['svelte'],
   'core and playback are framework-free; Svelte is for state and ui (ADR 0006.1).',
@@ -207,6 +222,10 @@ export default defineConfig(
   },
   {
     files: ['src/**/*.{ts,svelte}'],
+    rules: restrictImports([UP, INTERNALS, TONAL, TONE], NO_CONTEXT),
+  },
+  {
+    files: ['src/main.ts'],
     rules: restrictImports([UP, INTERNALS, TONAL, TONE]),
   },
   {
@@ -235,14 +254,17 @@ export default defineConfig(
   },
   {
     files: ['src/state/**/*.{ts,svelte}'],
-    rules: restrictImports([UP, INTERNALS, TONAL, TONE, PLAYBACK, UI]),
+    rules: restrictImports([UP, INTERNALS, TONAL, TONE, PLAYBACK, UI], NO_CONTEXT),
   },
   {
     files: ['src/playback/**/*.{ts,svelte}'],
-    rules: restrictImports(PLAYBACK_RESTRICTED),
+    rules: restrictImports(PLAYBACK_RESTRICTED, NO_CONTEXT),
   },
   {
     files: ['src/playback/?*-sounds/*.{ts,svelte}'],
-    rules: restrictImports(PLAYBACK_RESTRICTED.filter((g) => g !== TONE)),
+    rules: restrictImports(
+      PLAYBACK_RESTRICTED.filter((g) => g !== TONE),
+      NO_CONTEXT,
+    ),
   },
 );

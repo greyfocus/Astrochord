@@ -125,3 +125,66 @@ export const groupRows: FailRow[] = blocks.flatMap(({ file, internals, forbidden
     ),
   ),
 );
+
+// Only src/main.ts creates an AudioContext (ADR 0022), in every spelling of the constructor.
+const CONTEXT_FILES = [
+  'src/ui/x.ts',
+  'src/state/s/x.ts',
+  'src/playback/p/x.ts',
+  'src/playback/synth-sounds/x.ts',
+];
+const CONTEXT_CODE = [
+  'new AudioContext()',
+  'new OfflineAudioContext(1, 1, 44100)',
+  'new webkitAudioContext()',
+  'new window.AudioContext()',
+  'new globalThis.AudioContext()',
+  'new (window.AudioContext ?? window.webkitAudioContext)()',
+  'new (window.AudioContext || window.webkitAudioContext)()',
+  'new (AudioContext || webkitAudioContext)()',
+  'new (window.AudioContext ? window.AudioContext : window.webkitAudioContext)()',
+  'new (window.AudioContext || window.webkitAudioContext || Fallback)()',
+  'new (cond ? (a ?? AudioContext) : b)()',
+];
+
+export const audioContextRows: FailRow[] = CONTEXT_FILES.flatMap((file) =>
+  CONTEXT_CODE.map((code) => ({
+    name: `${file} creates a context: ${code}`,
+    file,
+    code: `export const c = ${code};`,
+    rule: 'no-restricted-syntax',
+  })),
+);
+
+export const audioContextPassRows: Row[] = [
+  {
+    name: 'main creates the AudioContext',
+    file: 'src/main.ts',
+    code: 'export const c = new AudioContext();',
+  },
+  {
+    name: 'main creates a webkit AudioContext through window',
+    file: 'src/main.ts',
+    code: 'export const c = new window.webkitAudioContext();',
+  },
+  {
+    name: 'main creates a context with a webkit fallback',
+    file: 'src/main.ts',
+    code: 'export const c = new (window.AudioContext ?? window.webkitAudioContext)();',
+  },
+  {
+    name: 'a logical callee with an AudioContext argument',
+    file: 'src/ui/x.ts',
+    code: 'export const c = new (a || b)(AudioContext);',
+  },
+  {
+    name: 'a nullish callee with an AudioContext member argument',
+    file: 'src/ui/x.ts',
+    code: 'export const c = new (a ?? b)(x.AudioContext);',
+  },
+  {
+    name: 'playback constructs another class',
+    file: 'src/playback/p/x.ts',
+    code: 'export const c = new Map();',
+  },
+];

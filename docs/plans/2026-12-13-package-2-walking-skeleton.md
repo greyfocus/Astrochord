@@ -293,7 +293,7 @@ Run: `npm run check`. Commit: `Arrange a progression into note events`.
     - `TEST_SOUND: SoundInfo`, with id `'test'` and range `{36, 96}`.
     The player (Task 5) consumes `interface Clock { now(): Seconds }` and `interface Ticker { start(tick: () => void): void; stop(): void }`; define both in `engine.ts` in this task and export them from `$playback/player`, so the doubles can implement them.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 - `progression.test.ts`:
   - `addChord` appends, and the input is not mutated (pass a frozen array).
@@ -319,7 +319,7 @@ Run: `npm run check`. Commit: `Arrange a progression into note events`.
   - A repeated pitch is cut at the new start, according to `soundingAt`.
   - `cancelFrom` silences future notes. `releaseAll(t)` makes `soundingAt(t + ε)` empty.
 
-- [ ] **Step 2: Add the AudioContext lint rule** (ADR 0022: one context, owned by the wiring)
+- [x] **Step 2: Add the AudioContext lint rule** (ADR 0022: one context, owned by the wiring)
 
 Write the rows first and watch them fail (`npx vitest run tests/lint`), then add the rule.
 
@@ -331,15 +331,15 @@ Write the rows first and watch them fail (`npx vitest run tests/lint`), then add
 - In `tests/lint/rows-groups.ts`, add `audioContextRows` (failing in `src/ui/x.ts`, `src/state/s/x.ts`, `src/playback/p/x.ts` and `src/playback/synth-sounds/x.ts`, both `new AudioContext()` and `new OfflineAudioContext(1, 1, 44100)`) and an `audioContextPassRows` row for `src/main.ts`. Spread them into `mustFail` and `mustPass` in `rows.ts`, which is near its 250-line limit.
 - In `AGENTS.md`, add to the Tone.js sentence in Architecture: "and only `src/main.ts` creates an `AudioContext` (ADR 0022)".
 
-- [ ] **Step 3: Run to verify the module tests fail**
+- [x] **Step 3: Run to verify the module tests fail**
 
 Run: `npx vitest run src/state src/playback`. Expected: the new tests FAIL (the lint rows already pass after Step 2).
 
-- [ ] **Step 4: Implement**
+- [x] **Step 4: Implement**
 
 The fake engine's catalogue, loading and `play` check follow the interface, and its repeated-note, cancel and release behaviour comes from a `NoteLedger` that holds the played notes' indices as handles. The fake engine is a module in `src/playback` rather than a file under a test folder because ADR 0021 calls for it, the player tests (playback) and the component tests (ui) both need it, and only an entry can be imported across modules.
 
-- [ ] **Step 5: Verify and commit**
+- [x] **Step 5: Verify and commit**
 
 Run: `npm run check`. Commit: `Add progression state and the sound engine seam`.
 
