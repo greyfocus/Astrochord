@@ -1,0 +1,25 @@
+{
+  "dependencies": {
+    "svelte": "UI framework, runes only (ADR 0004)"
+  },
+  "devDependencies": {
+    "@eslint/js": "ESLint recommended rules (ADR 0008)",
+    "@playwright/test": "Browser tests in Chromium and WebKit (ADR 0007)",
+    "@stylistic/eslint-plugin": "Blank-line padding rules, enforced by lint (ADR 0019)",
+    "@sveltejs/vite-plugin-svelte": "Compiles Svelte in Vite (ADR 0004)",
+    "@types/node": "Types for Node scripts and tooling (ADR 0008)",
+    "@vitest/browser-playwright": "Runs component tests in Chromium (ADR 0018)",
+    "@vitest/coverage-v8": "Coverage thresholds per layer (ADR 0018)",
+    "eslint": "Linter and architecture rules (ADR 0008)",
+    "eslint-plugin-svelte": "Lints Svelte files (ADR 0004, ADR 0008)",
+    "lint-staged": "Fixes staged files in the pre-commit hook (ADR 0020)",
+    "prettier": "Code formatting (ADR 0008)",
+    "prettier-plugin-svelte": "Formats Svelte files (ADR 0008)",
+    "svelte-check": "Type-checks Svelte files (ADR 0008)",
+    "typescript": "Type checking, strict mode (ADR 0004, ADR 0006)",
+    "typescript-eslint": "TypeScript parser and lint rules (ADR 0008)",
+    "vite": "Dev server and static build (ADR 0004)",
+    "vitest": "Unit and component tests (ADR 0007)",
+    "vitest-browser-svelte": "Renders Svelte components in browser tests (ADR 0018)"
+  }
+}
