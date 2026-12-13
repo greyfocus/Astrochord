@@ -1,4 +1,6 @@
 import {
+  audioContextPassRows,
+  audioContextRows,
   corePassRows,
   engineBoundaryPassRows,
   enginePassRows,
@@ -32,6 +34,7 @@ const limits: { rule: string; over: string; atLimit: string }[] = [
 
 export const mustFail: FailRow[] = [
   ...groupRows,
+  ...audioContextRows,
   {
     name: 'svelte file imports tone',
     file: 'src/ui/X.svelte',
@@ -173,6 +176,7 @@ export const mustFail: FailRow[] = [
 ];
 
 export const mustPass: Row[] = [
+  ...audioContextPassRows,
   {
     name: 'ui imports core',
     file: 'src/ui/x.ts',

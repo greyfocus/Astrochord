@@ -1,0 +1,60 @@
+import type { Midi } from '$core/theory';
+import type { Seconds } from '$core/time';
+import type { Articulation, SoundId, SoundInfo, Velocity } from '$core/sound';
+
+/** One note for an engine, timed on the shared audio clock (ADR 0022). */
+export interface SoundNote {
+  readonly sound: SoundId;
+  readonly pitch: Midi;
+  readonly velocity: Velocity;
+  readonly time: Seconds;
+  readonly duration: Seconds;
+  readonly articulation: Articulation;
+}
+
+export interface LoadOptions {
+  /** Called with a fraction from 0 to 1. */
+  readonly onProgress?: (fraction: number) => void;
+  readonly signal?: AbortSignal;
+}
+
+/** Makes sound from notes the player hands it ahead of time (ADR 0021, 0022). */
+export interface SoundEngine {
+  readonly defaultSound: SoundId;
+  sounds(): readonly SoundInfo[];
+  load(sound: SoundId, options?: LoadOptions): Promise<void>;
+  unload(sound: SoundId): void;
+  isLoaded(sound: SoundId): boolean;
+  /**
+   * Throws an Error when the sound is not loaded. A note on a pitch still sounding in the same
+   * sound first releases the earlier one at the new start, whichever order the notes arrive in
+   * (see NoteLedger).
+   */
+  play(note: SoundNote): void;
+  /** Drops the notes whose time is at or after `time`. */
+  cancelFrom(time: Seconds): void;
+  /**
+   * Releases the notes sounding at `time`, as if they ended then. A note starting exactly at
+   * `time` is left to `cancelFrom`, so stopping calls both: together they end every note still
+   * sounding after `time`.
+   */
+  releaseAll(time: Seconds): void;
+  dispose(): void;
+}
+
+/** What the wiring gives every engine: the one context and where to send sound. */
+export interface EngineSetup {
+  readonly context: AudioContext;
+  readonly output: AudioNode;
+}
+
+/** The audio clock. */
+export interface Clock {
+  now(): Seconds;
+}
+
+/** Calls a function again and again until stopped. */
+export interface Ticker {
+  start(tick: () => void): void;
+  stop(): void;
+}
