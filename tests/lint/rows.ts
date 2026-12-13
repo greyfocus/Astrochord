@@ -1,4 +1,11 @@
-import { groupRows, type FailRow, type Row } from './rows-groups.ts';
+import {
+  corePassRows,
+  engineBoundaryPassRows,
+  enginePassRows,
+  groupRows,
+  type FailRow,
+  type Row,
+} from './rows-groups.ts';
 
 // Generators for the limit rows. Each makes code exactly at, or one over, a limit.
 const statements = (n: number) =>
@@ -122,6 +129,36 @@ export const mustFail: FailRow[] = [
     rule: 'no-restricted-globals',
   },
   {
+    name: 'playback/sounds is not a sound engine (no -sounds suffix)',
+    file: 'src/playback/sounds/x.ts',
+    code: "import 'tone';",
+    rule: 'no-restricted-imports',
+  },
+  {
+    name: 'playback/synth-sounds-extra is not a sound engine',
+    file: 'src/playback/synth-sounds-extra/x.ts',
+    code: "import 'tone';",
+    rule: 'no-restricted-imports',
+  },
+  {
+    name: 'playback/-sounds has no engine name before the suffix',
+    file: 'src/playback/-sounds/x.ts',
+    code: "import 'tone';",
+    rule: 'no-restricted-imports',
+  },
+  {
+    name: 'playback/synth-sounds/sub is not a sound-engine file',
+    file: 'src/playback/synth-sounds/sub/x.ts',
+    code: "import 'tone';",
+    rule: 'no-restricted-imports',
+  },
+  {
+    name: 'playback/synthsounds is not a sound engine',
+    file: 'src/playback/synthsounds/x.ts',
+    code: "import 'tone';",
+    rule: 'no-restricted-imports',
+  },
+  {
     name: 'explicit any',
     file: 'src/ui/x.ts',
     code: 'export const f = (a: any) => a;',
@@ -186,31 +223,9 @@ export const mustPass: Row[] = [
     file: 'src/playback/p/x.ts',
     code: "import { c } from '$core/theory'; export const v = c;",
   },
-  {
-    name: 'playback imports tone',
-    file: 'src/playback/p/x.ts',
-    code: "import * as Tone from 'tone'; export const t = Tone;",
-  },
-  {
-    name: 'playback imports tone dynamically',
-    file: 'src/playback/p/x.ts',
-    code: "export const m = () => import('tone');",
-  },
-  {
-    name: 'core/theory imports tonal',
-    file: 'src/core/theory/x.ts',
-    code: "import { Note } from 'tonal'; export const n = Note;",
-  },
-  {
-    name: 'core imports sibling file',
-    file: 'src/core/a/x.ts',
-    code: "import { y } from './y'; export const v = y;",
-  },
-  {
-    name: 'core imports module entry',
-    file: 'src/core/a/x.ts',
-    code: "import { b } from '$core/b'; export const v = b;",
-  },
+  ...enginePassRows,
+  ...engineBoundaryPassRows,
+  ...corePassRows,
   ...limits.map(({ rule, atLimit }) => ({
     name: `${rule}: at the limit`,
     file: 'src/ui/x.ts',

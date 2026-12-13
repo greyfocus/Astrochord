@@ -16,7 +16,7 @@ Specs and ADRs are immutable (ADR 0001). A changed decision gets a new ADR. Plan
 
 ## Architecture (ADR 0006)
 
-1. Layers: `src/core` (pure domain logic: no framework, no audio, no browser APIs), `src/playback` (the only user of the audio library, behind a small player interface consuming core's note events), `src/state` (application state, persistence), `src/ui` (Svelte components, display and input only). Allowed imports: `ui` to `state`, `playback` and `core`; `state` to `core`; `playback` to `core`. `core` imports nothing outside itself. `ui` may import `core` directly, for types and pure helpers.
+1. Layers: `src/core` (pure domain logic: no framework, no audio, no browser APIs), `src/playback` (the only user of the audio library, behind a small player interface consuming core's note events; inside it, `playback/player` schedules notes and a `SoundEngine` makes sound, ADR 0021), `src/state` (application state, persistence), `src/ui` (Svelte components, display and input only). Allowed imports: `ui` to `state`, `playback` and `core`; `state` to `core`; `playback` to `core`. `core` imports nothing outside itself. `ui` may import `core` directly, for types and pure helpers.
 2. One job per module, small public entry. Modules in `core`, `state` and `playback` are flat folders, `src/<layer>/<module>/*.ts`, with the entry `index.ts`. Import other layers through the aliases `$core`, `$state`, `$playback`, `$ui`, as `$core/<module>`, never `$core/<module>/<file>`. Relative imports never go up (`../`). A module needing subfolders is too big: split it.
 3. Pure, deterministic `core`: no globals, hidden state or clocks, no `Math.random` (randomness comes from an injected seeded generator).
 4. Typed domain: distinct types for note names, MIDI numbers, steps, durations, Roman numerals. TypeScript strict, no `any`. Svelte 5 runes only (ADR 0004).
@@ -24,7 +24,7 @@ Specs and ADRs are immutable (ADR 0001). A changed decision gets a new ADR. Plan
 6. Clean code: cohesive modules, clear names, no duplication, no dead code.
 7. What is shown equals what plays: display and audio come from the same note events produced by `core`.
 
-Tonal is only allowed in `src/core/theory`; Tone.js only in `src/playback` (ADR 0005); Svelte not in `core` or `playback`. ESLint limits: functions 40 lines, complexity 10, 4 parameters, nesting depth 3, 3 nested callbacks, files 250 lines (blank lines and comments excluded; test files: no function-length limit, 4 nested callbacks). A lint-rule change needs matching rows in `tests/lint/rows.ts` or `tests/lint/rows-groups.ts` (exercised by `tests/lint/architecture.test.ts`), or in `tests/lint/spacing.test.ts`, so no rule silently matches nothing.
+Tonal is only allowed in `src/core/theory`; Tone.js only in sound-engine modules, `src/playback/*-sounds`, which only `src/main.ts` or `ui` import (ADR 0005, 0021); Svelte not in `core` or `playback`. ESLint limits: functions 40 lines, complexity 10, 4 parameters, nesting depth 3, 3 nested callbacks, files 250 lines (blank lines and comments excluded; test files: no function-length limit, 4 nested callbacks). A lint-rule change needs matching rows in `tests/lint/rows.ts` or `tests/lint/rows-groups.ts` (exercised by `tests/lint/architecture.test.ts`), or in `tests/lint/spacing.test.ts`, so no rule silently matches nothing.
 
 Deferred: add `tsconfig.core.json` (`lib: ["ES2022"]`, `types: []`, `src/core/**/*.ts` without tests) to `typecheck` together with the first core module, so browser APIs in `core` become compile errors. It cannot exist while `src/core` is empty (TS18003).
 
@@ -45,7 +45,7 @@ The pre-commit hook (`.githooks/pre-commit`, enabled by `npm ci` or `npm install
 
 - Test-first in `core`. Unit tests sit next to the code as `*.test.ts`.
 - Component tests for `ui` in `src/ui/**/*.test.ts`, run in Chromium.
-- Playback tests check note events and the schedule against a fake audio engine (ADR 0007, 0018); only the thin Tone.js adapter may be excluded.
+- Playback tests check note events and the schedule against a fake `SoundEngine` (ADR 0007, 0018, 0021); only the Tone.js engine, `src/playback/synth-sounds`, may be excluded, by exact file paths.
 - `tests/config/source-files.test.ts` (rules in `tests/config/source-rules.ts`): `src/` holds only `.ts` and `.svelte` files. Dot-files and dot-folders are allowed (an empty `.gitkeep` keeps `src/core`, `src/state` and `src/playback` in a fresh clone), but code in a dot position is not: a code file (`.ts`, `.mts`, `.cts`, `.tsx`, `.js`, `.mjs`, `.cjs`, `.jsx`, `.svelte`) has no dot segment anywhere in its path, because Vitest's per-file threshold globs skip those paths, so coverage cannot see the code. `src/core` and `src/playback` also hold no `*.svelte` or `*.svelte.ts` files, so no component or rune can enter a framework-free layer.
 - `tests/config/test-files.test.ts`: every `*.{test,spec}.{ts,js}` outside `tests/e2e/`, and none under a dot-folder, must match exactly one Vitest project. A new test location means updating `UNIT_TEST_INCLUDE` or `COMPONENT_TEST_INCLUDE` in `vitest.config.ts`.
 - Browser tests in `tests/e2e/` for every user flow, in all six Playwright projects: Chromium and WebKit at iPhone, iPad and desktop sizes.

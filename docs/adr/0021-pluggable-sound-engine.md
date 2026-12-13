@@ -1,7 +1,7 @@
 # 0021. A pluggable sound engine behind the player
 
 - **Date:** 2026-12-13
-- **Status:** Proposed
+- **Status:** Accepted
 - **Amends:** ADR 0005 and ADR 0006 (how `playback` is structured inside;
   the choice of synthesised sounds for v1 stands)
 
@@ -45,6 +45,10 @@ types.
   with the part settings (v1 design 5.9), and `state` may import only
   `core`. So a `SoundId` type (a plain identifier, no audio) sits in a
   `core` module, and each engine maps `SoundId`s to its own presets.
+- **Enforced by lint:** only engine modules, `src/playback/*-sounds/`, may
+  import Tone.js; the rest of `playback` (the player and its types) may
+  not. Engine modules are imported only by the wiring, never by
+  `playback` modules (the player or another engine).
 - **Choosing the engine** happens once, where the app is wired together
   (`src/main.ts` or the `ui` root), not inside the player.
 
@@ -53,8 +57,9 @@ module and an entry in that wiring. It would still need, at that time:
 
 - a new ADR superseding ADR 0005's "synthesised sounds only";
 - owner approval for any new package (ADR 0013), and an update to the
-  lint rule restricting audio libraries to `src/playback` if it is not
-  Tone.js (for example `Tone.Sampler` needs no new package);
+  lint rule restricting audio libraries to engine modules
+  (`src/playback/*-sounds/`) if it is not Tone.js (for example
+  `Tone.Sampler` needs no new package);
 - a record of the sample set's licence and any credit it requires, since
   the licence check covers npm packages only;
 - a loading state in the UI and a plan for the first tap on iOS, which

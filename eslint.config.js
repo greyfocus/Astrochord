@@ -19,7 +19,14 @@ const TONAL = group(
   ['tonal', '@tonaljs/*'],
   'Tonal is only allowed in src/core/theory (ADR 0006.1).',
 );
-const TONE = group(['tone'], 'Tone.js is only allowed in src/playback (ADR 0006.1).');
+const TONE = group(
+  ['tone'],
+  'Tone.js is only allowed in sound-engine modules, src/playback/*-sounds (ADR 0005, ADR 0021).',
+);
+const ENGINES = group(
+  ['$playback/?*-sounds'],
+  'Only the app wiring (src/main.ts or ui) chooses a sound engine; playback modules use the SoundEngine interface (ADR 0021).',
+);
 const SVELTE = group(
   ['svelte'],
   'core and playback are framework-free; Svelte is for state and ui (ADR 0006.1).',
@@ -33,7 +40,8 @@ const UI = group(['$ui'], 'This layer must not import ui (ADR 0006.1).');
  * @param {string} pattern A gitignore-style import pattern, as used by no-restricted-imports. */
 const patternToRegex = (pattern) => {
   const body = pattern
-    .replace(/[.$^+?()[\]{}|\\/]/g, '\\$&')
+    .replace(/[.$^+()[\]{}|\\/]/g, '\\$&')
+    .replace(/\?/g, '[^/]')
     .replace(/\*\*/g, '\0')
     .replace(/\*/g, '[^/]*')
     .replace(/\0/g, '.*');
@@ -100,6 +108,8 @@ const CORE_GLOBALS = [
  * @param {string} message
  */
 const syntax = (selector, message) => ({ selector, message: `${message}: ${PURITY}.` });
+
+const PLAYBACK_RESTRICTED = [UP, INTERNALS, TONAL, TONE, ENGINES, SVELTE, STATE, UI];
 
 const coreCommon = [UP, INTERNALS, TONAL, TONE, SVELTE, PLAYBACK, STATE, UI];
 
@@ -229,6 +239,10 @@ export default defineConfig(
   },
   {
     files: ['src/playback/**/*.{ts,svelte}'],
-    rules: restrictImports([UP, INTERNALS, TONAL, SVELTE, STATE, UI]),
+    rules: restrictImports(PLAYBACK_RESTRICTED),
+  },
+  {
+    files: ['src/playback/?*-sounds/*.{ts,svelte}'],
+    rules: restrictImports(PLAYBACK_RESTRICTED.filter((g) => g !== TONE)),
   },
 );
