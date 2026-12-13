@@ -107,13 +107,19 @@ git checkout v1-foundation
 
 Other files:
 - `.nvmrc`: `24` (Node 24 LTS).
-- `.gitignore`: `node_modules`, `dist`, `coverage`, `playwright-report`, `test-results`.
+- `.gitignore`: `node_modules`, `dist`, `coverage`, `playwright-report`, `test-results`, `.superpowers/`, `.vitest/`.
+- `.npmrc`: `save-exact=true`.
 
 Install with `npm install --save-exact`, at the exact versions above:
 - dependency: `svelte`;
 - dev: `vite`, `@sveltejs/vite-plugin-svelte`, `typescript`, `svelte-check`, `@playwright/test`, `@types/node`.
 
-`scripts/setup.sh` (POSIX `sh`, `set -eu`, executable) runs `npm ci`, then `npx playwright install chromium webkit`. The browser install is a quick no-op when the browsers are already present. A comment notes that a fresh Linux machine needs `npx playwright install --with-deps chromium webkit`, run as root.
+`scripts/setup.sh` (POSIX `sh`, `set -eu`, executable):
+- changes to the repository root (`cd "$(dirname "$0")/.."`);
+- compares the running Node major version with `.nvmrc` and fails before `npm ci`, with a message naming `.nvmrc` and the required version (D1; `tests/config/setup-script.test.ts` runs it against stand-in `node`, `npm` and `npx`);
+- runs `npm ci`, then `npx playwright install chromium webkit`, a quick no-op when the browsers are already present.
+
+A comment notes that a fresh Linux machine needs `npx playwright install --with-deps chromium webkit`, run as root after this script, so the locked Playwright version is the one used.
 
 - [x] **Step 3: Write the failing browser test** in `tests/e2e/smoke.test.ts`
 
@@ -220,7 +226,7 @@ Install as dev dependencies, at exact versions: `vitest`, `@vitest/coverage-v8`,
 - `.prettierignore`: `docs/`, `dist`, `coverage`, `playwright-report`, `test-results`, `package-lock.json`.
 - `vitest.config.ts`: `mergeConfig` of `vite.config.ts` with:
   - `test.include: ['src/**/*.test.ts', 'scripts/**/*.test.ts', 'tests/lint/**/*.test.ts']`, which keeps Vitest away from `tests/e2e`;
-  - `passWithNoTests: true`;
+  - `passWithNoTests: true` (removed in the branch fix wave, once both projects had tests);
   - `coverage: { provider: 'v8', include: ['src/core/**/*.ts'], exclude: ['**/*.test.ts'], thresholds: { 'src/core/**/*.ts': { lines: 90 } } }`.
 
 - [x] **Step 2: Write the failing rule tests** in `tests/lint/architecture.test.ts`
@@ -312,7 +318,7 @@ Expected: FAIL. The rows that must fail have no rules to trigger them yet.
 - `parserOptions`: `projectService: true`, `tsconfigRootDir: import.meta.dirname`, `extraFileExtensions: ['.svelte']`.
 - Extend `eslint-plugin-svelte` `recommended`, using the TypeScript parser for `<script lang="ts">`.
 - Set `'no-undef': 'off'` for `**/*.svelte`, because svelte-check covers it.
-- Ignore `dist`, `coverage`, `playwright-report`, `test-results` and `docs`.
+- Ignore `dist`, `coverage`, `playwright-report`, `test-results`, `docs`, `.superpowers` and `.vitest`, the folders `.gitignore` lists plus `docs`.
 
 **Limits on all files:**
 - `max-lines-per-function` 40 (skip blank lines and comments);
@@ -471,7 +477,7 @@ Run: `npm run format:check && npm run lint && npm run typecheck && npm run test 
 ### Task 4: Dependency approval and licence checks
 
 **Files:**
-- Create: `dependencies.approved.json`, `licences.policy.json`, `scripts/lib/dependencies.ts`, `scripts/lib/licences.ts`, `scripts/lib/lockfile.ts`, `scripts/lib/policy.ts`, `scripts/check-dependencies.ts`, `scripts/check-licences.ts`
+- Create: `dependencies.approved.json`, `licences.policy.json`, `scripts/lib/dependencies.ts`, `scripts/lib/licences.ts`, `scripts/lib/lockfile.ts`, `scripts/lib/policy.ts`, `scripts/check-dependencies.ts`, `scripts/check-licences.ts`, `.npmrc` (`save-exact=true`)
 - Test: `scripts/lib/dependencies.test.ts`, `scripts/lib/licences.test.ts`, `scripts/lib/lockfile.test.ts`, `scripts/lib/policy.test.ts`
 - Modify: `package.json`, adding the scripts `check:deps` (`node scripts/check-dependencies.ts`) and `check:licences` (`node scripts/check-licences.ts`)
 
@@ -486,6 +492,10 @@ export interface ApprovalList { dependencies: Record<string, string>; devDepende
 export interface ApprovalReport { unapproved: string[]; stale: string[]; misplaced: string[];
   duplicated: string[]; doubleApproved: string[]; } // each sorted
 export function checkApprovals(manifest: Manifest, approved: ApprovalList): ApprovalReport;
+export interface InexactVersion { name: string; section: string; version: string; }
+// Exact = plain x.y.z with an optional prerelease; no ranges, tags, aliases or build metadata.
+export function findInexactVersions(manifest: Manifest): InexactVersion[];
+export function describeInexact(inexact: InexactVersion): string;
 
 // licences.ts
 export interface InstalledPackage { name: string; version?: string; license?: unknown; licenses?: unknown; dev?: boolean; }
@@ -495,6 +505,11 @@ export interface LicenceViolation { name: string; version: string; found: string
 export function isExpressionAllowed(expression: string, allowed: ReadonlySet<string>): boolean;
 export function findLicenceViolations(packages: InstalledPackage[], policy: LicencePolicy): LicenceViolation[];
 export function describeViolation(violation: LicenceViolation): string;
+// An exception is stale when no package needs it: it matches nothing, matches only runtime
+// packages while dev-only, or matches only packages the allowlist already accepts.
+export interface StaleException { packages: string[]; licence: string; reason: 'unused' | 'runtime-only'; }
+export function findStaleExceptions(packages: InstalledPackage[], policy: LicencePolicy): StaleException[];
+export function describeStaleException(stale: StaleException): string;
 
 // lockfile.ts: version 3 package-lock.json → every package, all platforms
 export function lockfileToPackages(lock: unknown): InstalledPackage[];
@@ -554,12 +569,12 @@ Expected: PASS.
 - `licences.policy.json`: `allowed` is the allowlist from Global Constraints. `exceptions` contains only the lightningcss exception from the test.
 - `scripts/check-dependencies.ts`:
   - Reads `package.json` and `dependencies.approved.json` from the repository root.
-  - Prints one line per problem, naming the package and the fix (e.g. "needs owner approval, then an entry with a reason in dependencies.approved.json").
+  - Prints one line per problem, naming the package and the fix (e.g. "needs owner approval, then an entry with a reason in dependencies.approved.json"). It also fails on any direct dependency whose version is not exact (`findInexactVersions`), naming the package.
   - Exits 1 if there are problems.
 - `scripts/check-licences.ts`:
   - Reads `package-lock.json` from the repository root (`import.meta.dirname`), not `npm query`. The lockfile lists every platform's packages (binaries, `fsevents`) and needs no install. `lockfileToPackages` in `scripts/lib` converts it. npm's lockfile records only `license` (arborist turns legacy `{type}` objects into strings and drops `licenses`), so the legacy shapes are handled in `licences.ts` but not reached from this path. It fails unless `lockfileVersion` is 3 and there are non-root entries, skips the root and `link: true` entries, takes the name from `name` or the text after the last `node_modules/`, and treats only `dev: true` as dev-only (`devOptional` counts as runtime).
-  - Validates `licences.policy.json` with a validator in `scripts/lib` (`dependencies.approved.json` is validated by `check-dependencies.ts`), then checks the packages, then reports each exception that matches no package (a stale exception), then prints `name@version: found` for each violation.
-  - Exits 1 on any violation. Otherwise it prints the number of packages checked.
+  - Validates `licences.policy.json` with a validator in `scripts/lib` (`dependencies.approved.json` is validated by `check-dependencies.ts`), then checks the packages, then prints `name@version: found` for each violation, then one line for each stale exception (`findStaleExceptions`).
+  - Exits 1 on any violation or stale exception. Otherwise it prints the number of packages checked.
 - Keep all logic in `scripts/lib` so the two command-line scripts are thin input/output shells. Append both to `COVERAGE_EXCLUSIONS` in `vitest.config.ts`, with the reason "command-line shell: reads files, logic is in scripts/lib and unit-tested; run by `npm run check` in the hook and CI" (ADR 0018).
 
 - [x] **Step 6: Run the checks against the real tree**
@@ -710,7 +725,18 @@ Run `git push -u origin v1-foundation`. Both CI jobs must pass on GitHub. If one
 
 - [ ] **Step 6: Cloud setup for Claude Code** (controller, Claude Code only)
 
-Propose an environment setup script with `update_environment`: `if [ -d Astrochord ]; then (cd Astrochord && sh scripts/setup.sh); fi`. Run the script locally first. The Playwright download hosts are already reachable in this environment. If they aren't, request `cdn.playwright.dev` and `playwright.download.prss.microsoft.com` in the same call.
+The cloud image puts Node 22 first on `PATH`, but `scripts/setup.sh` needs Node 24 (D1). Propose an environment setup script with `update_environment`. It is stored outside the repository, POSIX `sh` and idempotent. It points the Node 22 tools at Node 24 with symlinks, because a symlink persists for later shells and the hooks, while a `PATH` export would last only for the setup script, and it skips that part when `/opt/node24` is absent:
+
+```sh
+if [ -d /opt/node24/bin ] && [ -d /opt/node22/bin ]; then
+  for tool in node npm npx corepack; do
+    ln -sfn "/opt/node24/bin/$tool" "/opt/node22/bin/$tool"
+  done
+fi
+if [ -d Astrochord ]; then (cd Astrochord && sh scripts/setup.sh); fi
+```
+
+Run the script in this container first, before proposing it. The Playwright download hosts are already reachable in this environment. If they aren't, request `cdn.playwright.dev` and `playwright.download.prss.microsoft.com` in the same call.
 
 - [ ] **Step 7: Open the PR, with the owner's settings in its description** (controller)
 
