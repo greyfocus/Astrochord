@@ -27,12 +27,14 @@ types.
 - **`playback/player`** turns `core`'s note events into a schedule (loop,
   start and stop, tempo) and asks a `SoundEngine` to play each event. It
   knows nothing about synths or samples.
-- **`SoundEngine`** (defined in `playback`, used by the player), roughly:
+- **`SoundEngine`** (exported from `$playback/player`, which uses it;
+  engine modules import the type from there), roughly:
   - `load(sound): Promise<void>` — prepares a sound. A synth engine
     resolves at once; a sample engine fetches and decodes files.
-  - `play(sound, notes, duration, time, velocity)` — time in seconds on
-    the audio clock, notes as `core` MIDI numbers, never Tone.js types.
-    A parameter object keeps it within the 4-parameter lint limit.
+  - `play({ sound, notes, duration, time, velocity })` — one parameter
+    object, which keeps it within the 4-parameter lint limit; time in
+    seconds on the audio clock, notes as `core` MIDI numbers, never
+    Tone.js types.
   - `releaseAll()` and `dispose()`.
 - **`playback/synth-sounds`** is the v1 implementation: the electric piano,
   pad and pluck presets of ADR 0005, built from Tone.js synths. It is the
