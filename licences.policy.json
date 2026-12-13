@@ -1,0 +1,21 @@
+{
+  "allowed": [
+    "MIT",
+    "ISC",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "Apache-2.0",
+    "0BSD",
+    "CC0-1.0",
+    "Unlicense",
+    "BlueOak-1.0.0"
+  ],
+  "exceptions": [
+    {
+      "packages": ["lightningcss", "lightningcss-*"],
+      "licence": "MPL-2.0",
+      "adr": "0015",
+      "devOnly": true
+    }
+  ]
+}

@@ -466,8 +466,8 @@ Run: `npm run format:check && npm run lint && npm run typecheck && npm run test 
 ### Task 4: Dependency approval and licence checks
 
 **Files:**
-- Create: `dependencies.approved.json`, `licences.policy.json`, `scripts/lib/dependencies.ts`, `scripts/check-dependencies.ts`, `scripts/lib/licences.ts`, `scripts/check-licences.ts`
-- Test: `scripts/lib/dependencies.test.ts`, `scripts/lib/licences.test.ts`
+- Create: `dependencies.approved.json`, `licences.policy.json`, `scripts/lib/dependencies.ts`, `scripts/lib/licences.ts`, `scripts/lib/lockfile.ts`, `scripts/lib/policy.ts`, `scripts/check-dependencies.ts`, `scripts/check-licences.ts`
+- Test: `scripts/lib/dependencies.test.ts`, `scripts/lib/licences.test.ts`, `scripts/lib/lockfile.test.ts`, `scripts/lib/policy.test.ts`
 - Modify: `package.json`, adding the scripts `check:deps` (`node scripts/check-dependencies.ts`) and `check:licences` (`node scripts/check-licences.ts`)
 
 **Interfaces:**
@@ -478,7 +478,8 @@ Run: `npm run format:check && npm run lint && npm run typecheck && npm run test 
 export interface Manifest { dependencies?: Record<string, string>; devDependencies?: Record<string, string>;
   optionalDependencies?: Record<string, string>; peerDependencies?: Record<string, string>; }
 export interface ApprovalList { dependencies: Record<string, string>; devDependencies: Record<string, string>; } // name → reason
-export interface ApprovalReport { unapproved: string[]; stale: string[]; misplaced: string[]; } // each sorted
+export interface ApprovalReport { unapproved: string[]; stale: string[]; misplaced: string[];
+  duplicated: string[]; doubleApproved: string[]; } // each sorted
 export function checkApprovals(manifest: Manifest, approved: ApprovalList): ApprovalReport;
 
 // licences.ts
@@ -488,17 +489,27 @@ export interface LicencePolicy { allowed: string[]; exceptions: LicenceException
 export interface LicenceViolation { name: string; version: string; found: string; }
 export function isExpressionAllowed(expression: string, allowed: ReadonlySet<string>): boolean;
 export function findLicenceViolations(packages: InstalledPackage[], policy: LicencePolicy): LicenceViolation[];
+export function describeViolation(violation: LicenceViolation): string;
+
+// lockfile.ts: version 3 package-lock.json → every package, all platforms
+export function lockfileToPackages(lock: unknown): InstalledPackage[];
+
+// policy.ts: shape checks that throw an Error naming the bad field
+export function parseLicencePolicy(value: unknown): LicencePolicy;
+export function parseApprovalList(value: unknown): ApprovalList;
+export function parseManifest(value: unknown): Manifest;
 ```
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 Each test asserts the whole report with `toEqual`.
 
 `dependencies.test.ts`:
-- Unapproved: `{ devDependencies: { vite: '1' } }` against an empty list gives `{ unapproved: ['vite'], stale: [], misplaced: [] }`.
+- Unapproved: `{ devDependencies: { vite: '1' } }` against an empty list gives `{ unapproved: ['vite'], stale: [], misplaced: [], duplicated: [], doubleApproved: [] }`.
 - Stale: an approved name that isn't installed gives `stale: [name]` only.
 - Misplaced: a runtime dependency approved only as dev, or the other way round, gives `misplaced: [name]` only. It is not also listed as unapproved or stale. Optional and peer dependencies count as runtime.
-- All matched gives three empty arrays.
+- Duplicated: a name that is both a runtime (including optional and peer) and a dev dependency gives `duplicated: [name]`, and `unapproved` too if neither section approves it. A name approved in both sections gives `doubleApproved: [name]`.
+- All matched gives five empty arrays.
 
 `licences.test.ts`, with `allowed = new Set(['MIT', 'Apache-2.0'])`:
 - Single licences: `'MIT'` → true; `'GPL-3.0'` → false.
@@ -506,7 +517,7 @@ Each test asserts the whole report with `toEqual`.
 - Exceptions to licences aren't on the list, so `'Apache-2.0 WITH LLVM-exception'` → false.
 - Malformed expressions → false: `'MIT OR'` and `'(MIT'`.
 - `findLicenceViolations`:
-  - A missing `license` gives `found: 'none'`. A missing `version` is reported as `'unknown'`.
+  - A missing `license` gives `found: 'none'`, and a present but unreadable one gives `'unreadable'`; `describeViolation` adds a hint to check the package's own package.json. A missing `version` is reported as `'unknown'`.
   - `'UNLICENSED'` and `'SEE LICENSE IN LICENSE.md'` are violations.
   - Legacy `licenses: [{ type: 'MIT' }, { type: 'GPL-2.0' }]` is a violation, because every entry must be allowed.
   - The `{ type: 'MIT' }` object form is allowed.
@@ -517,22 +528,22 @@ Each test asserts the whole report with `toEqual`.
   - rejects `other` under `MPL-2.0`;
   - rejects `lightningcssx` under `MPL-2.0`.
 
-- [ ] **Step 2: Run them to verify they fail**
+- [x] **Step 2: Run them to verify they fail**
 
 Run: `npx vitest run scripts`
 Expected: FAIL, because the modules aren't found.
 
-- [ ] **Step 3: Implement both modules**
+- [x] **Step 3: Implement both modules**
 
 - **SPDX parsing:** tokenise on parentheses, `AND`, `OR` and `WITH`. Use recursive descent, with `AND` binding tighter than `OR`. Malformed input → `false`.
 - **Exception patterns:** a pattern ending in `-*` matches the base name followed by `-` and anything. Any other pattern matches the exact name.
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 Run: `npx vitest run scripts`
 Expected: PASS.
 
-- [ ] **Step 5: Write the data files and command-line scripts**
+- [x] **Step 5: Write the data files and command-line scripts**
 
 - `dependencies.approved.json`: `{ "dependencies": { "svelte": "<reason>" }, "devDependencies": { … } }`. List every package from Global Constraints with a one-line reason citing its ADR, e.g. `"vite": "Dev server and static build (ADR 0004)"`.
 - `licences.policy.json`: `allowed` is the allowlist from Global Constraints. `exceptions` contains only the lightningcss exception from the test.
@@ -541,21 +552,21 @@ Expected: PASS.
   - Prints one line per problem, naming the package and the fix (e.g. "needs owner approval, then an entry with a reason in dependencies.approved.json").
   - Exits 1 if there are problems.
 - `scripts/check-licences.ts`:
-  - Runs `npm query "*"` with `execFileSync`. Set `maxBuffer` to 64 MiB; the output is already about 470 KB.
-  - Parses and checks the output, then prints `name@version: found` for each violation.
+  - Reads `package-lock.json` from the repository root (`import.meta.dirname`), not `npm query`. The lockfile lists every platform's packages (binaries, `fsevents`) and needs no install. `lockfileToPackages` in `scripts/lib` converts it. npm's lockfile records only `license` (arborist turns legacy `{type}` objects into strings and drops `licenses`), so the legacy shapes are handled in `licences.ts` but not reached from this path. It: it fails unless `lockfileVersion` is 3 and there are non-root entries, skips the root and `link: true` entries, takes the name from `name` or the text after the last `node_modules/`, and treats only `dev: true` as dev-only (`devOptional` counts as runtime).
+  - Validates `licences.policy.json` and `dependencies.approved.json` with validators in `scripts/lib`, then checks the packages, then prints `name@version: found` for each violation.
   - Exits 1 on any violation. Otherwise it prints the number of packages checked.
-- Keep all logic in `scripts/lib` so the two command-line scripts are thin input/output shells. Append both to `COVERAGE_EXCLUSIONS` in `vitest.config.ts`, with the reason "command-line shell: reads files or runs npm, logic is in scripts/lib and unit-tested; run by CI" (ADR 0018).
+- Keep all logic in `scripts/lib` so the two command-line scripts are thin input/output shells. Append both to `COVERAGE_EXCLUSIONS` in `vitest.config.ts`, with the reason "command-line shell: reads files, logic is in scripts/lib and unit-tested; run by CI from Task 5" (ADR 0018).
 
-- [ ] **Step 6: Run the checks against the real tree**
+- [x] **Step 6: Run the checks against the real tree**
 
 Run: `npm run check:deps && npm run check:licences && npm run lint && npm run typecheck && npm run test`
-Expected: all pass, and the licence check reports about 185 packages.
+Expected: all pass, and the licence check reports about 232 packages (every entry in the lockfile, all platforms).
 
-- [ ] **Step 7: Mark the licence ADR accepted, if the owner hasn't already**
+- [x] **Step 7: Mark the licence ADR accepted, if the owner hasn't already**
 
 `docs/adr/0015-licence-allowlist-amendments.md` should read *Status: Accepted*. If it still reads *Proposed*, change only that line, since the owner accepted it as a precondition.
 
-- [ ] **Step 8: Commit**
+- [x] **Step 8: Commit**
 
 Title: `Check dependency approvals and licences`.
 
@@ -654,6 +665,7 @@ Keep it short: rules and commands only, pointing to the ADRs for reasons. It mus
   - Per-file coverage thresholds per layer. Exclusions only through `COVERAGE_EXCLUSIONS`, each with a reason.
 - **Reviews (ADR 0017):** every finding is fixed, Minor included. Ask the owner only when a fix contradicts an ADR or spec, or needs considerable work.
 - **Dependencies (ADR 0013, 0015):** never add a package without the owner's explicit approval, and update `dependencies.approved.json` in the same commit.
+  - `package-lock.json` must come from a real install, never `--package-lock-only`: the licence check reads it, and bundled dependencies only appear after extraction. `npm ci` in CI keeps this true.
 - **Git (ADR 0009, 0016):**
   - branch names describe the unit of work, with no agent prefix;
   - one PR per work package, with the merge method stated in the PR;

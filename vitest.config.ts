@@ -6,6 +6,10 @@ import viteConfig from './vite.config.ts';
 const COVERAGE_EXCLUSIONS = [
   // The entry point only mounts App, and the browser tests cover it.
   'src/main.ts',
+  // Command-line shell: reads files, logic is in scripts/lib and unit-tested;
+  // run by CI from Task 5.
+  'scripts/check-dependencies.ts',
+  'scripts/check-licences.ts',
 ];
 
 // Test file globs per Vitest project. tests/config/test-files.test.ts checks
