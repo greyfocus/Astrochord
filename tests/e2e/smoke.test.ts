@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-test('shows the placeholder page cleanly', async ({ page }) => {
+test('shows the page cleanly', async ({ page }) => {
   const errors: string[] = [];
 
   page.on('console', (m) => {
