@@ -36,7 +36,7 @@
   - One commit per task.
   - Imperative, capitalised title of about 50 characters; a body explaining why, wrapped at 72.
   - Trailer naming the agent. For Claude Code: `Co-Authored-By: Claude <noreply@anthropic.com>`.
-  - Author `Cristian Vasilache <greyfocus@users.noreply.github.com>`, set with local `git config` (ADR 0010).
+  - Author: the Git identity and signing the environment provides, using a no-reply email (ADR 0010). In the Claude Code cloud environment that is `Claude <noreply@anthropic.com>`, signed. Never set a local `user.name`, `user.email` or `commit.gpgsign` (owner's decision; earlier commits under the owner's name stay as they are).
 - `docs/adr/` and `docs/specs/` are immutable. Tools must never reformat them.
 
 ## Review Focus
@@ -94,8 +94,6 @@ The branch `v1-foundation` already exists, holding the planning documents. Work 
 
 ```bash
 git checkout v1-foundation
-git config user.name "Cristian Vasilache"
-git config user.email "greyfocus@users.noreply.github.com"
 ```
 
 - [x] **Step 2: Manifest, install, setup script**
