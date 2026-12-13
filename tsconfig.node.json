@@ -12,6 +12,8 @@
     "moduleResolution": "nodenext",
     "types": ["node"],
     "allowJs": true,
+    "checkJs": true,
+    "verbatimModuleSyntax": true,
     "noEmit": true
   },
   "include": ["scripts/**/*.ts", "tests/**/*.ts", "*.config.ts", "*.config.js"]

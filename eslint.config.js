@@ -65,6 +65,7 @@ const NON_LITERAL_IMPORT = {
 /**
  * @param {{ group: string[]; message: string }[]} groups
  * @param {{ dynamic?: boolean; extraSyntax?: { selector: string; message: string }[] }} [options]
+ * @returns {import('eslint').Linter.RulesRecord}
  */
 const restrictImports = (groups, { dynamic = true, extraSyntax = [] } = {}) => ({
   'no-restricted-imports': ['error', { patterns: groups }],
@@ -125,6 +126,7 @@ const corePurity = [
  */
 const DECLARATIONS = ['const', 'let', 'var'];
 const CONTROL_FLOW = ['if', 'for', 'while', 'do', 'switch', 'try', 'throw'];
+/** @type {import('eslint').Linter.RulesRecord} */
 const SPACING = {
   '@stylistic/padding-line-between-statements': [
     'error',
@@ -152,7 +154,15 @@ const SPACING = {
 const rootDir = import.meta.dirname;
 
 export default defineConfig(
-  globalIgnores(['dist', 'coverage', 'playwright-report', 'test-results', 'docs']),
+  globalIgnores([
+    'dist',
+    'coverage',
+    'playwright-report',
+    'test-results',
+    'docs',
+    '.superpowers',
+    '.vitest',
+  ]),
   js.configs.recommended,
   tseslint.configs.strictTypeChecked,
   svelte.configs.recommended,

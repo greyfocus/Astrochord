@@ -3,11 +3,12 @@ import { playwright } from '@vitest/browser-playwright';
 import viteConfig from './vite.config.ts';
 
 // Files left out of coverage. Only exact paths, each with a reason.
-const COVERAGE_EXCLUSIONS = [
+// tests/config/coverage-exclusions.test.ts checks that each path exists.
+export const COVERAGE_EXCLUSIONS = [
   // The entry point only mounts App, and the browser tests cover it.
   'src/main.ts',
-  // Command-line shell: reads files, logic is in scripts/lib and unit-tested;
-  // run by CI from Task 5.
+  // Command-line shells: read files, logic is in scripts/lib and unit-tested;
+  // run by `npm run check` in the hook and CI.
   'scripts/check-dependencies.ts',
   'scripts/check-licences.ts',
 ];
@@ -26,7 +27,6 @@ export default mergeConfig(
   viteConfig,
   defineConfig({
     test: {
-      passWithNoTests: true,
       projects: [
         {
           extends: true,
