@@ -1,0 +1,1 @@
+export { closeVoicing } from './close';
