@@ -46,7 +46,7 @@ The pre-commit hook (`.githooks/pre-commit`, enabled by `npm ci` or `npm install
 - Test-first in `core`. Unit tests sit next to the code as `*.test.ts`.
 - Component tests for `ui` in `src/ui/**/*.test.ts`, run in Chromium.
 - Playback tests check note events and the schedule against a fake audio engine (ADR 0007, 0018); only the thin Tone.js adapter may be excluded.
-- `tests/config/source-files.test.ts`: `src/` holds only `.ts` and `.svelte` files, with no dot-files or dot-folders.
+- `tests/config/source-files.test.ts` (rules in `tests/config/source-rules.ts`): `src/` holds only `.ts` and `.svelte` files, with no dot-files or dot-folders. The one exception is an empty file named exactly `.gitkeep`, which keeps a layer folder in a fresh clone (`src/core`, `src/state` and `src/playback` have one until they hold code); it has no code to cover. Dot-folders stay forbidden because Vitest's per-file threshold globs skip them. `src/core` and `src/playback` also hold no `*.svelte` or `*.svelte.ts` files, so no component or rune can enter a framework-free layer.
 - `tests/config/test-files.test.ts`: every `*.{test,spec}.{ts,js}` outside `tests/e2e/`, and none under a dot-folder, must match exactly one Vitest project. A new test location means updating `UNIT_TEST_INCLUDE` or `COMPONENT_TEST_INCLUDE` in `vitest.config.ts`.
 - Browser tests in `tests/e2e/` for every user flow, in all six Playwright projects: Chromium and WebKit at iPhone, iPad and desktop sizes.
 - Coverage thresholds apply per file: `core` 95% lines and 90% branches; `state`, `playback` and `scripts` 90/85; `ui` 80/70. Other files under `src/` outside the four layers need 100%. Exclude a file only through `COVERAGE_EXCLUSIONS` in `vitest.config.ts`, by exact path, with a reason.
