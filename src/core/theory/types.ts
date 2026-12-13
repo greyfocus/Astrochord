@@ -1,6 +1,4 @@
-declare const brand: unique symbol;
-
-type Brand<T, Name extends string> = T & { readonly [brand]: Name };
+import type { Brand } from '$core/brand';
 
 /** A pitch class spelled with letter and accidentals, no octave: C, Bb, F#. */
 export type NoteName = Brand<string, 'NoteName'>;

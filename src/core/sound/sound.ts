@@ -1,0 +1,48 @@
+import type { Brand } from '$core/brand';
+import type { MidiRange } from '$core/theory';
+
+/** A sound's identifier: lowercase words joined by hyphens. */
+export type SoundId = Brand<string, 'SoundId'>;
+
+/** How hard a note is played: 0 (silent) to 1 (full). */
+export type Velocity = Brand<number, 'Velocity'>;
+
+/** Ways to play a note (ADR 0022: a closed union). */
+export type Articulation = 'sustain';
+
+/** Who made a sound and under what terms it may be used. */
+export interface Credit {
+  readonly author: string;
+  readonly source: string;
+  /** An SPDX licence identifier, such as CC-BY-4.0. */
+  readonly licence: string;
+}
+
+/** What the app shows and checks about a sound: its range, articulations, size and credit. */
+export interface SoundInfo {
+  readonly id: SoundId;
+  readonly name: string;
+  readonly range: MidiRange;
+  readonly articulations: readonly Articulation[];
+  readonly hasPedal: boolean;
+  /** Bytes to download before it can play: 0 for a synthesised sound. */
+  readonly downloadBytes: number;
+  /** Null when nobody needs crediting, as for a synthesised sound. */
+  readonly credit: Credit | null;
+}
+
+export function soundId(text: string): SoundId {
+  if (!/^[a-z][a-z0-9-]*$/.test(text)) {
+    throw new RangeError(`Not a sound id: "${text}"`);
+  }
+
+  return text as SoundId;
+}
+
+export function velocity(n: number): Velocity {
+  if (!Number.isFinite(n) || n < 0 || n > 1) {
+    throw new RangeError(`Not a velocity (0 to 1): ${String(n)}`);
+  }
+
+  return n as Velocity;
+}

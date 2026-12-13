@@ -161,7 +161,7 @@ Commit: `Add major-key triads to core, wrapping Tonal`.
     - `interface SoundInfo { readonly id: SoundId; readonly name: string; readonly range: MidiRange; readonly articulations: readonly Articulation[]; readonly hasPedal: boolean; readonly downloadBytes: number; readonly credit: Credit | null }`.
   - `$core/voicing`: `closeVoicing(triad: Triad, range: MidiRange): readonly Midi[]`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 - `time.test.ts`:
   - `secondsPerStep(bpm(96))` is `0.15625`, and `secondsPerStep(bpm(120))` is `0.125`.
@@ -176,17 +176,17 @@ Commit: `Add major-key triads to core, wrapping Tonal`.
   - With range `{72, 100}`, C gives `[72,76,79]`.
   - With range `{60, 64}`, C throws `RangeError`: no octave fits.
 
-- [ ] **Step 2: Run to verify they fail**
+- [x] **Step 2: Run to verify they fail**
 
 Run: `npx vitest run src/core/time src/core/sound src/core/voicing`. Expected: FAIL.
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 - `closeVoicing` puts the root at `60 + pitchClass(root)` (between C3 and B3), then each further note at the next MIDI number above the previous one with that note's pitch class.
 - It then shifts the whole chord by octaves until every note is within the range: down while the top note is above `high`, up while the bottom note is below `low`. If it still doesn't fit, it throws.
 - This is the rule of ADR 0022: every note shown is a note that plays.
 
-- [ ] **Step 4: Verify and commit**
+- [x] **Step 4: Verify and commit**
 
 Run: `npm run check`. Commit: `Add timing, sound identity and close voicing`.
 
