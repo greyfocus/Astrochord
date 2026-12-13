@@ -95,7 +95,7 @@ Keep the `.gitkeep` files: `tests/config/source-files.test.ts` asserts that `src
   - `interface Triad { readonly degree: Degree; readonly roman: RomanNumeral; readonly symbol: ChordSymbol; readonly quality: TriadQuality; readonly notes: readonly [NoteName, NoteName, NoteName] }`. `notes[0]` is the root.
   - `majorTriads(tonic: NoteName): readonly Triad[]`: seven triads in degree order.
 
-- [ ] **Step 1: Branch, dependencies, core type-check**
+- [x] **Step 1: Branch, dependencies, core type-check**
 
 Create `v1-walking-skeleton` from `main` once this plan's PR has merged, so the plan is on it. Run `npm install --save-exact @tonaljs/key@4.14.1 @tonaljs/chord@6.8.1 @tonaljs/note@4.14.1`. Add the three entries to `dependencies.approved.json`, e.g. `"@tonaljs/key": "Keys and their diatonic chords, wrapped in core/theory (ADR 0005)"`.
 
@@ -107,7 +107,7 @@ Add `tsconfig.core.json`, which package 1 deferred:
 
 Append `&& tsc -p tsconfig.core.json` to the `typecheck` script. In `AGENTS.md`, delete the "Deferred:" paragraph and add to the Commands list that `typecheck` also checks `src/core` against `tsconfig.core.json`, with no DOM types.
 
-- [ ] **Step 2: Write the failing tests**
+- [x] **Step 2: Write the failing tests**
 
 `notes.test.ts`:
 - `noteName` accepts `'C'`, `'Bb'`, `'F#'`, `'E#'`, `'F##'` and throws `RangeError` for `'H'`, `'C4'`, `''`, and the non-canonical `'c'` and `'Fx'`: it accepts only text equal to Tonal's own name for it.
@@ -122,19 +122,19 @@ Append `&& tsc -p tsconfig.core.json` to the `typecheck` script. In `AGENTS.md`,
 - B♭ major, symbols: `['Bb','Cm','Dm','Eb','F','Gm','Adim']`. Notes of the IV chord: `['Eb','G','Bb']`.
 - F♯ major, vii°: symbol `'E#dim'`, notes `['E#','G#','B']`. This pins the spelling.
 
-- [ ] **Step 3: Run to verify they fail**
+- [x] **Step 3: Run to verify they fail**
 
 Run: `npx vitest run src/core/theory`
 Expected: FAIL, modules not found.
 
-- [ ] **Step 4: Implement**
+- [x] **Step 4: Implement**
 
 - `majorTriads` reads `Key.majorKey(tonic).triads` and `Chord.get(symbol)` (notes, quality).
 - The Roman numeral comes from the degree and the quality: upper case for major, lower case for minor, lower case plus `°` for diminished.
 - `pitchClass` uses `Note.chroma`. `noteName` uses `Note.get`: reject an empty result, one with an octave, or one whose `name` differs from the input.
 - Tonal types stay inside the module. `index.ts` exports only the names above.
 
-- [ ] **Step 5: Verify and commit**
+- [x] **Step 5: Verify and commit**
 
 Run: `npm run check`. Expected: all gates pass. `src/core/theory` meets 95% lines and 90% branches.
 Commit: `Add major-key triads to core, wrapping Tonal`.
