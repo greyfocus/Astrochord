@@ -29,7 +29,7 @@
 - Prefer the tools' built-in features over plugins. No hook manager, no boundaries plugin, no `globals` package (ADR 0013).
 - Exact versions, all MIT unless noted:
   - Runtime: `svelte@5.60.2`.
-  - Dev: `@vitest/browser-playwright@5.1.2`, `vitest-browser-svelte@3.1.0` (both added by ADR 0018), `vite@8.4.2`, `@sveltejs/vite-plugin-svelte@7.3.3`, `typescript@6.0.3` (Apache-2.0; **not 7.x**, which typescript-eslint 8.75 and svelte-check 4.8 don't support), `svelte-check@4.8.0`, `vitest@5.1.2`, `@vitest/coverage-v8@5.1.2`, `@playwright/test@1.66.0` (Apache-2.0), `eslint@10.17.0`, `@eslint/js@10.0.1`, `typescript-eslint@8.75.0`, `eslint-plugin-svelte@3.24.1`, `@stylistic/eslint-plugin@6.1.0` (MIT; added by ADR 0019), `prettier@3.10.2`, `prettier-plugin-svelte@4.2.0`, `@types/node@22.20.8`.
+  - Dev: `@vitest/browser-playwright@5.1.2`, `vitest-browser-svelte@3.1.0` (both added by ADR 0018), `vite@8.4.2`, `@sveltejs/vite-plugin-svelte@7.3.3`, `typescript@6.0.3` (Apache-2.0; **not 7.x**, which typescript-eslint 8.75 and svelte-check 4.8 don't support), `svelte-check@4.8.0`, `vitest@5.1.2`, `@vitest/coverage-v8@5.1.2`, `@playwright/test@1.66.0` (Apache-2.0), `eslint@10.17.0`, `@eslint/js@10.0.1`, `typescript-eslint@8.75.0`, `eslint-plugin-svelte@3.24.1`, `@stylistic/eslint-plugin@6.1.0` (MIT; added by ADR 0019), `lint-staged@17.7.0` (MIT; added by ADR 0020), `prettier@3.10.2`, `prettier-plugin-svelte@4.2.0`, `@types/node@22.20.8`.
   - Add no others.
 - Nothing in the repository depends on a specific agent (ADR 0016). Rules live in `AGENTS.md` and are enforced by npm scripts, the Git hook and CI.
 - Commits (ADR 0009, ADR 0016):
@@ -102,7 +102,7 @@ git config user.email "greyfocus@users.noreply.github.com"
 
 `package.json` fields:
 - `"name": "astrochord"`, `"version": "0.0.0"`, `"private": true`, `"license": "MIT"`, `"type": "module"`.
-- `"engines": { "node": ">=22.18" }`, the first version that strips types by default.
+- `"engines": { "node": ">=22.22.1" }`. Node 22.18 is the first version that strips types by default; lint-staged 17 needs 22.22.1 (ADR 0020).
 
 Other files:
 - `.nvmrc`: `22`.
@@ -576,8 +576,7 @@ Title: `Check dependency approvals and licences`.
 `.githooks/pre-commit` (POSIX `sh`, `set -eu`):
 
 ```sh
-git diff --cached --name-only -z --diff-filter=ACMR | xargs -0 -r npx prettier --check --ignore-unknown
-git diff --cached --name-only -z --diff-filter=ACMR | xargs -0 -r npx eslint --no-warn-ignored --max-warnings 0
+npx lint-staged
 if git diff --cached --name-only | grep -qE '^package(-lock)?\.json$'; then
   npm run check:deps && npm run check:licences
 fi
@@ -585,7 +584,7 @@ npm run typecheck
 npm run test
 ```
 
-When the Prettier or ESLint line fails, the hook prints `Run npm run fix, then stage the changes.` before exiting, so the way out is obvious (ADR 0019). The hook only checks: fixing staged files in a hook would also stage unrelated, unstaged edits.
+`npx lint-staged` runs `eslint --fix` and Prettier on the staged files, using the `lint-staged` configuration in `package.json`, and stages the fixes while leaving unstaged edits alone (ADR 0020). Only errors no tool can fix block the commit.
 
 `prepare` script: `git config core.hooksPath .githooks || true`. The `|| true` keeps `npm ci` working where Git is absent.
 
@@ -595,8 +594,8 @@ Run each case on its own and revert it before the next. Use `npm run check`, whi
 
 | Breakage | `npm run check` | Hook (file staged) |
 |----------|-----------------|--------------------|
-| Formatted `src/core/probe/index.ts` with `import 'svelte';` | fails in `lint` | fails in eslint |
-| Unformatted `src/ui/bad.ts` | fails in `format:check` | fails in prettier |
+| Formatted `src/core/probe/index.ts` with `import 'svelte';` | fails in `lint` | fails in lint-staged (eslint) |
+| Unformatted `src/ui/bad.ts` | fails in `format:check` | passes: lint-staged formats it and stages the result |
 | `"left-pad": "1.3.0"` added to `devDependencies` in `package.json` | fails in `check:deps` | fails in `check:deps` |
 
 Note each result for the PR description. With nothing staged and the tree clean, `sh .githooks/pre-commit` exits 0.
