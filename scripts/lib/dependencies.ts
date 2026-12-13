@@ -71,3 +71,33 @@ export function checkApprovals(manifest: Manifest, approved: ApprovalList): Appr
     doubleApproved: sorted(doubleApproved),
   };
 }
+
+export interface InexactVersion {
+  name: string;
+  section: string;
+  version: string;
+}
+
+const SECTIONS = [
+  'dependencies',
+  'devDependencies',
+  'optionalDependencies',
+  'peerDependencies',
+] as const;
+
+// A plain x.y.z with an optional prerelease: no range, tag, alias or build metadata.
+const EXACT = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/;
+
+/** Lists the direct dependencies whose version is not exact (ADR 0013). */
+export function findInexactVersions(manifest: Manifest): InexactVersion[] {
+  return SECTIONS.flatMap((section) =>
+    Object.entries(manifest[section] ?? {})
+      .filter(([, version]) => !EXACT.test(version))
+      .map(([name, version]) => ({ name, section, version })),
+  );
+}
+
+/** One line for the command line. */
+export function describeInexact({ name, section, version }: InexactVersion): string {
+  return `${name}: "${version}" in ${section} is not an exact version; pin it as x.y.z (ADR 0013)`;
+}

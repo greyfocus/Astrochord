@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
+  describeStaleException,
   describeViolation,
   findLicenceViolations,
+  findStaleExceptions,
   isExpressionAllowed,
   type LicencePolicy,
 } from './licences.ts';
@@ -173,6 +175,51 @@ describe('describeViolation', () => {
     expect(describeViolation({ name: 'a', version: '1', found: 'none' })).toBe(`a@1: none${hint}`);
     expect(describeViolation({ name: 'a', version: '1', found: 'unreadable' })).toBe(
       `a@1: unreadable${hint}`,
+    );
+  });
+});
+
+describe('findStaleExceptions', () => {
+  const policy = (packages: string[], devOnly: boolean): LicencePolicy => ({
+    allowed: ['MIT'],
+    exceptions: [{ packages, licence: 'MPL-2.0', adr: '0015', devOnly }],
+  });
+  const pkg = (name: string, dev?: boolean) => ({
+    name,
+    version: '1',
+    license: 'MPL-2.0',
+    ...(dev === undefined ? {} : { dev }),
+  });
+
+  it('reports an exception that matches no package', () => {
+    const stale = findStaleExceptions([pkg('other', true)], policy(['lightningcss'], true));
+
+    expect(stale).toEqual([{ packages: ['lightningcss'], licence: 'MPL-2.0' }]);
+  });
+
+  it('accepts an exception that matches an exact name or a wildcard', () => {
+    expect(findStaleExceptions([pkg('a', true)], policy(['a'], true))).toEqual([]);
+    expect(findStaleExceptions([pkg('a-b', true)], policy(['a-*'], true))).toEqual([]);
+  });
+
+  it('accepts an exception when only one of its patterns matches', () => {
+    expect(findStaleExceptions([pkg('a-b', true)], policy(['a', 'a-*'], true))).toEqual([]);
+  });
+
+  it('reports a dev-only exception whose only matches are not dev packages', () => {
+    expect(findStaleExceptions([pkg('a', false), pkg('a')], policy(['a'], true))).toHaveLength(1);
+    expect(findStaleExceptions([pkg('a', false)], policy(['a'], false))).toEqual([]);
+  });
+
+  it('reports nothing when there are no exceptions', () => {
+    expect(findStaleExceptions([pkg('a')], { allowed: ['MIT'], exceptions: [] })).toEqual([]);
+  });
+});
+
+describe('describeStaleException', () => {
+  it('names the packages and the licence, and says what to do', () => {
+    expect(describeStaleException({ packages: ['a', 'a-*'], licence: 'MPL-2.0' })).toBe(
+      'licences.policy.json: the MPL-2.0 exception for a, a-* matches no package in the lockfile (stale exception); remove it',
     );
   });
 });

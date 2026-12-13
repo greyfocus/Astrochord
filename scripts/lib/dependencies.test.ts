@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkApprovals } from './dependencies.ts';
+import { checkApprovals, describeInexact, findInexactVersions } from './dependencies.ts';
 
 const none = { dependencies: {}, devDependencies: {} };
 
@@ -143,5 +143,66 @@ describe('checkApprovals', () => {
       duplicated: ['x'],
       doubleApproved: [],
     });
+  });
+});
+
+describe('findInexactVersions', () => {
+  it('accepts plain versions, with an optional prerelease', () => {
+    const manifest = {
+      dependencies: { a: '1.2.3' },
+      devDependencies: { b: '10.0.0-beta.1', c: '0.0.1-rc-2' },
+    };
+
+    expect(findInexactVersions(manifest)).toEqual([]);
+  });
+
+  it.each([
+    '^1.2.3',
+    '~1.2.3',
+    '>=1.2.3',
+    '1.x',
+    '1.2',
+    '1',
+    '*',
+    'latest',
+    'next',
+    '1.2.3 - 2',
+    '1.2.3 || 2',
+    'v1.2.3',
+    '1.2.3+build',
+    'npm:b@1.2.3',
+    '',
+  ])('rejects %j', (version) => {
+    expect(findInexactVersions({ devDependencies: { a: version } })).toEqual([
+      { name: 'a', section: 'devDependencies', version },
+    ]);
+  });
+
+  it('checks every section and names each one', () => {
+    const manifest = {
+      dependencies: { a: '^1.0.0' },
+      devDependencies: { b: '~1.0.0' },
+      optionalDependencies: { c: '*' },
+      peerDependencies: { d: 'latest' },
+    };
+
+    expect(findInexactVersions(manifest).map((i) => `${i.section}:${i.name}`)).toEqual([
+      'dependencies:a',
+      'devDependencies:b',
+      'optionalDependencies:c',
+      'peerDependencies:d',
+    ]);
+  });
+
+  it('accepts a manifest without dependencies', () => {
+    expect(findInexactVersions({})).toEqual([]);
+  });
+});
+
+describe('describeInexact', () => {
+  it('names the package, its version and the fix', () => {
+    expect(describeInexact({ name: 'a', section: 'devDependencies', version: '^1.0.0' })).toBe(
+      'a: "^1.0.0" in devDependencies is not an exact version; pin it as x.y.z (ADR 0013)',
+    );
   });
 });

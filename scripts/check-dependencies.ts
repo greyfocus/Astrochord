@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { checkApprovals } from './lib/dependencies.ts';
+import { checkApprovals, describeInexact, findInexactVersions } from './lib/dependencies.ts';
 import { parseApprovalList, parseManifest } from './lib/policy.ts';
 
 const root = resolve(import.meta.dirname, '..');
@@ -8,8 +8,9 @@ const readJson = (file: string): unknown =>
   JSON.parse(readFileSync(resolve(root, file), 'utf8')) as unknown;
 
 try {
+  const manifest = parseManifest(readJson('package.json'));
   const report = checkApprovals(
-    parseManifest(readJson('package.json')),
+    manifest,
     parseApprovalList(readJson('dependencies.approved.json')),
   );
   const problems = [
@@ -31,6 +32,7 @@ try {
     ...report.doubleApproved.map(
       (name) => `${name}: is approved in both sections of dependencies.approved.json; keep one`,
     ),
+    ...findInexactVersions(manifest).map(describeInexact),
   ];
 
   for (const problem of problems) {

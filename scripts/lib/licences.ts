@@ -18,6 +18,12 @@ export interface LicencePolicy {
   exceptions: LicenceException[];
 }
 
+/** An exception that no package in the lockfile uses. */
+export interface StaleException {
+  packages: string[];
+  licence: string;
+}
+
 export interface LicenceViolation {
   name: string;
   version: string;
@@ -163,15 +169,13 @@ const matchesPattern = (pattern: string, name: string): boolean =>
     ? name.startsWith(pattern.slice(0, -1)) && name.length > pattern.length - 1
     : name === pattern;
 
+const applies = (exception: LicenceException, pkg: InstalledPackage): boolean =>
+  (!exception.devOnly || pkg.dev === true) &&
+  exception.packages.some((pattern) => matchesPattern(pattern, pkg.name));
+
 /** The licences this package may use beyond the allowlist, through exceptions. */
 const excepted = (pkg: InstalledPackage, exceptions: LicenceException[]): string[] =>
-  exceptions
-    .filter(
-      (exception) =>
-        (!exception.devOnly || pkg.dev === true) &&
-        exception.packages.some((pattern) => matchesPattern(pattern, pkg.name)),
-    )
-    .map((exception) => exception.licence);
+  exceptions.filter((exception) => applies(exception, pkg)).map((exception) => exception.licence);
 
 /** Lists the packages whose licence is not allowed by the policy. Unreadable means a violation. */
 export function findLicenceViolations(
@@ -210,4 +214,19 @@ export function describeViolation({ name, version, found }: LicenceViolation): s
       : '';
 
   return `${name}@${version}: ${found}${hint}`;
+}
+
+/** Lists the exceptions that match no package, so a leftover one cannot stay approved unnoticed. */
+export function findStaleExceptions(
+  packages: InstalledPackage[],
+  policy: LicencePolicy,
+): StaleException[] {
+  return policy.exceptions
+    .filter((exception) => !packages.some((pkg) => applies(exception, pkg)))
+    .map(({ packages: names, licence }) => ({ packages: names, licence }));
+}
+
+/** One line for the command line. */
+export function describeStaleException({ packages, licence }: StaleException): string {
+  return `licences.policy.json: the ${licence} exception for ${packages.join(', ')} matches no package in the lockfile (stale exception); remove it`;
 }

@@ -11,7 +11,7 @@
     "@vitest/browser-playwright": "Runs component tests in Chromium (ADR 0018)",
     "@vitest/coverage-v8": "Coverage thresholds per layer (ADR 0018)",
     "eslint": "Linter and architecture rules (ADR 0008)",
-    "eslint-plugin-svelte": "Lints Svelte files and enforces runes (ADR 0004, ADR 0008)",
+    "eslint-plugin-svelte": "Lints Svelte files (ADR 0004, ADR 0008)",
     "lint-staged": "Fixes staged files in the pre-commit hook (ADR 0020)",
     "prettier": "Code formatting (ADR 0008)",
     "prettier-plugin-svelte": "Formats Svelte files (ADR 0008)",
