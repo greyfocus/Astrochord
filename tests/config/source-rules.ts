@@ -1,24 +1,21 @@
 export interface SourceFile {
   path: string;
-  empty: boolean;
 }
+
+// Files that hold code. Vitest's per-file threshold globs skip dot-files and
+// dot-folders, so code in such a position would escape coverage.
+const CODE_FILE = /\.(ts|mts|cts|tsx|js|mjs|cjs|jsx|svelte)$/;
 
 // Layers that must stay framework-free: no components, no runes files.
 const FRAMEWORK_FREE = ['src/core/', 'src/playback/'];
 
-const dotSegments = (path: string): string[] => path.split('/').filter((s) => s.startsWith('.'));
+const hasDotSegment = (path: string): boolean => path.split('/').some((s) => s.startsWith('.'));
 
-function problemWith({ path, empty }: SourceFile): string | undefined {
-  const dots = dotSegments(path);
-  const isGitkeep = dots.length === 1 && path.endsWith('/.gitkeep');
-
-  if (isGitkeep) {
-    return empty ? undefined : `${path}: a .gitkeep must be empty`;
-  }
-
-  if (dots.length > 0) {
-    // Vitest's per-file threshold globs skip dot-folders, so code there would escape coverage.
-    return `${path}: dot-files and dot-folders are forbidden (only an empty .gitkeep is allowed)`;
+function problemWith({ path }: SourceFile): string | undefined {
+  if (hasDotSegment(path)) {
+    return CODE_FILE.test(path)
+      ? `${path}: code must not sit in a dot-file or dot-folder; coverage cannot see it`
+      : undefined;
   }
 
   if (!/\.(ts|svelte)$/.test(path)) {

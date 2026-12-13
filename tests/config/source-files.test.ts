@@ -1,9 +1,8 @@
-import { statSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 import { sourceFileProblems, type SourceFile } from './source-rules.ts';
 import { listFiles } from './walk.ts';
 
-const file = (path: string, empty = false): SourceFile => ({ path, empty });
+const file = (path: string): SourceFile => ({ path });
 
 describe('sourceFileProblems', () => {
   test('accepts .ts and .svelte files', () => {
@@ -16,22 +15,27 @@ describe('sourceFileProblems', () => {
     expect(sourceFileProblems(files)).toEqual([]);
   });
 
-  test('accepts an empty .gitkeep, which holds no code to cover', () => {
-    expect(sourceFileProblems([file('src/core/.gitkeep', true)])).toEqual([]);
+  test('accepts dot-files and files in dot-folders that are not code', () => {
+    const files = [
+      file('src/core/.gitkeep'),
+      file('src/state/.gitkeep'),
+      file('src/.DS_Store'),
+      file('src/ui/.config/notes.md'),
+    ];
+
+    expect(sourceFileProblems(files)).toEqual([]);
   });
 
-  test('rejects a .gitkeep with content', () => {
-    expect(sourceFileProblems([file('src/core/.gitkeep')])).toEqual([
-      'src/core/.gitkeep: a .gitkeep must be empty',
-    ]);
-  });
+  test('rejects code in dot-files and dot-folders, which escape the threshold globs', () => {
+    const files = [
+      file('src/core/.foo.ts'),
+      file('src/core/.hidden/x.ts'),
+      file('src/ui/.hidden/x.svelte'),
+      file('src/ui/.hidden/x.js'),
+      file('src/ui/.hidden/x.mjs'),
+    ];
 
-  test('rejects other dot-files and dot-folders, which escape the threshold globs', () => {
-    const files = [file('src/core/.foo.ts'), file('src/core/.hidden/x.ts')];
-
-    expect(sourceFileProblems(files)).toHaveLength(2);
-    expect(sourceFileProblems([file('src/.hidden/.gitkeep', true)])).toHaveLength(1);
-    expect(sourceFileProblems([file('src/core/.gitignore', true)])).toHaveLength(1);
+    expect(sourceFileProblems(files)).toHaveLength(5);
   });
 
   test('rejects files that are not .ts or .svelte', () => {
@@ -66,10 +70,7 @@ describe('sourceFileProblems', () => {
   });
 });
 
-const files: SourceFile[] = listFiles('src').map((path) => ({
-  path,
-  empty: statSync(path).size === 0,
-}));
+const files: SourceFile[] = listFiles('src').map((path) => ({ path }));
 
 test('the walk finds files, dot entries included', () => {
   expect(files.map((f) => f.path)).toContain('src/main.ts');
