@@ -46,20 +46,20 @@
 
 <style>
   h2 {
-    margin: 0 0 0.5rem;
+    margin: 0 0 var(--space-s);
     font-size: 1.1rem;
   }
 
   .note {
-    margin: 0.5rem 0;
-    font-size: 0.9rem;
+    margin: var(--space-s) 0;
+    font-size: var(--small-text);
     color: var(--muted);
   }
 
   ol {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.5rem;
+    gap: var(--space-s);
     margin: 0 0 0.75rem;
     padding: 0;
     list-style: none;
@@ -71,7 +71,7 @@
     gap: 0.25rem;
     padding-left: 0.75rem;
     border: 1px solid var(--border);
-    border-radius: 0.5rem;
+    border-radius: var(--radius);
     background: var(--surface);
   }
 
@@ -81,10 +81,10 @@
   }
 
   button {
-    min-width: 44px;
-    min-height: 44px;
+    min-width: var(--touch-target);
+    min-height: var(--touch-target);
     border: 1px solid var(--border);
-    border-radius: 0.5rem;
+    border-radius: var(--radius);
     background: var(--surface);
     color: inherit;
     font: inherit;

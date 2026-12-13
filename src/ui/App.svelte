@@ -161,6 +161,11 @@
     --muted: #aab0c0;
     --accent: #8ab4ff;
     --accent-bg: #2a3a66;
+    --touch-target: 44px;
+    --radius: 0.5rem;
+    --small-text: 0.9rem;
+    --space-s: 0.5rem;
+    --disabled-opacity: 0.5;
   }
 
   :global(html),
@@ -200,13 +205,13 @@
 
   .hint {
     margin: -0.75rem 0 0;
-    font-size: 0.9rem;
+    font-size: var(--small-text);
     color: var(--muted);
   }
 
   .status {
     margin: 0;
-    font-size: 0.9rem;
+    font-size: var(--small-text);
     color: var(--muted);
   }
 </style>

@@ -1,6 +1,8 @@
 import type { InstalledPackage } from './licences.ts';
 import { isRecord } from './policy.ts';
 
+const LOCKFILE_VERSION = 3;
+
 const MODULES = 'node_modules/';
 
 const nameFromKey = (key: string): string => {
@@ -41,8 +43,8 @@ export function lockfileToPackages(lock: unknown): InstalledPackage[] {
     throw new Error('package-lock.json is not an object');
   }
 
-  if (lock.lockfileVersion !== 3) {
-    throw new Error('package-lock.json: lockfileVersion must be 3');
+  if (lock.lockfileVersion !== LOCKFILE_VERSION) {
+    throw new Error(`package-lock.json: lockfileVersion must be ${String(LOCKFILE_VERSION)}`);
   }
 
   if (!isRecord(lock.packages)) {

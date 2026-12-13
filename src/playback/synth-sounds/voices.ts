@@ -1,10 +1,19 @@
 import type { Gain } from 'tone/build/esm/core/context/Gain.js';
 import { FMSynth } from 'tone/build/esm/instrument/FMSynth.js';
+import { SEMITONES_PER_OCTAVE, midi } from '$core/theory';
 import type { Midi } from '$core/theory';
 import type { Velocity } from '$core/sound';
 
 /** Seconds a released note keeps ringing, so a voice may be disposed this long after its end. */
 export const RELEASE_SECONDS = 1.2;
+
+/** The tuning reference: the A above middle C (A3 here, ADR 0011) sounds at 440 Hz. */
+const TUNING_NOTE = midi(69);
+
+const TUNING_HZ = 440;
+
+/** Exponent of the velocity-to-gain curve. */
+const VELOCITY_CURVE = 1.5;
 
 /**
  * A curve that makes quiet notes quieter than a straight line would (0.2 gives about 0.09).
@@ -12,11 +21,11 @@ export const RELEASE_SECONDS = 1.2;
  * 0.8) and from the engine's output gain.
  */
 export function velocityToGain(velocity: Velocity): number {
-  return velocity ** 1.5;
+  return velocity ** VELOCITY_CURVE;
 }
 
 export function frequencyOf(pitch: Midi): number {
-  return 440 * 2 ** ((pitch - 69) / 12);
+  return TUNING_HZ * 2 ** ((pitch - TUNING_NOTE) / SEMITONES_PER_OCTAVE);
 }
 
 /** A mellow, clean electric piano: a sine carrier with a gentle, quickly fading bell. */

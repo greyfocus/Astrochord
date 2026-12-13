@@ -1,7 +1,7 @@
 import { setContext } from 'tone/build/esm/core/Global.js';
 import { Gain } from 'tone/build/esm/core/context/Gain.js';
 import type { FMSynth } from 'tone/build/esm/instrument/FMSynth.js';
-import { seconds, type Seconds } from '$core/time';
+import { MS_PER_SECOND, seconds, type Seconds } from '$core/time';
 import type { SoundId, SoundInfo } from '$core/sound';
 import {
   NoteLedger,
@@ -156,7 +156,7 @@ class SynthEngine implements SoundEngine {
         this.disposeVoice(handle);
         this.ledger.prune(seconds(this.setup.context.currentTime));
       },
-      Math.max(0, wait) * 1000,
+      Math.max(0, wait) * MS_PER_SECOND,
     );
   }
 

@@ -3,8 +3,8 @@ import type { Sequence } from '$core/arrangement';
 import { BLOCK_PATTERN } from '$core/rhythm';
 import { majorTriads, noteName } from '$core/theory';
 import type { Degree, Midi, Triad } from '$core/theory';
-import { seconds } from '$core/time';
-import { Player } from '$playback/player';
+import { MS_PER_SECOND, seconds } from '$core/time';
+import { Player, TICK_INTERVAL_MS } from '$playback/player';
 
 import { ManualClock, ManualTicker, TEST_SOUND } from './doubles';
 import { FakeSoundEngine } from './fake-engine';
@@ -35,6 +35,8 @@ export function pitchesOf(degree: Degree): readonly Midi[] {
     .sort((a, b) => a - b);
 }
 
+const TICK_SECONDS = TICK_INTERVAL_MS / MS_PER_SECOND;
+
 export const C = 1;
 export const G = 5;
 export const Am = 6;
@@ -54,11 +56,11 @@ export function rig(options: { loaded?: boolean } = {}) {
     ticker.tick();
   }
 
-  /** Ticks every 25 ms from `from` to `to`, as the interval ticker would. */
+  /** Ticks every tick interval from `from` to `to`, as the interval ticker would. */
   function tickThrough(from: number, to: number): void {
-    const count = Math.round((to - from) / 0.025);
+    const count = Math.round((to - from) / TICK_SECONDS);
 
-    for (let i = 0; i <= count; i += 1) tickAt(from + i * 0.025);
+    for (let i = 0; i <= count; i += 1) tickAt(from + i * TICK_SECONDS);
   }
 
   function sounding(time: number): readonly Midi[] {
