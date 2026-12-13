@@ -1,3 +1,5 @@
+import { hasDotSegment } from './walk.ts';
+
 export interface SourceFile {
   path: string;
 }
@@ -8,8 +10,6 @@ const CODE_FILE = /\.(ts|mts|cts|tsx|js|mjs|cjs|jsx|svelte)$/;
 
 // Layers that must stay framework-free: no components, no runes files.
 const FRAMEWORK_FREE = ['src/core/', 'src/playback/'];
-
-const hasDotSegment = (path: string): boolean => path.split('/').some((s) => s.startsWith('.'));
 
 function problemWith({ path }: SourceFile): string | undefined {
   if (hasDotSegment(path)) {

@@ -1,11 +1,15 @@
 import { spawnSync } from 'node:child_process';
-import { chmodSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { expect, test } from 'vitest';
+import { afterAll, expect, test } from 'vitest';
 
 const dir = mkdtempSync(join(tmpdir(), 'setup-'));
 const log = join(dir, 'calls.log');
+
+afterAll(() => {
+  rmSync(dir, { recursive: true, force: true });
+});
 
 const fake = (name: string, body: string) => {
   writeFileSync(join(dir, name), `#!/bin/sh\n${body}\n`);

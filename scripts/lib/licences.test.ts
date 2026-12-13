@@ -184,30 +184,48 @@ describe('findStaleExceptions', () => {
     allowed: ['MIT'],
     exceptions: [{ packages, licence: 'MPL-2.0', adr: '0015', devOnly }],
   });
-  const pkg = (name: string, dev?: boolean) => ({
+  const pkg = (name: string, dev?: boolean, license = 'MPL-2.0') => ({
     name,
     version: '1',
-    license: 'MPL-2.0',
+    license,
     ...(dev === undefined ? {} : { dev }),
   });
 
   it('reports an exception that matches no package', () => {
     const stale = findStaleExceptions([pkg('other', true)], policy(['lightningcss'], true));
 
-    expect(stale).toEqual([{ packages: ['lightningcss'], licence: 'MPL-2.0' }]);
+    expect(stale).toEqual([{ packages: ['lightningcss'], licence: 'MPL-2.0', reason: 'unused' }]);
   });
 
-  it('accepts an exception that matches an exact name or a wildcard', () => {
+  it('accepts an exception that lets a package through, by exact name or wildcard', () => {
     expect(findStaleExceptions([pkg('a', true)], policy(['a'], true))).toEqual([]);
     expect(findStaleExceptions([pkg('a-b', true)], policy(['a-*'], true))).toEqual([]);
-  });
-
-  it('accepts an exception when only one of its patterns matches', () => {
     expect(findStaleExceptions([pkg('a-b', true)], policy(['a', 'a-*'], true))).toEqual([]);
   });
 
-  it('reports a dev-only exception whose only matches are not dev packages', () => {
-    expect(findStaleExceptions([pkg('a', false), pkg('a')], policy(['a'], true))).toHaveLength(1);
+  it('reports an exception whose package now has an allowed licence', () => {
+    const stale = findStaleExceptions([pkg('a', true, 'MIT')], policy(['a'], true));
+
+    expect(stale).toEqual([{ packages: ['a'], licence: 'MPL-2.0', reason: 'unused' }]);
+  });
+
+  it('reports an exception whose package still fails with it', () => {
+    expect(findStaleExceptions([pkg('a', true, 'GPL-3.0')], policy(['a'], true))).toHaveLength(1);
+  });
+
+  it('reports a dev-only exception that matches only runtime packages', () => {
+    const stale = findStaleExceptions([pkg('a', false), pkg('a-x')], policy(['a', 'a-*'], true));
+
+    expect(stale).toEqual([{ packages: ['a', 'a-*'], licence: 'MPL-2.0', reason: 'runtime-only' }]);
+  });
+
+  it('calls a dev-only exception unused when a dev package matches but needs nothing', () => {
+    const stale = findStaleExceptions([pkg('a', true, 'MIT'), pkg('a')], policy(['a'], true));
+
+    expect(stale.map((s) => s.reason)).toEqual(['unused']);
+  });
+
+  it('reports a runtime package under an exception that is not dev-only as used', () => {
     expect(findStaleExceptions([pkg('a', false)], policy(['a'], false))).toEqual([]);
   });
 
@@ -217,9 +235,19 @@ describe('findStaleExceptions', () => {
 });
 
 describe('describeStaleException', () => {
-  it('names the packages and the licence, and says what to do', () => {
-    expect(describeStaleException({ packages: ['a', 'a-*'], licence: 'MPL-2.0' })).toBe(
-      'licences.policy.json: the MPL-2.0 exception for a, a-* matches no package in the lockfile (stale exception); remove it',
+  it('says that no package needs an unused exception', () => {
+    expect(
+      describeStaleException({ packages: ['a', 'a-*'], licence: 'MPL-2.0', reason: 'unused' }),
+    ).toBe(
+      'licences.policy.json: the MPL-2.0 exception for a, a-* is not needed by any package in the lockfile (stale exception); remove it',
+    );
+  });
+
+  it('says that a dev-only exception matches only runtime packages', () => {
+    expect(
+      describeStaleException({ packages: ['a'], licence: 'MPL-2.0', reason: 'runtime-only' }),
+    ).toBe(
+      'licences.policy.json: the MPL-2.0 exception for a matches only runtime packages, which a dev-only exception does not cover (stale exception); remove it',
     );
   });
 });

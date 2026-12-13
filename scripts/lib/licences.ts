@@ -18,10 +18,12 @@ export interface LicencePolicy {
   exceptions: LicenceException[];
 }
 
-/** An exception that no package in the lockfile uses. */
+/** An exception that no package in the lockfile needs. */
 export interface StaleException {
   packages: string[];
   licence: string;
+  /** `runtime-only`: a dev-only exception whose name matches are all runtime packages. */
+  reason: 'unused' | 'runtime-only';
 }
 
 export interface LicenceViolation {
@@ -177,6 +179,17 @@ const applies = (exception: LicenceException, pkg: InstalledPackage): boolean =>
 const excepted = (pkg: InstalledPackage, exceptions: LicenceException[]): string[] =>
   exceptions.filter((exception) => applies(exception, pkg)).map((exception) => exception.licence);
 
+/** True when the package has no licence reading that the given allowed set accepts. */
+const isViolation = (pkg: InstalledPackage, allowed: ReadonlySet<string>): boolean => {
+  const licences = readLicences(pkg);
+  const readable = licences.filter((licence) => licence !== undefined);
+  const unreadable = readable.length < licences.length;
+
+  return (
+    licences.length === 0 || unreadable || !readable.every((l) => isExpressionAllowed(l, allowed))
+  );
+};
+
 /** Lists the packages whose licence is not allowed by the policy. Unreadable means a violation. */
 export function findLicenceViolations(
   packages: InstalledPackage[],
@@ -185,19 +198,15 @@ export function findLicenceViolations(
   const violations: LicenceViolation[] = [];
 
   for (const pkg of packages) {
-    const licences = readLicences(pkg);
     const allowed = new Set([...policy.allowed, ...excepted(pkg, policy.exceptions)]);
-    const readable = licences.filter((licence) => licence !== undefined);
-    const unreadable = readable.length < licences.length;
 
-    if (
-      licences.length > 0 &&
-      !unreadable &&
-      readable.every((l) => isExpressionAllowed(l, allowed))
-    ) {
+    if (!isViolation(pkg, allowed)) {
       continue;
     }
 
+    const licences = readLicences(pkg);
+    const readable = licences.filter((licence) => licence !== undefined);
+    const unreadable = readable.length < licences.length;
     const found = unreadable ? 'unreadable' : readable.join(', ') || 'none';
 
     violations.push({ name: pkg.name, version: pkg.version ?? 'unknown', found });
@@ -216,17 +225,48 @@ export function describeViolation({ name, version, found }: LicenceViolation): s
   return `${name}@${version}: ${found}${hint}`;
 }
 
-/** Lists the exceptions that match no package, so a leftover one cannot stay approved unnoticed. */
+/** An exception is used when it alone lets a package through that the allowlist rejects. */
+const isUsed = (exception: LicenceException, packages: InstalledPackage[], base: Set<string>) =>
+  packages.some(
+    (pkg) =>
+      applies(exception, pkg) &&
+      isViolation(pkg, base) &&
+      !isViolation(pkg, new Set([...base, exception.licence])),
+  );
+
+/** A dev-only exception whose name matches are all runtime packages, which it never covers. */
+const matchesOnlyRuntime = (exception: LicenceException, packages: InstalledPackage[]) => {
+  const named = packages.filter((pkg) =>
+    exception.packages.some((pattern) => matchesPattern(pattern, pkg.name)),
+  );
+
+  return exception.devOnly && named.length > 0 && named.every((pkg) => pkg.dev !== true);
+};
+
+/** Lists the exceptions that no package needs, so a leftover one cannot stay approved unnoticed. */
 export function findStaleExceptions(
   packages: InstalledPackage[],
   policy: LicencePolicy,
 ): StaleException[] {
+  const base = new Set(policy.allowed);
+
   return policy.exceptions
-    .filter((exception) => !packages.some((pkg) => applies(exception, pkg)))
-    .map(({ packages: names, licence }) => ({ packages: names, licence }));
+    .filter((exception) => !isUsed(exception, packages, base))
+    .map((exception) => ({
+      packages: exception.packages,
+      licence: exception.licence,
+      reason: matchesOnlyRuntime(exception, packages)
+        ? ('runtime-only' as const)
+        : ('unused' as const),
+    }));
 }
 
 /** One line for the command line. */
-export function describeStaleException({ packages, licence }: StaleException): string {
-  return `licences.policy.json: the ${licence} exception for ${packages.join(', ')} matches no package in the lockfile (stale exception); remove it`;
+export function describeStaleException({ packages, licence, reason }: StaleException): string {
+  const why =
+    reason === 'runtime-only'
+      ? 'matches only runtime packages, which a dev-only exception does not cover'
+      : 'is not needed by any package in the lockfile';
+
+  return `licences.policy.json: the ${licence} exception for ${packages.join(', ')} ${why} (stale exception); remove it`;
 }
