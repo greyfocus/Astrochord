@@ -16,6 +16,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "lint": "eslint . --max-warnings 0",
+    "fix": "eslint . --fix && prettier --write .",
     "test:unit": "vitest run --coverage"
   },
   "dependencies": {
@@ -24,6 +25,7 @@
   "devDependencies": {
     "@eslint/js": "10.0.1",
     "@playwright/test": "1.66.0",
+    "@stylistic/eslint-plugin": "6.1.0",
     "@sveltejs/vite-plugin-svelte": "7.3.3",
     "@types/node": "22.20.8",
     "@vitest/coverage-v8": "5.1.2",

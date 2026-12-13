@@ -16,9 +16,11 @@ const eslint = new ESLint({
 async function lintRules(code: string, filePath: string): Promise<string[]> {
   const [result] = await eslint.lintText(code, { filePath });
   const messages = result?.messages ?? [];
+
   expect(messages.filter((m) => m.fatal)).toEqual([]);
   // An ignored file gives a message without a rule: the row would check nothing.
   expect(messages.filter((m) => m.ruleId === null)).toEqual([]);
+
   return messages.map((m) => m.ruleId ?? 'unknown');
 }
 
