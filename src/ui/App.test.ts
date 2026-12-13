@@ -1,29 +1,21 @@
 import { render } from 'vitest-browser-svelte';
 import { expect, test, vi } from 'vitest';
+import { MAX_CHORDS } from '$state/progression';
 import { DEFAULT_TEMPO, STEPS_PER_BAR, secondsPerStep } from '$core/time';
 import { START_DELAY } from '$playback/player';
-import { Am, C, G, pitchesOf, rig as playbackRig, TEST_SOUND } from '$playback/fake-engine';
+import { Am, C, G, pitchesOf, rig as playbackRig } from '$playback/fake-engine';
 import type { AudioRig } from './audio-link.svelte.js';
+import { rigOf, setup, tapChord } from './app-fixtures';
 import App from './App.svelte';
-
-function setup() {
-  const fake = playbackRig();
-  const wake = vi.fn();
-  const rig: AudioRig = { player: fake.player, sound: TEST_SOUND, wake };
-  const connectAudio = vi.fn(() => Promise.resolve(rig));
-
-  return { ...fake, wake, connectAudio };
-}
-
-async function tapChord(screen: Awaited<ReturnType<typeof render>>, label: string) {
-  await screen.getByRole('button', { name: label }).click();
-}
 
 test('shows the name, the key and every chord', async () => {
   const screen = await render(App, { connectAudio: setup().connectAudio });
 
   await expect.element(screen.getByRole('heading', { level: 1, name: 'Astrochord' })).toBeVisible();
   await expect.element(screen.getByText('C major · 96 BPM')).toBeVisible();
+  await expect
+    .element(screen.getByText('BPM is beats per minute: how fast the music goes.'))
+    .toBeVisible();
   await expect
     .element(
       screen.getByText(
@@ -66,7 +58,9 @@ test('tapping a chord adds it, plays it and turns the sound on', async () => {
 test('eight chords fill the progression', async () => {
   const screen = await render(App, { connectAudio: setup().connectAudio });
 
-  for (let i = 0; i < 8; i += 1) await tapChord(screen, 'C · I');
+  expect(MAX_CHORDS).toBe(8);
+
+  for (let i = 0; i < MAX_CHORDS; i += 1) await tapChord(screen, 'C · I');
 
   await expect.element(screen.getByText('Eight chords is the most.')).toBeVisible();
   await expect.element(screen.getByRole('button', { name: 'G · V' })).toBeDisabled();
@@ -148,7 +142,7 @@ test('while playing, a tapped chord previews after the sequence is swapped', asy
 test('taps before the rig resolves add chords but preview only the last', async () => {
   const s = setup();
   let open: (rig: AudioRig) => void = () => undefined;
-  const rig: AudioRig = { player: s.player, sound: TEST_SOUND, wake: s.wake };
+  const rig = rigOf(s.player, s.wake);
   const connectAudio = vi.fn(() => new Promise<AudioRig>((resolve) => (open = resolve)));
   const screen = await render(App, { connectAudio });
 
@@ -204,7 +198,7 @@ test('Stop removes the highlight', async () => {
 
 test('Play stays on Play when the sound is not loaded', async () => {
   const fake = playbackRig({ loaded: false });
-  const rig: AudioRig = { player: fake.player, sound: TEST_SOUND, wake: vi.fn() };
+  const rig = rigOf(fake.player);
   const screen = await render(App, { connectAudio: () => Promise.resolve(rig) });
 
   await tapChord(screen, 'C · I');
@@ -217,4 +211,67 @@ test('Play stays on Play when the sound is not loaded', async () => {
   });
   await expect.element(screen.getByRole('button', { name: 'Play' })).toBeVisible();
   expect(fake.player.isPlaying()).toBe(false);
+});
+
+test('a Play pressed before audio connects does not start after Clear', async () => {
+  const s = setup();
+  let open: (rig: AudioRig) => void = () => undefined;
+  const connectAudio = vi.fn(() => new Promise<AudioRig>((resolve) => (open = resolve)));
+  const screen = await render(App, { connectAudio });
+
+  await tapChord(screen, 'C · I');
+  await screen.getByRole('button', { name: 'Play' }).click();
+  await screen.getByRole('button', { name: 'Clear' }).click();
+  await tapChord(screen, 'G · V');
+  open(rigOf(s.player, s.wake));
+  await expect.element(screen.getByText('Sound on.')).toBeVisible();
+  await vi.waitFor(() => {
+    expect(s.engine.played.length).toBeGreaterThan(0);
+  });
+  expect(s.player.isPlaying()).toBe(false);
+  await expect.element(screen.getByRole('button', { name: 'Play' })).toBeVisible();
+});
+
+test('a Play pressed before audio connects does not start after the last chord is removed', async () => {
+  const s = setup();
+  let open: (rig: AudioRig) => void = () => undefined;
+  const connectAudio = vi.fn(() => new Promise<AudioRig>((resolve) => (open = resolve)));
+  const screen = await render(App, { connectAudio });
+
+  await tapChord(screen, 'C · I');
+  await screen.getByRole('button', { name: 'Play' }).click();
+  await screen.getByRole('button', { name: 'Remove C, chord 1' }).click();
+  await tapChord(screen, 'G · V');
+  open(rigOf(s.player, s.wake));
+  await expect.element(screen.getByText('Sound on.')).toBeVisible();
+  await vi.waitFor(() => {
+    expect(s.engine.played.length).toBeGreaterThan(0);
+  });
+  expect(s.player.isPlaying()).toBe(false);
+  await expect.element(screen.getByRole('button', { name: 'Play' })).toBeVisible();
+});
+
+test('the page says when the context is paused, and wakes on a tap', async () => {
+  const s = setup();
+  let running = true;
+  let notify: (running: boolean) => void = () => undefined;
+  const rig: AudioRig = {
+    ...rigOf(s.player, s.wake),
+    running: () => running,
+    onRunningChange: (listener) => {
+      notify = listener;
+    },
+  };
+  const screen = await render(App, { connectAudio: () => Promise.resolve(rig) });
+
+  await tapChord(screen, 'C · I');
+  await expect.element(screen.getByText('Sound on.')).toBeVisible();
+  running = false;
+  notify(false);
+  await expect
+    .element(screen.getByText('Sound is paused. Tap a chord or Play to wake it.'))
+    .toBeVisible();
+  running = true;
+  notify(true);
+  await expect.element(screen.getByText('Sound on.')).toBeVisible();
 });

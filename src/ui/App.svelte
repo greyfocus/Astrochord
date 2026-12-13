@@ -18,11 +18,13 @@
   // The link keeps the first `connectAudio`; the prop never changes.
   // svelte-ignore state_referenced_locally
   const link = new AudioLink(connectAudio);
-  const triads = majorTriads(noteName('C'));
+  const TONIC = noteName('C');
+  const triads = majorTriads(TONIC);
   const STATUS_TEXT: Record<AudioStatus, string> = {
     off: 'Sound starts with your first tap.',
     starting: 'Starting sound…',
     on: 'Sound on.',
+    paused: 'Sound is paused. Tap a chord or Play to wake it.',
     failed: "Sound couldn't start. You can still build a progression.",
   };
 
@@ -30,6 +32,7 @@
   let playing = $state(false);
   let currentBar: number | null = $state(null);
   let latestTap = 0;
+  let latestPlay = 0;
 
   const chords = $derived(progression.map((degree) => triadOf(degree)));
 
@@ -72,6 +75,8 @@
   function remove(index: number): void {
     progression = removeChord(progression, index);
 
+    if (progression.length === 0) latestPlay += 1;
+
     const rig = link.rig;
 
     if (rig === null) return;
@@ -83,12 +88,17 @@
 
   function clear(): void {
     progression = [];
+    latestPlay += 1;
     link.rig?.player.stop();
     playing = link.rig?.player.isPlaying() ?? false;
   }
 
   function toggle(): void {
     const pending = link.get();
+
+    latestPlay += 1;
+
+    const ticket = latestPlay;
 
     if (link.rig?.player.isPlaying() === true) {
       link.rig.player.stop();
@@ -98,7 +108,7 @@
     }
 
     void pending.then((rig) => {
-      if (rig === null) return;
+      if (rig === null || ticket !== latestPlay) return;
 
       rig.player.play(arrangement(rig), DEFAULT_TEMPO);
       playing = rig.player.isPlaying();
@@ -130,7 +140,8 @@
 
 <main>
   <h1>Astrochord</h1>
-  <p class="key">C major · {DEFAULT_TEMPO} BPM</p>
+  <p class="key">{TONIC} major · {DEFAULT_TEMPO} BPM</p>
+  <p class="hint">BPM is beats per minute: how fast the music goes.</p>
   <ChordPalette {triads} disabled={isFull(progression)} onpick={pick} />
   <ProgressionStrip
     {chords}
@@ -184,6 +195,12 @@
 
   .key {
     margin: 0;
+    color: var(--muted);
+  }
+
+  .hint {
+    margin: -0.75rem 0 0;
+    font-size: 0.9rem;
     color: var(--muted);
   }
 

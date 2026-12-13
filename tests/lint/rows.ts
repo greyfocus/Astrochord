@@ -36,6 +36,12 @@ export const mustFail: FailRow[] = [
   ...groupRows,
   ...audioContextRows,
   {
+    name: 'svelte file creates an AudioContext',
+    file: 'src/ui/X.svelte',
+    code: '<script lang="ts">const c = new AudioContext();</script>',
+    rule: 'no-restricted-syntax',
+  },
+  {
     name: 'svelte file imports tone',
     file: 'src/ui/X.svelte',
     code: '<script lang="ts">import \'tone\';</script>',
