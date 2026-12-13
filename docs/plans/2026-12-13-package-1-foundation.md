@@ -134,7 +134,7 @@ Compare against `clientWidth`, not `innerWidth`. Under Chromium's mobile emulati
 
 `playwright.config.ts`:
 - `testDir: 'tests/e2e'`, `forbidOnly: !!process.env.CI`, `retries: 0`.
-- `use: { baseURL: 'http://localhost:4174', trace: 'off' }`.
+- `reporter: process.env['CI'] ? [['dot'], ['html', { open: 'never' }]] : 'list'` (CI writes `playwright-report/`) and `use: { baseURL: 'http://localhost:4174', trace: 'retain-on-failure' }`.
 - `webServer: { command: 'npm run build && npm run preview -- --port 4174 --strictPort', url: 'http://localhost:4174', reuseExistingServer: !process.env.CI }`.
 - Six projects, each a device descriptor used unchanged except for `browserName`:
 
@@ -580,52 +580,60 @@ Title: `Check dependency approvals and licences`.
 - Consumes: all scripts from Tasks 1–4.
 - Produces: `npm run check`, which runs `format:check`, `lint`, `typecheck`, `check:deps`, `check:licences` and `test` in that order. Browser tests run separately.
 
-- [ ] **Step 1: Write the hook**
+- [x] **Step 1: Write the hook**
 
 `.githooks/pre-commit` (POSIX `sh`, `set -eu`):
 
 ```sh
-npx lint-staged
-if git diff --cached --name-only | grep -qE '^package(-lock)?\.json$'; then
-  npm run check:deps && npm run check:licences
-fi
+# lint-staged fixes and restages the staged files only. `--no` stops npx
+# from downloading anything when it is not installed.
+npx --no -- lint-staged
+# Separate lines: under set -e a failure left of && does not stop the script.
+npm run check:deps
+npm run check:licences
+# Typecheck and tests run on the working tree, not the index, so finish or
+# stash untracked and unstaged work before committing.
 npm run typecheck
 npm run test
 ```
 
-`npx lint-staged` runs `eslint --fix` and Prettier on the staged files, using the `lint-staged` configuration in `package.json`, and stages the fixes while leaving unstaged edits alone (ADR 0020). Only errors no tool can fix block the commit.
+`npx --no -- lint-staged` runs `eslint --fix` and Prettier on the staged files, using the `lint-staged` configuration in `package.json`, and stages the fixes while leaving unstaged edits alone (ADR 0020). Only errors no tool can fix block the commit.
 
-`prepare` script: `git config core.hooksPath .githooks || true`. The `|| true` keeps `npm ci` working where Git is absent.
+`prepare` script: `test -e .git && git config core.hooksPath .githooks || true`. The `|| true` keeps `npm ci` working where Git is absent or there is no `.git`. The hook always runs both dependency checks, because they also read `dependencies.approved.json` and `licences.policy.json`.
 
-- [ ] **Step 2: Prove the gates reject the spec's three broken changes**
+- [x] **Step 2: Prove the gates reject the spec's three broken changes**
 
 Run each case on its own and revert it before the next. Use `npm run check`, which is exactly what CI runs, and the hook run directly (`sh .githooks/pre-commit`). Running the hook directly avoids actually committing if it's broken.
 
 | Breakage | `npm run check` | Hook (file staged) |
 |----------|-----------------|--------------------|
 | Formatted `src/core/probe/index.ts` with `import 'svelte';` | fails in `lint` | fails in lint-staged (eslint) |
-| Unformatted `src/ui/bad.ts` | fails in `format:check` | passes: lint-staged formats it and stages the result |
+| Unformatted content edit of `src/main.ts` (the throw becomes `  throw new Error(   'Missing the #app element' )`; a whitespace-only edit makes lint-staged stop with "Prevented an empty git commit") | fails in `format:check` | passes: lint-staged formats it and stages the result |
 | `"left-pad": "1.3.0"` added to `devDependencies` in `package.json` | fails in `check:deps` | fails in `check:deps` |
 
 Note each result for the PR description. With nothing staged and the tree clean, `sh .githooks/pre-commit` exits 0.
 
-- [ ] **Step 3: Write the workflow**
+- [x] **Step 3: Write the workflow**
 
 `.github/workflows/ci.yml` runs on `push` and `pull_request`, with `permissions: contents: read`. Each job:
 - runs on `ubuntu-latest`;
 - uses `actions/checkout@v7` and `actions/setup-node@v7` with `node-version-file: .nvmrc` and `cache: npm`;
-- runs `npm ci`.
+- runs `npm ci`;
+- has `timeout-minutes: 15`;
+- checks out with `persist-credentials: false`.
+
+The workflow has a top-level `concurrency` group (`${{ github.workflow }}-${{ github.ref }}`) with `cancel-in-progress: true`.
 
 The two jobs:
 - `checks`: `npx playwright install --with-deps chromium` (component tests need it), then `npm run check`.
-- `browser-tests`: `npx playwright install --with-deps chromium webkit`, then `npm run test:e2e`. On failure, `actions/upload-artifact@v7` uploads `playwright-report/`.
+- `browser-tests`: `npx playwright install --with-deps chromium webkit`, then `npm run test:e2e` (step `id: e2e`). When that step failed (`if: failure() && steps.e2e.outcome == 'failure'`, so a failed setup does not add a second error), `actions/upload-artifact@v7` uploads `playwright-report/` and `test-results/`, with `if-no-files-found: error` and `retention-days: 14`. A cancelled run (concurrency or timeout) uploads nothing, on purpose.
 
-- [ ] **Step 4: Verify the whole gate locally**
+- [x] **Step 4: Verify the whole gate locally**
 
 Run: `npm run check && npm run test:e2e`
 Expected: all pass. The workflow itself is verified by its first CI run (Task 6, Step 5).
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 Title: `Run all quality gates on commit and in CI`.
 
@@ -654,7 +662,7 @@ Keep it short: rules and commands only, pointing to the ADRs for reasons. It mus
 - **Commands:** every npm script and when to run it.
   - Set up with `sh scripts/setup.sh`.
   - Run `npm run fix` after editing: it adds the blank lines ADR 0019 requires and formats with Prettier.
-  - Run `npm run check` before each commit; the hook does most of it.
+  - Run `npm run check` before each commit; the hook does most of it. The hook type-checks and tests the working tree, so finish or stash untracked and unstaged work before committing. CI checks exactly what was committed.
   - Run `npm run test:e2e` before each push.
 - **Testing (ADR 0007, 0018):**
   - TDD in `core`, and unit tests next to the code.

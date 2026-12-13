@@ -1,0 +1,13 @@
+#!/bin/sh
+set -eu
+
+# lint-staged fixes and restages the staged files only. `--no` stops npx
+# from downloading anything when it is not installed.
+npx --no -- lint-staged
+# Separate lines: under set -e a failure left of && does not stop the script.
+npm run check:deps
+npm run check:licences
+# Typecheck and tests run on the working tree, not the index, so finish or
+# stash untracked and unstaged work before committing.
+npm run typecheck
+npm run test
