@@ -5,7 +5,7 @@
   "license": "MIT",
   "type": "module",
   "engines": {
-    "node": ">=22.22.1"
+    "node": ">=24"
   },
   "scripts": {
     "dev": "vite",
@@ -27,7 +27,7 @@
     "@playwright/test": "1.66.0",
     "@stylistic/eslint-plugin": "6.1.0",
     "@sveltejs/vite-plugin-svelte": "7.3.3",
-    "@types/node": "22.20.8",
+    "@types/node": "24.19.5",
     "@vitest/coverage-v8": "5.1.2",
     "eslint": "10.17.0",
     "eslint-plugin-svelte": "3.24.1",
