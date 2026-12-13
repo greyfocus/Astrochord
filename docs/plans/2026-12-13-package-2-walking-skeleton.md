@@ -366,7 +366,7 @@ Run: `npm run check`. Commit: `Add progression state and the sound engine seam`.
     - `currentStep(): Step | null`: the loop step sounding now; `null` when stopped or before the first step.
   - `createIntervalTicker(intervalMs: number): Ticker`, using `setInterval`. Calling `start` twice keeps one interval.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 Use `FakeSoundEngine` with `TEST_SOUND`, a `ManualClock` and a `ManualTicker`. Check "no note doubled" with `soundingAt`, never by counting `played`, which keeps cancelled notes. At 96 BPM a step is 0.15625 s and a bar 2.5 s. The sequence is C–G with `BLOCK_PATTERN`.
 
@@ -390,11 +390,11 @@ Use `FakeSoundEngine` with `TEST_SOUND`, a `ManualClock` and a `ManualTicker`. C
 - `preview` of Am at `t = 3` hands 3 notes at 3.05 with `duration` 1.25 (8 steps), starts no ticker, and returns `'not-loaded'` for an unloaded sound.
 - `ticker.test.ts`, with `vi.useFakeTimers()`: the ticker ticks every 25 ms after `start`, not after `stop`, and calling `start` twice still ticks once per interval.
 
-- [ ] **Step 2: Run to verify they fail**
+- [x] **Step 2: Run to verify they fail**
 
 Run: `npx vitest run src/playback/player`. Expected: FAIL.
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 - The player keeps `startTime`, `tempo`, the `sequence`, and `nextStep`, an absolute step count that never wraps.
 - On each tick it schedules every step whose time is before `now + LOOKAHEAD`, reading that step's events at `nextStep mod length`. Group events by step once per sequence.
@@ -413,7 +413,7 @@ Run: `npx vitest run src/playback/player`. Expected: FAIL.
 - Turn times into steps with a small tolerance (1e-9 s), so floating-point error never drops or repeats a step (for example at 12.55, which is exactly step 16).
 - Split the work into functions within the lint limits. A pure helper for "steps due before a time" is fine in its own file.
 
-- [ ] **Step 4: Verify and commit**
+- [x] **Step 4: Verify and commit**
 
 Run: `npm run check`. Commit: `Schedule note events ahead with a looping player`.
 
