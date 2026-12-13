@@ -1,0 +1,69 @@
+import { arrangePreview, arrangeProgression } from '$core/arrangement';
+import type { Sequence } from '$core/arrangement';
+import { BLOCK_PATTERN } from '$core/rhythm';
+import { majorTriads, noteName } from '$core/theory';
+import type { Degree, Midi, Triad } from '$core/theory';
+import { seconds } from '$core/time';
+import { Player } from '$playback/player';
+
+import { ManualClock, ManualTicker, TEST_SOUND } from './doubles';
+import { FakeSoundEngine } from './fake-engine';
+
+const byDegree = Object.fromEntries(
+  majorTriads(noteName('C')).map((triad) => [triad.degree, triad]),
+) as Record<Degree, Triad>;
+
+function chordOf(degree: Degree): Triad {
+  return byDegree[degree];
+}
+
+export function loop(...degrees: Degree[]): Sequence {
+  return arrangeProgression({
+    chords: degrees.map(chordOf),
+    sound: TEST_SOUND,
+    pattern: BLOCK_PATTERN,
+  });
+}
+
+export function tap(degree: Degree): Sequence {
+  return arrangePreview({ chord: chordOf(degree), sound: TEST_SOUND });
+}
+
+export function pitchesOf(degree: Degree): readonly Midi[] {
+  return tap(degree)
+    .events.map((e) => e.pitch)
+    .sort((a, b) => a - b);
+}
+
+export const C = 1;
+export const G = 5;
+export const Am = 6;
+
+export function rig(options: { loaded?: boolean } = {}) {
+  const engine = new FakeSoundEngine([TEST_SOUND], options);
+  const clock = new ManualClock();
+  const ticker = new ManualTicker();
+  const player = new Player({ engine, clock, ticker });
+
+  function at(time: number): void {
+    clock.time = seconds(time);
+  }
+
+  function tickAt(time: number): void {
+    at(time);
+    ticker.tick();
+  }
+
+  /** Ticks every 25 ms from `from` to `to`, as the interval ticker would. */
+  function tickThrough(from: number, to: number): void {
+    const count = Math.round((to - from) / 0.025);
+
+    for (let i = 0; i <= count; i += 1) tickAt(from + i * 0.025);
+  }
+
+  function sounding(time: number): readonly Midi[] {
+    return engine.soundingAt(seconds(time));
+  }
+
+  return { engine, ticker, player, at, tickAt, tickThrough, sounding };
+}

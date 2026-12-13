@@ -50,7 +50,10 @@ export class NoteLedger<H> {
     return releases;
   }
 
-  /** Removes and returns the notes that start at or after `time`. */
+  /**
+   * Removes and returns the notes that start at or after `time`. If such a
+   * note cut an earlier note short, that earlier note's end is not restored.
+   */
   cancelFrom(time: Seconds): readonly H[] {
     return this.take((e) => e.time >= time);
   }
