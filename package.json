@@ -11,7 +11,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "typecheck": "svelte-check --tsconfig ./tsconfig.app.json --fail-on-warnings && tsc -p tsconfig.node.json",
+    "typecheck": "svelte-check --tsconfig ./tsconfig.app.json --fail-on-warnings && tsc -p tsconfig.node.json && tsc -p tsconfig.core.json",
     "test:e2e": "playwright test",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
@@ -24,6 +24,9 @@
     "prepare": "test -e .git && git config core.hooksPath .githooks || true"
   },
   "dependencies": {
+    "@tonaljs/chord": "6.8.1",
+    "@tonaljs/key": "4.14.1",
+    "@tonaljs/note": "4.14.1",
     "svelte": "5.60.2"
   },
   "devDependencies": {

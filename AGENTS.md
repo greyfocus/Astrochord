@@ -26,8 +26,6 @@ Specs and ADRs are immutable (ADR 0001). A changed decision gets a new ADR. Plan
 
 Tonal is only allowed in `src/core/theory`; Tone.js only in sound-engine modules, `src/playback/*-sounds`, which only `src/main.ts` or `ui` import (ADR 0005, 0021); Svelte not in `core` or `playback`. ESLint limits: functions 40 lines, complexity 10, 4 parameters, nesting depth 3, 3 nested callbacks, files 250 lines (blank lines and comments excluded; test files: no function-length limit, 4 nested callbacks). A lint-rule change needs matching rows in `tests/lint/rows.ts` or `tests/lint/rows-groups.ts` (exercised by `tests/lint/architecture.test.ts`), or in `tests/lint/spacing.test.ts`, so no rule silently matches nothing.
 
-Deferred: add `tsconfig.core.json` (`lib: ["ES2022"]`, `types: []`, `src/core/**/*.ts` without tests) to `typecheck` together with the first core module, so browser APIs in `core` become compile errors. It cannot exist while `src/core` is empty (TS18003).
-
 ## Commands
 
 Requires Node 24 (`.nvmrc`; ADR 0020). Set up with `sh scripts/setup.sh` (`npm ci` and the Playwright browsers); it fails before `npm ci` when the running Node is older than `.nvmrc` requires, with a message naming `.nvmrc` and the version. Agent cloud environments call it instead of repeating its steps (ADR 0016). A fresh Linux machine needs `npx playwright install --with-deps chromium webkit` once, as root, after `sh scripts/setup.sh`, so the Playwright version locked in `package-lock.json` (1.66) is the one used.
@@ -35,7 +33,7 @@ Requires Node 24 (`.nvmrc`; ADR 0020). Set up with `sh scripts/setup.sh` (`npm c
 - `npm run dev`, `npm run build`, `npm run preview`: Vite.
 - `npm run format`: Prettier write.
 - `npm run fix`: ESLint `--fix`, then Prettier. Run it after editing; it adds the blank lines ADR 0019 requires.
-- `npm run format:check`, `npm run lint`, `npm run typecheck`, `npm run check:deps`, `npm run check:licences`, `npm run test`: the individual gates.
+- `npm run format:check`, `npm run lint`, `npm run typecheck`, `npm run check:deps`, `npm run check:licences`, `npm run test`: the individual gates. `typecheck` also checks `src/core` against `tsconfig.core.json`, with no DOM types, so browser APIs in `core` fail to compile.
 - `npm run check`: all of the gates above. Run it before each commit.
 - `npm run test:e2e`: Playwright browser tests. Run it before each push.
 

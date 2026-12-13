@@ -1,5 +1,8 @@
 {
   "dependencies": {
+    "@tonaljs/chord": "Chord names, notes and quality, wrapped in core/theory (ADR 0005)",
+    "@tonaljs/key": "Keys and their diatonic chords, wrapped in core/theory (ADR 0005)",
+    "@tonaljs/note": "Note names, spelling and pitch classes, wrapped in core/theory (ADR 0005)",
     "svelte": "UI framework, runes only (ADR 0004)"
   },
   "devDependencies": {
