@@ -11,6 +11,7 @@ const SPECIFIERS = {
   state: ['$state', '$state/s'],
   ui: ['$ui', '$ui/u'],
 };
+
 type Group = keyof typeof SPECIFIERS | 'internals';
 
 const UI_INTERNALS = ['$core/theory/chords', '$state/s/internal', '$playback/p/internal'];

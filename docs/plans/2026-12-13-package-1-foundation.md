@@ -29,7 +29,7 @@
 - Prefer the tools' built-in features over plugins. No hook manager, no boundaries plugin, no `globals` package (ADR 0013).
 - Exact versions, all MIT unless noted:
   - Runtime: `svelte@5.60.2`.
-  - Dev: `@vitest/browser-playwright@5.1.2`, `vitest-browser-svelte@3.1.0` (both added by ADR 0018), `vite@8.4.2`, `@sveltejs/vite-plugin-svelte@7.3.3`, `typescript@6.0.3` (Apache-2.0; **not 7.x**, which typescript-eslint 8.75 and svelte-check 4.8 don't support), `svelte-check@4.8.0`, `vitest@5.1.2`, `@vitest/coverage-v8@5.1.2`, `@playwright/test@1.66.0` (Apache-2.0), `eslint@10.17.0`, `@eslint/js@10.0.1`, `typescript-eslint@8.75.0`, `eslint-plugin-svelte@3.24.1`, `prettier@3.10.2`, `prettier-plugin-svelte@4.2.0`, `@types/node@22.20.8`.
+  - Dev: `@vitest/browser-playwright@5.1.2`, `vitest-browser-svelte@3.1.0` (both added by ADR 0018), `vite@8.4.2`, `@sveltejs/vite-plugin-svelte@7.3.3`, `typescript@6.0.3` (Apache-2.0; **not 7.x**, which typescript-eslint 8.75 and svelte-check 4.8 don't support), `svelte-check@4.8.0`, `vitest@5.1.2`, `@vitest/coverage-v8@5.1.2`, `@playwright/test@1.66.0` (Apache-2.0), `eslint@10.17.0`, `@eslint/js@10.0.1`, `typescript-eslint@8.75.0`, `eslint-plugin-svelte@3.24.1`, `@stylistic/eslint-plugin@6.1.0` (MIT; added by ADR 0019), `prettier@3.10.2`, `prettier-plugin-svelte@4.2.0`, `@types/node@22.20.8`.
   - Add no others.
 - Nothing in the repository depends on a specific agent (ADR 0016). Rules live in `AGENTS.md` and are enforced by npm scripts, the Git hook and CI.
 - Commits (ADR 0009, ADR 0016):
@@ -585,6 +585,8 @@ npm run typecheck
 npm run test
 ```
 
+When the Prettier or ESLint line fails, the hook prints `Run npm run fix, then stage the changes.` before exiting, so the way out is obvious (ADR 0019). The hook only checks: fixing staged files in a hook would also stage unrelated, unstaged edits.
+
 `prepare` script: `git config core.hooksPath .githooks || true`. The `|| true` keeps `npm ci` working where Git is absent.
 
 - [ ] **Step 2: Prove the gates reject the spec's three broken changes**
@@ -643,6 +645,7 @@ Keep it short: rules and commands only, pointing to the ADRs for reasons. It mus
   - the deferred `tsconfig.core.json` (add it with the first core module).
 - **Commands:** every npm script and when to run it.
   - Set up with `sh scripts/setup.sh`.
+  - Run `npm run fix` after editing: it adds the blank lines ADR 0019 requires and formats with Prettier.
   - Run `npm run check` before each commit; the hook does most of it.
   - Run `npm run test:e2e` before each push.
 - **Testing (ADR 0007, 0018):**
