@@ -5,7 +5,7 @@ import viteConfig from './vite.config.ts';
 // Files left out of coverage. Only exact paths, each with a reason.
 // tests/config/coverage-exclusions.test.ts checks that each path exists.
 export const COVERAGE_EXCLUSIONS = [
-  // The entry point only mounts App, and the browser tests cover it.
+  // App wiring: creates the AudioContext and the engine, covered by the browser tests.
   'src/main.ts',
   // Command-line shells: read files, logic is in scripts/lib and unit-tested;
   // run by `npm run check` in the hook and CI.

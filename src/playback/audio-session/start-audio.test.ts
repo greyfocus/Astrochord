@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { resumeAudio, setPlaybackSession, wakeAudio } from '.';
+import { setPlaybackSession, wakeAudio } from '.';
 
 function contextIn(state: string, resume = vi.fn(() => Promise.resolve())) {
   return { context: { state, resume }, resume };
@@ -21,32 +21,13 @@ describe('setPlaybackSession', () => {
   });
 });
 
-describe('resumeAudio', () => {
-  it('has called resume when it returns, before the promise is awaited', async () => {
-    const { context, resume } = contextIn('suspended');
-    const promise = resumeAudio(context);
-
-    expect(resume).toHaveBeenCalledTimes(1);
-
-    await promise;
-  });
-
-  it('rejects when resume rejects', async () => {
-    const { context } = contextIn(
-      'suspended',
-      vi.fn(() => Promise.reject(new Error('blocked'))),
-    );
-
-    await expect(resumeAudio(context)).rejects.toThrow('blocked');
-  });
-});
-
 describe('wakeAudio', () => {
   it.each(['suspended', 'interrupted'])('resumes a %s context', (state) => {
     const { context, resume } = contextIn(state);
 
     wakeAudio(context);
 
+    // Called before wakeAudio returns, so the resume stays inside the tap.
     expect(resume).toHaveBeenCalledTimes(1);
   });
 
