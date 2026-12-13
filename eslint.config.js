@@ -1,0 +1,189 @@
+import js from '@eslint/js';
+import { defineConfig, globalIgnores } from 'eslint/config';
+import svelte from 'eslint-plugin-svelte';
+import tseslint from 'typescript-eslint';
+
+/**
+ * @param {string[]} patterns
+ * @param {string} message
+ */
+const group = (patterns, message) => ({ group: patterns, message });
+
+const UP = group(['..'], 'Relative imports never go up; use the layer alias (ADR 0006.2).');
+const INTERNALS = group(
+  ['$core/*/*', '$state/*/*', '$playback/*/*'],
+  'Import a module only through its entry point, e.g. $core/<module> (ADR 0006.2).',
+);
+const TONAL = group(
+  ['tonal', '@tonaljs/*'],
+  'Tonal is only allowed in src/core/theory (ADR 0006.1).',
+);
+const TONE = group(['tone'], 'Tone.js is only allowed in src/playback (ADR 0006.1).');
+const SVELTE = group(
+  ['svelte'],
+  'core and playback are framework-free; Svelte is for state and ui (ADR 0006.1).',
+);
+const PLAYBACK = group(['$playback'], 'This layer must not import playback (ADR 0006.1).');
+const STATE = group(['$state'], 'This layer must not import state (ADR 0006.1).');
+const UI = group(['$ui'], 'This layer must not import ui (ADR 0006.1).');
+
+/**
+ * A bare pattern such as `tone` also covers its sub-paths, as in no-restricted-imports.
+ * @param {string} pattern A gitignore-style import pattern, as used by no-restricted-imports. */
+const patternToRegex = (pattern) => {
+  const body = pattern
+    .replace(/[.$^+?()[\]{}|\\/]/g, '\\$&')
+    .replace(/\*\*/g, '\0')
+    .replace(/\*/g, '[^/]*')
+    .replace(/\0/g, '.*');
+  return `^${body}(?:\\/.*)?$`;
+};
+
+/**
+ * Selectors that flag dynamic `import('x')` and `import('x')` types, which
+ * no-restricted-imports does not see, built from the same groups.
+ * @param {{ group: string[]; message: string }[]} groups
+ * @param {{ dynamic: boolean }} options
+ */
+const importSelectors = (groups, { dynamic }) =>
+  groups.flatMap(({ group: patterns, message }) => {
+    const re = `/${patterns.map(patternToRegex).join('|')}/`;
+    return [
+      ...(dynamic ? [{ selector: `ImportExpression[source.value=${re}]`, message }] : []),
+      { selector: `TSImportType[argument.literal.value=${re}]`, message },
+    ];
+  });
+
+const NON_LITERAL_IMPORT = {
+  selector: "ImportExpression[source.type!='Literal']",
+  message: 'Dynamic imports must use a string literal, so the layer rules can check them.',
+};
+
+/**
+ * @param {{ group: string[]; message: string }[]} groups
+ * @param {{ dynamic?: boolean; extraSyntax?: { selector: string; message: string }[] }} [options]
+ */
+const restrictImports = (groups, { dynamic = true, extraSyntax = [] } = {}) => ({
+  'no-restricted-imports': ['error', { patterns: groups }],
+  'no-restricted-syntax': [
+    'error',
+    ...extraSyntax,
+    ...(dynamic ? [NON_LITERAL_IMPORT] : []),
+    ...importSelectors(groups, { dynamic }),
+  ],
+});
+
+const PURITY = 'core must be pure (ADR 0006.3)';
+const CORE_GLOBALS = [
+  'window',
+  'document',
+  'navigator',
+  'self',
+  'globalThis',
+  'localStorage',
+  'sessionStorage',
+  'crypto',
+  'setTimeout',
+  'setInterval',
+  'queueMicrotask',
+  'requestAnimationFrame',
+  'performance',
+  'fetch',
+  'AudioContext',
+];
+/**
+ * @param {string} selector
+ * @param {string} message
+ */
+const syntax = (selector, message) => ({ selector, message: `${message}: ${PURITY}.` });
+
+const coreCommon = [UP, INTERNALS, TONAL, TONE, SVELTE, PLAYBACK, STATE, UI];
+
+// Core bans every dynamic import() outright, so only import types need the group selectors.
+const corePurity = [
+  syntax('ImportExpression', 'Dynamic import bypasses the import rules'),
+  syntax("NewExpression[callee.name='Date']", 'new Date() reads the clock'),
+  syntax("CallExpression[callee.name='Date']", 'Date() reads the clock'),
+  syntax(
+    "CallExpression[callee.object.name='Date'][callee.property.name='now']",
+    'Date.now() reads the clock',
+  ),
+  syntax("Program > VariableDeclaration[kind='let']", 'Module-level let is hidden state'),
+  syntax(
+    "ExportNamedDeclaration > VariableDeclaration[kind='let']",
+    'Exported let is hidden state',
+  ),
+];
+
+const rootDir = import.meta.dirname;
+
+export default defineConfig(
+  globalIgnores(['dist', 'coverage', 'playwright-report', 'test-results', 'docs']),
+  js.configs.recommended,
+  tseslint.configs.strictTypeChecked,
+  svelte.configs.recommended,
+  {
+    languageOptions: {
+      parserOptions: {
+        projectService: true,
+        tsconfigRootDir: rootDir,
+        extraFileExtensions: ['.svelte'],
+      },
+    },
+  },
+  {
+    files: ['**/*.svelte', '**/*.svelte.ts'],
+    languageOptions: { parserOptions: { parser: tseslint.parser } },
+  },
+  { files: ['**/*.svelte'], rules: { 'no-undef': 'off' } },
+  {
+    rules: {
+      'max-lines-per-function': ['error', { max: 40, skipBlankLines: true, skipComments: true }],
+      complexity: ['error', 10],
+      'max-params': ['error', 4],
+      'max-depth': ['error', 3],
+      'max-lines': ['error', { max: 250, skipBlankLines: true, skipComments: true }],
+      'max-nested-callbacks': ['error', 3],
+    },
+  },
+  {
+    files: ['**/*.test.ts', 'tests/**'],
+    rules: { 'max-lines-per-function': 'off', 'max-nested-callbacks': ['error', 4] },
+  },
+  {
+    files: ['src/**/*.{ts,svelte}'],
+    rules: restrictImports([UP, INTERNALS, TONAL, TONE]),
+  },
+  {
+    files: ['src/core/**/*.{ts,svelte}'],
+    rules: {
+      ...restrictImports(coreCommon, { dynamic: false, extraSyntax: corePurity }),
+      'no-restricted-globals': [
+        'error',
+        ...CORE_GLOBALS.map((name) => ({ name, message: `${name} is forbidden: ${PURITY}.` })),
+      ],
+      'no-restricted-properties': [
+        'error',
+        { object: 'Math', property: 'random', message: `Math.random is forbidden: ${PURITY}.` },
+      ],
+    },
+  },
+  {
+    files: ['src/core/theory/**/*.{ts,svelte}'],
+    rules: restrictImports(
+      coreCommon.filter((g) => g !== TONAL),
+      {
+        dynamic: false,
+        extraSyntax: corePurity,
+      },
+    ),
+  },
+  {
+    files: ['src/state/**/*.{ts,svelte}'],
+    rules: restrictImports([UP, INTERNALS, TONAL, TONE, PLAYBACK, UI]),
+  },
+  {
+    files: ['src/playback/**/*.{ts,svelte}'],
+    rules: restrictImports([UP, INTERNALS, TONAL, SVELTE, STATE, UI]),
+  },
+);

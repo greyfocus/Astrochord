@@ -210,7 +210,7 @@ Title: `Scaffold the app with a placeholder page`.
 - Consumes: the Task 1 project, its aliases and the `typecheck` script.
 - Produces: scripts `format` (`prettier --write .`), `format:check` (`prettier --check .`), `lint` (`eslint . --max-warnings 0`), `test:unit` (`vitest run --coverage`).
 
-- [ ] **Step 1: Install and configure the tools**
+- [x] **Step 1: Install and configure the tools**
 
 Install as dev dependencies, at exact versions: `vitest`, `@vitest/coverage-v8`, `eslint`, `@eslint/js`, `typescript-eslint`, `eslint-plugin-svelte`, `prettier`, `prettier-plugin-svelte`.
 
@@ -221,7 +221,7 @@ Install as dev dependencies, at exact versions: `vitest`, `@vitest/coverage-v8`,
   - `passWithNoTests: true`;
   - `coverage: { provider: 'v8', include: ['src/core/**/*.ts'], exclude: ['**/*.test.ts'], thresholds: { 'src/core/**/*.ts': { lines: 90 } } }`.
 
-- [ ] **Step 2: Write the failing rule tests** in `tests/lint/architecture.test.ts`
+- [x] **Step 2: Write the failing rule tests** in `tests/lint/architecture.test.ts`
 
 Build an `ESLint` instance from the project config with this override:
 
@@ -297,12 +297,12 @@ Generate the code for the last six rows with small helpers in the test file.
 | `src/core/a/x.ts` | `import { y } from './y'; export const v = y;` |
 | `src/core/a/x.ts` | `import { b } from '$core/b'; export const v = b;` |
 
-- [ ] **Step 3: Run it to verify it fails**
+- [x] **Step 3: Run it to verify it fails**
 
 Run: `npx vitest run tests/lint`
 Expected: FAIL. The rows that must fail have no rules to trigger them yet.
 
-- [ ] **Step 4: Write `eslint.config.js`**
+- [x] **Step 4: Write `eslint.config.js`**
 
 **Base config:**
 - Use `defineConfig` from `eslint/config`. `tseslint.config()` is deprecated.
@@ -326,12 +326,14 @@ Tests (`**/*.test.ts`, `tests/**`) turn off `max-lines-per-function` and allow `
 
 | Constant | Patterns |
 |----------|----------|
-| `UP` | `..`, `../**` |
+| `UP` | `..` |
 | `INTERNALS` | `$core/*/*`, `$state/*/*`, `$playback/*/*` |
 | `TONAL` | `tonal`, `@tonaljs/*` |
-| `TONE` | `tone`, `tone/*` |
-| `SVELTE` | `svelte`, `svelte/*` |
-| `PLAYBACK`, `STATE`, `UI` | `$playback`, `$playback/**` (and the same for `$state` and `$ui`) |
+| `TONE` | `tone` |
+| `SVELTE` | `svelte` |
+| `PLAYBACK`, `STATE`, `UI` | `$playback`, `$state`, `$ui` |
+
+A bare pattern also covers its sub-paths (`tone` blocks `tone/x`).
 
 | Block (files `*.ts`, `*.svelte`, `*.svelte.ts`), in this order | `no-restricted-imports` groups |
 |------|------|
@@ -356,12 +358,12 @@ Each group gets a `message` naming the rule and its ADR.
 
   Each has a message citing ADR 0006.3.
 
-- [ ] **Step 5: Run the rule tests to verify they pass**
+- [x] **Step 5: Run the rule tests to verify they pass**
 
 Run: `npx vitest run tests/lint`
 Expected: all rows pass.
 
-- [ ] **Step 6: Probe the gates that are still empty**
+- [x] **Step 6: Probe the gates that are still empty**
 
 Each probe below has an expected result. Delete each probe file afterwards.
 
@@ -369,12 +371,12 @@ Each probe below has an expected result. Delete each probe file afterwards.
 2. **Runes only:** add `src/ui/Legacy.svelte` containing `<script lang="ts">export let x = 1;</script>{x}`. `npm run typecheck` should fail with svelte-check's runes-mode error.
 3. **Clean again:** with both probes deleted, `npm run test:unit` and `npm run typecheck` pass.
 
-- [ ] **Step 7: Format and check everything**
+- [x] **Step 7: Format and check everything**
 
 Run: `npm run format && npm run format:check && npm run lint && npm run typecheck && npm run test:unit`
 Expected: all pass. Fix findings in Task 1 files rather than relaxing rules.
 
-- [ ] **Step 8: Commit**
+- [x] **Step 8: Commit**
 
 Title: `Enforce the architecture rules with ESLint`.
 
