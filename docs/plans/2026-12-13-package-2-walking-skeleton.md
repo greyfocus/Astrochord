@@ -211,7 +211,7 @@ Run: `npm run check`. Commit: `Add timing, sound identity and close voicing`.
     - `PREVIEW_LENGTH = stepCount(8)`.
     - `arrangePreview(input: { chord: Triad; sound: SoundInfo }): Sequence`: the chord once, at step 0, for `PREVIEW_LENGTH` steps, velocity 0.8, with `length` 8.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 - `patterns.test.ts`: every hit of `BLOCK_PATTERN` satisfies `step + length <= 16`.
 - `arrange.test.ts`, with a test `SoundInfo` (id `'test'`, range `{36, 96}`) and C-major triads:
@@ -225,15 +225,15 @@ Run: `npm run check`. Commit: `Add timing, sound identity and close voicing`.
   - An empty progression gives `{ events: [], length: 0 }`.
   - `arrangePreview` of Am gives 3 events at step 0, length 8, pitches `[69,72,76]`, and the sequence `length` is 8.
 
-- [ ] **Step 2: Run to verify they fail**
+- [x] **Step 2: Run to verify they fail**
 
 Run: `npx vitest run src/core/rhythm src/core/arrangement`. Expected: FAIL.
 
-- [ ] **Step 3: Implement** both modules.
+- [x] **Step 3: Implement** both modules.
 
 Voice each chord once with `closeVoicing(chord, sound.range)`, then place one event per pitch per hit, offset by `bar × 16`.
 
-- [ ] **Step 4: Verify and commit**
+- [x] **Step 4: Verify and commit**
 
 Run: `npm run check`. Commit: `Arrange a progression into note events`.
 
