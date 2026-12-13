@@ -4,10 +4,10 @@ export default defineConfig({
   testDir: 'tests/e2e',
   forbidOnly: !!process.env['CI'],
   retries: 0,
-  use: { baseURL: 'http://localhost:4173', trace: 'off' },
+  use: { baseURL: 'http://localhost:4174', trace: 'off' },
   webServer: {
-    command: 'npm run build && npm run preview -- --port 4173 --strictPort',
-    url: 'http://localhost:4173',
+    command: 'npm run build && npm run preview -- --port 4174 --strictPort',
+    url: 'http://localhost:4174',
     reuseExistingServer: !process.env['CI'],
   },
   projects: [

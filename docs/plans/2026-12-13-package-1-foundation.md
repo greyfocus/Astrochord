@@ -58,7 +58,7 @@
 | Path | Responsibility |
 |------|----------------|
 | `package.json`, `package-lock.json`, `.nvmrc`, `.gitignore` | Manifest, scripts, lockfile, Node version (`22`), ignored outputs |
-| `index.html`, `src/main.ts`, `src/ui/App.svelte`, `src/vite-env.d.ts` | Placeholder app |
+| `index.html`, `src/main.ts`, `src/ui/App.svelte` | Placeholder app (Svelte and Vite client types come from `tsconfig.app.json` `types`) |
 | `vite.config.ts`, `svelte.config.js` | Build, aliases, Svelte runes mode |
 | `tsconfig.json`, `tsconfig.app.json`, `tsconfig.node.json` | Solution file; app (DOM) and tooling (Node) type-checks |
 | `playwright.config.ts`, `tests/e2e/smoke.test.ts` | Browser tests |
@@ -80,7 +80,7 @@ Unit tests sit next to their code as `*.test.ts`. Browser tests go in `tests/e2e
 ### Task 1: Scaffold the app and its browser smoke test
 
 **Files:**
-- Create: `package.json`, `.nvmrc`, `.gitignore`, `index.html`, `src/main.ts`, `src/ui/App.svelte`, `src/vite-env.d.ts`, `vite.config.ts`, `svelte.config.js`, `tsconfig.json`, `tsconfig.app.json`, `tsconfig.node.json`, `playwright.config.ts`, `scripts/setup.sh`
+- Create: `package.json`, `.nvmrc`, `.gitignore`, `index.html`, `src/main.ts`, `src/ui/App.svelte`, `vite.config.ts`, `svelte.config.js`, `tsconfig.json`, `tsconfig.app.json`, `tsconfig.node.json`, `playwright.config.ts`, `scripts/setup.sh`
 - Test: `tests/e2e/smoke.test.ts`
 
 **Interfaces:**
@@ -136,8 +136,8 @@ Compare against `clientWidth`, not `innerWidth`. Under Chromium's mobile emulati
 
 `playwright.config.ts`:
 - `testDir: 'tests/e2e'`, `forbidOnly: !!process.env.CI`, `retries: 0`.
-- `use: { baseURL: 'http://localhost:4173', trace: 'off' }`.
-- `webServer: { command: 'npm run build && npm run preview -- --port 4173 --strictPort', url: 'http://localhost:4173', reuseExistingServer: !process.env.CI }`.
+- `use: { baseURL: 'http://localhost:4174', trace: 'off' }`.
+- `webServer: { command: 'npm run build && npm run preview -- --port 4174 --strictPort', url: 'http://localhost:4174', reuseExistingServer: !process.env.CI }`.
 - Six projects, each a device descriptor used unchanged except for `browserName`:
 
 | Project | Device | Browser |
