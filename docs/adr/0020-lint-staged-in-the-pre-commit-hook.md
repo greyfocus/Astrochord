@@ -28,9 +28,9 @@ commit the unstaged ones too.
   - `*.{json,md,css,html,yml,yaml}`: `prettier --write`.
 - A commit is blocked only by errors no tool can fix. CI still runs the full
   checks, so a commit made with `--no-verify` is caught there.
-- lint-staged 17 needs Node 22.22.1 or later, so `engines.node` rises from
-  `>=22.18` to `>=22.22.1`. `.nvmrc` stays `22`, which installs the latest
-  Node 22.
+- lint-staged 17 needs Node 22.22.1 or later. The project moves to Node 24
+  (the owner's decision), which meets it: `.nvmrc` is `24` and
+  `engines.node` is `>=24`.
 
 ## Consequences
 
