@@ -15,6 +15,7 @@
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
     "types": ["svelte", "vite/client"],
     "noEmit": true,
+    "skipLibCheck": true,
     "paths": {
       "$core/*": ["./src/core/*"],
       "$state/*": ["./src/state/*"],

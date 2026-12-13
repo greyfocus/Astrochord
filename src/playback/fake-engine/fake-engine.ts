@@ -58,6 +58,7 @@ export class FakeSoundEngine implements SoundEngine {
 
   unload(sound: SoundId): void {
     this.loaded.delete(sound);
+    this.ledger.forget(sound);
   }
 
   isLoaded(sound: SoundId): boolean {

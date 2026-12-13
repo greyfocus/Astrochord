@@ -3,7 +3,8 @@
     "@tonaljs/chord": "Chord names, notes and quality, wrapped in core/theory (ADR 0005)",
     "@tonaljs/key": "Keys and their diatonic chords, wrapped in core/theory (ADR 0005)",
     "@tonaljs/note": "Note names, spelling and pitch classes, wrapped in core/theory (ADR 0005)",
-    "svelte": "UI framework, runes only (ADR 0004)"
+    "svelte": "UI framework, runes only (ADR 0004)",
+    "tone": "Synthesised sounds in src/playback/synth-sounds (ADR 0005, ADR 0021)"
   },
   "devDependencies": {
     "@eslint/js": "ESLint recommended rules (ADR 0008)",

@@ -27,7 +27,8 @@
     "@tonaljs/chord": "6.8.1",
     "@tonaljs/key": "4.14.1",
     "@tonaljs/note": "4.14.1",
-    "svelte": "5.60.2"
+    "svelte": "5.60.2",
+    "tone": "15.1.22"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

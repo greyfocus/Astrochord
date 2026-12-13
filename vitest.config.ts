@@ -11,6 +11,10 @@ export const COVERAGE_EXCLUSIONS = [
   // run by `npm run check` in the hook and CI.
   'scripts/check-dependencies.ts',
   'scripts/check-licences.ts',
+  // Tone.js adapter: needs real audio (ADR 0018, 0021); its bookkeeping is NoteLedger, tested in
+  // player; the browser tests run it.
+  'src/playback/synth-sounds/engine.ts',
+  'src/playback/synth-sounds/voices.ts',
 ];
 
 // Test file globs per Vitest project. tests/config/test-files.test.ts checks

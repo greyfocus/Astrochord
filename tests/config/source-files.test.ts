@@ -55,6 +55,12 @@ describe('sourceFileProblems', () => {
     expect(sourceFileProblems(files)).toHaveLength(4);
   });
 
+  test('rejects declaration files, which skipLibCheck leaves unchecked', () => {
+    const problems = sourceFileProblems([file('src/ui/env.d.ts'), file('src/types.d.ts')]);
+
+    expect(problems).toHaveLength(2);
+  });
+
   test('allows Svelte files in state and ui', () => {
     const files = [
       file('src/state/s/store.svelte.ts'),

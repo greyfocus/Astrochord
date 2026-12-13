@@ -22,6 +22,10 @@ function problemWith({ path }: SourceFile): string | undefined {
     return `${path}: src holds only .ts and .svelte files (ADR 0006.4)`;
   }
 
+  if (path.endsWith('.d.ts')) {
+    return `${path}: no .d.ts files in src; skipLibCheck leaves them unchecked (write a .ts file)`;
+  }
+
   if (FRAMEWORK_FREE.some((layer) => path.startsWith(layer)) && /\.svelte(\.ts)?$/.test(path)) {
     return `${path}: core and playback are framework-free; no .svelte or .svelte.ts files (ADR 0006.1)`;
   }
