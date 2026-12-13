@@ -30,9 +30,15 @@ export function stepCount(n: number): StepCount {
   return n as StepCount;
 }
 
+const SLOWEST_TEMPO = 40;
+
+const FASTEST_TEMPO = 200;
+
 export function bpm(n: number): Bpm {
-  if (!Number.isFinite(n) || n < 40 || n > 200) {
-    throw new RangeError(`Not a tempo (40 to 200 BPM): ${String(n)}`);
+  if (!Number.isFinite(n) || n < SLOWEST_TEMPO || n > FASTEST_TEMPO) {
+    throw new RangeError(
+      `Not a tempo (${String(SLOWEST_TEMPO)} to ${String(FASTEST_TEMPO)} BPM): ${String(n)}`,
+    );
   }
 
   return n as Bpm;
@@ -57,3 +63,6 @@ const SECONDS_PER_MINUTE = 60;
 export function secondsPerStep(tempo: Bpm): Seconds {
   return seconds(SECONDS_PER_MINUTE / tempo / STEPS_PER_BEAT);
 }
+
+/** Milliseconds in a second, for timers that count in milliseconds. */
+export const MS_PER_SECOND = 1000;

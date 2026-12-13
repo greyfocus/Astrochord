@@ -38,10 +38,17 @@ export function qualityOf(tonalQuality: string): TriadQuality {
   return quality;
 }
 
+const NOTES_PER_TRIAD = 3;
+
 export function triadNotes(names: readonly string[]): readonly [NoteName, NoteName, NoteName] {
   const [root, third, fifth] = names;
 
-  if (root === undefined || third === undefined || fifth === undefined || names.length !== 3) {
+  if (
+    root === undefined ||
+    third === undefined ||
+    fifth === undefined ||
+    names.length !== NOTES_PER_TRIAD
+  ) {
     throw new Error(`Not a triad: ${names.join(' ')}`);
   }
 

@@ -12,18 +12,18 @@
 
 <style>
   button {
-    min-width: 44px;
-    min-height: 44px;
-    padding: 0.5rem 1.5rem;
+    min-width: var(--touch-target);
+    min-height: var(--touch-target);
+    padding: var(--space-s) 1.5rem;
     border: 1px solid var(--accent);
-    border-radius: 0.5rem;
+    border-radius: var(--radius);
     background: var(--accent-bg);
     color: inherit;
     font: inherit;
   }
 
   button:disabled {
-    opacity: 0.5;
+    opacity: var(--disabled-opacity);
     border-color: var(--border);
   }
 </style>

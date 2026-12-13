@@ -35,29 +35,29 @@
 
 <style>
   .hint {
-    margin: 0.5rem 0;
-    font-size: 0.9rem;
+    margin: var(--space-s) 0;
+    font-size: var(--small-text);
     color: var(--muted);
   }
 
   .buttons {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.5rem;
+    gap: var(--space-s);
   }
 
   button {
-    min-width: 44px;
-    min-height: 44px;
-    padding: 0.5rem 0.9rem;
+    min-width: var(--touch-target);
+    min-height: var(--touch-target);
+    padding: var(--space-s) 0.9rem;
     border: 1px solid var(--border);
-    border-radius: 0.5rem;
+    border-radius: var(--radius);
     background: var(--surface);
     color: inherit;
     font: inherit;
   }
 
   button:disabled {
-    opacity: 0.5;
+    opacity: var(--disabled-opacity);
   }
 </style>
