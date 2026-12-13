@@ -8,7 +8,7 @@
 
 **Tech Stack:** Node 22, TypeScript 6.0, Svelte 5, Vite 8, Vitest 5, Playwright 1.66, ESLint 10 with typescript-eslint and eslint-plugin-svelte, Prettier 3.
 
-**Spec:** `docs/specs/2026-12-13-v1-work-packages.md` (section 4), within `docs/specs/2026-12-13-astrochord-v1-design.md`. Decisions: ADRs 0004, 0006–0010, 0013–0016.
+**Spec:** `docs/specs/2026-12-13-v1-work-packages.md` (section 4), within `docs/specs/2026-12-13-astrochord-v1-design.md`. Decisions: ADRs 0004, 0006–0010, 0013–0018.
 
 **Branch:** `v1-foundation`.
 
@@ -23,13 +23,13 @@
 - Layers `src/core`, `src/playback`, `src/state`, `src/ui`. Allowed imports: `ui → state`, `ui → playback`, `ui → core`, `state → core`, `playback → core`. `core` imports nothing outside itself (ADR 0006.1). `ui → core` is allowed directly, for types and pure helpers such as note names; the ADR's chains don't forbid it.
 - Modules in `core`, `state` and `playback` are **flat folders**: `src/<layer>/<module>/*.ts`, with the public entry `index.ts`. Other folders import a module only through its alias, as `$core/<module>`, never `$core/<module>/<file>` (ADR 0006.2). Relative imports never go up (`../`). A module needing subfolders is too big and must be split.
 - `core` has no globals, no hidden state, no clocks and no `Math.random` (ADR 0006.3).
-- Minimum 90% line coverage in `core`, enforced in CI (ADR 0007).
+- Coverage thresholds per layer, checked for every file (ADR 0018): `core` 95% lines / 90% branches; `state`, `playback` and `scripts` 90/85; `ui` 80/70 via component tests in Chromium. Exclusions only by exact path with a reason. Every review finding is fixed, Minor included (ADR 0017).
 - Browser tests run in Chromium and WebKit at iPhone, iPad and desktop sizes (ADR 0007).
 - Only approved direct dependencies, listed in `dependencies.approved.json`. The licence allowlist applies to the whole tree: MIT, ISC, BSD-2-Clause, BSD-3-Clause, Apache-2.0, 0BSD, CC0-1.0, Unlicense, BlueOak-1.0.0. The only exception is `lightningcss` / `lightningcss-*` under MPL-2.0, and only as dev dependencies (ADR 0013, ADR 0015).
 - Prefer the tools' built-in features over plugins. No hook manager, no boundaries plugin, no `globals` package (ADR 0013).
 - Exact versions, all MIT unless noted:
   - Runtime: `svelte@5.60.2`.
-  - Dev: `vite@8.4.2`, `@sveltejs/vite-plugin-svelte@7.3.3`, `typescript@6.0.3` (Apache-2.0; **not 7.x**, which typescript-eslint 8.75 and svelte-check 4.8 don't support), `svelte-check@4.8.0`, `vitest@5.1.2`, `@vitest/coverage-v8@5.1.2`, `@playwright/test@1.66.0` (Apache-2.0), `eslint@10.17.0`, `@eslint/js@10.0.1`, `typescript-eslint@8.75.0`, `eslint-plugin-svelte@3.24.1`, `prettier@3.10.2`, `prettier-plugin-svelte@4.2.0`, `@types/node@22.20.8`.
+  - Dev: `@vitest/browser-playwright@5.1.2`, `vitest-browser-svelte@3.1.0` (both added by ADR 0018), `vite@8.4.2`, `@sveltejs/vite-plugin-svelte@7.3.3`, `typescript@6.0.3` (Apache-2.0; **not 7.x**, which typescript-eslint 8.75 and svelte-check 4.8 don't support), `svelte-check@4.8.0`, `vitest@5.1.2`, `@vitest/coverage-v8@5.1.2`, `@playwright/test@1.66.0` (Apache-2.0), `eslint@10.17.0`, `@eslint/js@10.0.1`, `typescript-eslint@8.75.0`, `eslint-plugin-svelte@3.24.1`, `prettier@3.10.2`, `prettier-plugin-svelte@4.2.0`, `@types/node@22.20.8`.
   - Add no others.
 - Nothing in the repository depends on a specific agent (ADR 0016). Rules live in `AGENTS.md` and are enforced by npm scripts, the Git hook and CI.
 - Commits (ADR 0009, ADR 0016):
@@ -43,13 +43,13 @@
 
 1. **A rule that silently matches nothing.** A wrong glob or pattern passes every file, so the gate looks green while it checks nothing. Every rule has a test that fails bad code, and every row also asserts that ESLint reported no fatal parse error (Task 2).
 2. **A Svelte file or `src/main.ts` escaping the rules.** Layer rules scoped to `.ts` files would skip `.svelte` imports of `tone`. Task 2 has rows for both.
-3. **Licence fields in odd shapes:** SPDX `OR`/`AND` with parentheses, `WITH`, the legacy `licenses` array, a missing field, `UNLICENSED`, `SEE LICENSE IN …`. Each has a test (Task 3). Anything unreadable fails the check.
+3. **Licence fields in odd shapes:** SPDX `OR`/`AND` with parentheses, `WITH`, the legacy `licenses` array, a missing field, `UNLICENSED`, `SEE LICENSE IN …`. Each has a test (Task 4). Anything unreadable fails the check.
 4. **Gates that pass while empty.** `src/core` has no code yet. Probe steps prove that the coverage threshold, the runes-only rule and the overflow check each fail when they should (Tasks 1 and 2).
 5. **Placeholder page on a narrow phone:** horizontal overflow or console errors in WebKit at iPhone size. Asserted in all six projects (Task 1).
 
 ## Deferred to package 2
 
-- `tsconfig.core.json` (`lib: ["ES2022"]`, `types: []`, `src/core/**/*.ts` without tests), added to `typecheck` with the first core module. With it, browser APIs in `core` become compile errors. It can't be added now, because `tsc` fails with TS18003 when there are no input files. Task 5 writes this into `AGENTS.md` so it isn't lost.
+- `tsconfig.core.json` (`lib: ["ES2022"]`, `types: []`, `src/core/**/*.ts` without tests), added to `typecheck` with the first core module. With it, browser APIs in `core` become compile errors. It can't be added now, because `tsc` fails with TS18003 when there are no input files. Task 6 writes this into `AGENTS.md` so it isn't lost.
 
 ---
 
@@ -382,7 +382,88 @@ Title: `Enforce the architecture rules with ESLint`.
 
 ---
 
-### Task 3: Dependency approval and licence checks
+### Task 3: Coverage guards for every layer
+
+Added during execution by the owner's decision (ADR 0018). It replaces the single `core` line threshold from Task 2.
+
+**Files:**
+- Modify: `vitest.config.ts`, `package.json`
+- Create: `src/ui/App.test.ts`
+
+**Interfaces:**
+- Consumes: Task 2's `vitest.config.ts` and its `test:unit` script.
+- Produces:
+  - Two Vitest projects: `unit` (Node) for `src/{core,state,playback}/**/*.test.ts`, `scripts/**/*.test.ts` and `tests/lint/**/*.test.ts`; `component` (browser mode, Playwright provider, Chromium, headless) for `src/ui/**/*.test.ts`.
+  - Script `test` (`vitest run --coverage`) runs both projects with coverage. It **replaces** `test:unit`: remove that script, and use `test` everywhere from here on.
+  - A single, commented `COVERAGE_EXCLUSIONS` list in `vitest.config.ts`. Each entry is an exact path with a one-line reason. Later tasks append to it.
+
+- [ ] **Step 1: Install**
+
+Dev dependencies, with `--save-exact`: `@vitest/browser-playwright@5.1.2` and `vitest-browser-svelte@3.1.0`.
+
+- [ ] **Step 2: Write the failing component test** in `src/ui/App.test.ts`
+
+```ts
+import { render } from 'vitest-browser-svelte';
+import { expect, test } from 'vitest';
+import App from './App.svelte';
+
+test('App shows the name and the tagline', async () => {
+  const screen = render(App);
+  await expect.element(screen.getByRole('heading', { level: 1, name: 'Astrochord' })).toBeVisible();
+  await expect.element(screen.getByText('Chord progressions to play with. Coming soon.')).toBeVisible();
+});
+```
+
+- [ ] **Step 3: Run it to verify it fails**
+
+Run: `npx vitest run src/ui`
+Expected: FAIL. With no `component` project, the file runs in Node or isn't matched.
+
+- [ ] **Step 4: Configure the projects and the coverage**
+
+In `vitest.config.ts`, keep the `mergeConfig` with `vite.config.ts` and define `test.projects` as above. Use `browser: { enabled: true, provider: playwright(), headless: true, instances: [{ browser: 'chromium' }] }`.
+
+Coverage (root level):
+- `provider: 'v8'`.
+- `include: ['src/**/*.{ts,svelte}', 'scripts/**/*.ts']`, so files with no tests count as 0%.
+- `exclude: ['**/*.test.ts', '**/*.d.ts', ...COVERAGE_EXCLUSIONS]`.
+- `COVERAGE_EXCLUSIONS` starts with `src/main.ts`. Reason: the entry point only mounts `App`, and browser tests cover it.
+- `thresholds`, with `perFile: true`:
+
+| Glob | lines | branches |
+|------|-------|----------|
+| `src/core/**/*.ts` | 95 | 90 |
+| `src/state/**/*.ts` | 90 | 85 |
+| `src/playback/**/*.ts` | 90 | 85 |
+| `src/ui/**/*.{ts,svelte}` | 80 | 70 |
+| `scripts/**/*.ts` | 90 | 85 |
+
+Remove Task 2's `test:unit` script and add `test`.
+
+- [ ] **Step 5: Run the tests to verify they pass**
+
+Run: `npm run test`
+Expected: both projects pass, and `src/ui/App.svelte` appears in the coverage report above its thresholds.
+
+- [ ] **Step 6: Prove each guard fires**
+
+Delete each probe after its check.
+
+1. **Per file:** add `src/core/probe/a.ts` (one function, fully tested by `a.test.ts`) and `src/core/probe/b.ts` (one untested function). `npm run test` should fail, naming `b.ts`. Passing on the average would mean `perFile` isn't applied.
+2. **Each layer:** add an untested `src/state/probe/index.ts`, then an untested `src/playback/probe/index.ts`, then an untested `scripts/lib/probe.ts`. Each should fail its own threshold.
+3. **Component:** add `src/ui/Probe.svelte` containing an `{#if}` branch that no test reaches. The `src/ui` threshold should fail.
+4. **Clean:** with all probes deleted, `npm run test` passes.
+
+If a threshold can't be made per-file in Vitest 5.1.2, stop and report. Don't fall back to averages.
+
+- [ ] **Step 7: Format, check, commit**
+
+Run: `npm run format:check && npm run lint && npm run typecheck && npm run test && npm run test:e2e`, then commit with the title `Guard test coverage per file in every layer`.
+
+---
+
+### Task 4: Dependency approval and licence checks
 
 **Files:**
 - Create: `dependencies.approved.json`, `licences.policy.json`, `scripts/lib/dependencies.ts`, `scripts/check-dependencies.ts`, `scripts/lib/licences.ts`, `scripts/check-licences.ts`
@@ -463,10 +544,11 @@ Expected: PASS.
   - Runs `npm query "*"` with `execFileSync`. Set `maxBuffer` to 64 MiB; the output is already about 470 KB.
   - Parses and checks the output, then prints `name@version: found` for each violation.
   - Exits 1 on any violation. Otherwise it prints the number of packages checked.
+- Keep all logic in `scripts/lib` so the two command-line scripts are thin input/output shells. Append both to `COVERAGE_EXCLUSIONS` in `vitest.config.ts`, with the reason "command-line shell: reads files or runs npm, logic is in scripts/lib and unit-tested; run by CI" (ADR 0018).
 
 - [ ] **Step 6: Run the checks against the real tree**
 
-Run: `npm run check:deps && npm run check:licences && npm run lint && npm run typecheck && npm run test:unit`
+Run: `npm run check:deps && npm run check:licences && npm run lint && npm run typecheck && npm run test`
 Expected: all pass, and the licence check reports about 185 packages.
 
 - [ ] **Step 7: Mark the licence ADR accepted, if the owner hasn't already**
@@ -479,15 +561,15 @@ Title: `Check dependency approvals and licences`.
 
 ---
 
-### Task 4: Pre-commit hook and CI
+### Task 5: Pre-commit hook and CI
 
 **Files:**
 - Create: `.githooks/pre-commit` (executable), `.github/workflows/ci.yml`
 - Modify: `package.json` (scripts `prepare`, `check`)
 
 **Interfaces:**
-- Consumes: all scripts from Tasks 1–3.
-- Produces: `npm run check`, which runs `format:check`, `lint`, `typecheck`, `check:deps`, `check:licences` and `test:unit` in that order. Browser tests run separately.
+- Consumes: all scripts from Tasks 1–4.
+- Produces: `npm run check`, which runs `format:check`, `lint`, `typecheck`, `check:deps`, `check:licences` and `test` in that order. Browser tests run separately.
 
 - [ ] **Step 1: Write the hook**
 
@@ -500,7 +582,7 @@ if git diff --cached --name-only | grep -qE '^package(-lock)?\.json$'; then
   npm run check:deps && npm run check:licences
 fi
 npm run typecheck
-npm run test:unit
+npm run test
 ```
 
 `prepare` script: `git config core.hooksPath .githooks || true`. The `|| true` keeps `npm ci` working where Git is absent.
@@ -525,13 +607,13 @@ Note each result for the PR description. With nothing staged and the tree clean,
 - runs `npm ci`.
 
 The two jobs:
-- `checks`: `npm run check`.
+- `checks`: `npx playwright install --with-deps chromium` (component tests need it), then `npm run check`.
 - `browser-tests`: `npx playwright install --with-deps chromium webkit`, then `npm run test:e2e`. On failure, `actions/upload-artifact@v7` uploads `playwright-report/`.
 
 - [ ] **Step 4: Verify the whole gate locally**
 
 Run: `npm run check && npm run test:e2e`
-Expected: all pass. The workflow itself is verified by its first CI run (Task 5, Step 5).
+Expected: all pass. The workflow itself is verified by its first CI run (Task 6, Step 5).
 
 - [ ] **Step 5: Commit**
 
@@ -539,7 +621,7 @@ Title: `Run all quality gates on commit and in CI`.
 
 ---
 
-### Task 5: Guidance documents and handover
+### Task 6: Guidance documents and handover
 
 **Files:**
 - Create: `AGENTS.md`, `CLAUDE.md`, `README.md`
@@ -563,7 +645,12 @@ Keep it short: rules and commands only, pointing to the ADRs for reasons. It mus
   - Set up with `sh scripts/setup.sh`.
   - Run `npm run check` before each commit; the hook does most of it.
   - Run `npm run test:e2e` before each push.
-- **Testing:** TDD in `core`; unit tests next to the code; browser tests in `tests/e2e/` for every user flow, in all six projects.
+- **Testing (ADR 0007, 0018):**
+  - TDD in `core`, and unit tests next to the code.
+  - Component tests for `ui` (`src/ui/**/*.test.ts`, in Chromium).
+  - Browser tests in `tests/e2e/` for every user flow, in all six projects.
+  - Per-file coverage thresholds per layer. Exclusions only through `COVERAGE_EXCLUSIONS`, each with a reason.
+- **Reviews (ADR 0017):** every finding is fixed, Minor included. Ask the owner only when a fix contradicts an ADR or spec, or needs considerable work.
 - **Dependencies (ADR 0013, 0015):** never add a package without the owner's explicit approval, and update `dependencies.approved.json` in the same commit.
 - **Git (ADR 0009, 0016):**
   - branch names describe the unit of work, with no agent prefix;
@@ -600,7 +687,7 @@ Propose an environment setup script with `update_environment`: `if [ -d Astrocho
 - [ ] **Step 7: Open the PR, with the owner's settings in its description** (controller)
 
 The PR description contains:
-- the Task 4 Step 2 results;
+- the Task 5 Step 2 results;
 - merge method: **merge commit** (more than one commit);
 - these settings for the owner:
   - **GitHub → Settings → General → Pull Requests:** allow merge commits and rebase merging; **disable squash merging**; tick "Always suggest updating pull request branches".
