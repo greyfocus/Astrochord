@@ -26,6 +26,17 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npm run check
+        id: check
+      # Component tests write failure screenshots to .vitest/attachments/
+      # (Vitest's default attachmentsDir). A lint or format failure writes
+      # none, hence `ignore`. Only when the check itself failed, not setup.
+      - uses: actions/upload-artifact@v7
+        if: failure() && steps.check.outcome == 'failure'
+        with:
+          name: vitest-attachments
+          path: .vitest/attachments/
+          if-no-files-found: ignore
+          retention-days: 14
 
   browser-tests:
     runs-on: ubuntu-latest

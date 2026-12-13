@@ -24,13 +24,13 @@ Specs and ADRs are immutable (ADR 0001). A changed decision gets a new ADR. Plan
 6. Clean code: cohesive modules, clear names, no duplication, no dead code.
 7. What is shown equals what plays: display and audio come from the same note events produced by `core`.
 
-Tonal is only allowed in `src/core/theory`; Tone.js only in `src/playback` (ADR 0005); Svelte not in `core` or `playback`. ESLint limits: functions 40 lines, complexity 10, 4 parameters, nesting depth 3, 3 nested callbacks, files 250 lines (blank lines and comments excluded; test files: no function-length limit, 4 nested callbacks). A lint-rule change needs matching rows in `tests/lint/architecture.test.ts` or `tests/lint/spacing.test.ts`, so no rule silently matches nothing.
+Tonal is only allowed in `src/core/theory`; Tone.js only in `src/playback` (ADR 0005); Svelte not in `core` or `playback`. ESLint limits: functions 40 lines, complexity 10, 4 parameters, nesting depth 3, 3 nested callbacks, files 250 lines (blank lines and comments excluded; test files: no function-length limit, 4 nested callbacks). A lint-rule change needs matching rows in `tests/lint/rows.ts` or `tests/lint/rows-groups.ts` (exercised by `tests/lint/architecture.test.ts`), or in `tests/lint/spacing.test.ts`, so no rule silently matches nothing.
 
 Deferred: add `tsconfig.core.json` (`lib: ["ES2022"]`, `types: []`, `src/core/**/*.ts` without tests) to `typecheck` together with the first core module, so browser APIs in `core` become compile errors. It cannot exist while `src/core` is empty (TS18003).
 
 ## Commands
 
-Requires Node 24 (`.nvmrc`; ADR 0020). Set up with `sh scripts/setup.sh` (`npm ci` and the Playwright browsers); agent cloud environments call it instead of repeating its steps (ADR 0016). A fresh Linux machine needs `npx playwright install --with-deps chromium webkit` once, as root.
+Requires Node 24 (`.nvmrc`; ADR 0020). Set up with `sh scripts/setup.sh` (`npm ci` and the Playwright browsers); it fails before `npm ci` when the running Node is older than `.nvmrc` requires, with a message naming `.nvmrc` and the version. Agent cloud environments call it instead of repeating its steps (ADR 0016). A fresh Linux machine needs `npx playwright install --with-deps chromium webkit` once, as root, after `sh scripts/setup.sh`, so the Playwright version locked in `package-lock.json` (1.66) is the one used.
 
 - `npm run dev`, `npm run build`, `npm run preview`: Vite.
 - `npm run format`: Prettier write.
@@ -39,7 +39,7 @@ Requires Node 24 (`.nvmrc`; ADR 0020). Set up with `sh scripts/setup.sh` (`npm c
 - `npm run check`: all of the gates above. Run it before each commit.
 - `npm run test:e2e`: Playwright browser tests. Run it before each push.
 
-The pre-commit hook (`.githooks/pre-commit`, enabled by `npm ci` or `npm install`, through the `prepare` script; ADR 0020) runs lint-staged (ESLint fix and Prettier on staged files), `check:deps`, `check:licences`, `typecheck` and `test`. Typecheck and tests run on the working tree, not the index, so finish or stash untracked and unstaged work before committing. CI has two jobs: `checks` (`npm run check`) and `browser-tests` (`npm run test:e2e`). It checks exactly what was committed.
+The pre-commit hook (`.githooks/pre-commit`, enabled by `npm ci` or `npm install`, through the `prepare` script; ADR 0020) runs lint-staged (ESLint fix and Prettier on staged files), `check:deps`, `check:licences`, `typecheck` and `test`. Typecheck and tests run on the working tree, not the index, so finish or stash untracked and unstaged work before committing. CI has two jobs: `checks` (`npm run check`, uploading `.vitest/attachments/` when it fails) and `browser-tests` (`npm run test:e2e`, uploading `playwright-report/` and `test-results/` when it fails). It checks exactly what was committed.
 
 ## Testing (ADR 0007, 0018)
 
