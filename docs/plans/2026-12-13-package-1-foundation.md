@@ -745,7 +745,7 @@ fi
 
 After `setup.sh` it installs the browsers' system libraries as root with the locked Playwright, as `AGENTS.md` describes. Run the script in this container first, before proposing it. The Playwright download hosts are already reachable in this environment. If they aren't, request `cdn.playwright.dev` and `playwright.download.prss.microsoft.com` in the same call.
 
-- [ ] **Step 7: Update the PR, with the owner's settings in its description** (controller)
+- [x] **Step 7: Update the PR, with the owner's settings in its description** (controller)
 
 Draft PR #2 (`v1-foundation` → `main`) has been open since plan review. Replace its description and mark it ready for review.
 
