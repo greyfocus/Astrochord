@@ -36,8 +36,9 @@ convention is the pair of rules ESLint shipped before
 - **`lines-between-class-members`** sets class methods apart with a blank
   line; consecutive fields may stay together.
 - The rules apply to every linted file, tests included, and are fixed
-  automatically by `npm run fix` (`eslint --fix`, then Prettier). The lint
-  gate in the pre-commit hook and CI therefore checks them too.
+  automatically by `npm run fix` (`eslint --fix`, then Prettier). The
+  pre-commit hook fixes them in staged files (ADR 0020), and CI checks them
+  with the rest of the lint gate.
 - Tests in `tests/lint/spacing.test.ts` prove each rule reports dense code
   and fixes it to the expected layout.
 
