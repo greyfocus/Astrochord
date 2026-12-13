@@ -644,7 +644,7 @@ Title: `Run all quality gates on commit and in CI`.
 **Files:**
 - Create: `AGENTS.md`, `CLAUDE.md`, `README.md`
 
-- [ ] **Step 1: Write `AGENTS.md`**
+- [x] **Step 1: Write `AGENTS.md`**
 
 Keep it short: rules and commands only, pointing to the ADRs for reasons. It must not depend on any particular agent. Sections:
 - **What this is:** one paragraph and a link to the v1 design.
@@ -679,7 +679,7 @@ Keep it short: rules and commands only, pointing to the ADRs for reasons. It mus
   - commit with the Git identity and signing the environment provides (owner's decision). In the Claude Code cloud environment that means Claude as the author, with commits signed and shown as Verified. Don't set `user.name`, `user.email` or `commit.gpgsign` to commit under the owner's name or unsigned. Earlier commits under the owner's name stay as they are; never rewrite them.
 - **Domain conventions:** middle C = C3 (MIDI 60); standard theory terms with one-line hints (ADR 0012).
 
-- [ ] **Step 2: Write `CLAUDE.md` and `README.md`**
+- [x] **Step 2: Write `CLAUDE.md` and `README.md`**
 
 - `CLAUDE.md` is exactly one line: `@AGENTS.md`.
 - `README.md` is five to ten lines covering:
@@ -689,7 +689,7 @@ Keep it short: rules and commands only, pointing to the ADRs for reasons. It mus
   - that `docs/` holds the specs and decision records, and `AGENTS.md` the rules for AI agents;
   - an MIT licence line.
 
-- [ ] **Step 3: Verify and commit**
+- [x] **Step 3: Verify and commit**
 
 Run: `npm run check && npm run test:e2e`, then commit with the title `Add guidance for agents and contributors`.
 
