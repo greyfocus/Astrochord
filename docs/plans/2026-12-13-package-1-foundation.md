@@ -397,11 +397,11 @@ Added during execution by the owner's decision (ADR 0018). It replaces the singl
   - Script `test` (`vitest run --coverage`) runs both projects with coverage. It **replaces** `test:unit`: remove that script, and use `test` everywhere from here on.
   - A single, commented `COVERAGE_EXCLUSIONS` list in `vitest.config.ts`. Each entry is an exact path with a one-line reason. Later tasks append to it.
 
-- [ ] **Step 1: Install**
+- [x] **Step 1: Install**
 
 Dev dependencies, with `--save-exact`: `@vitest/browser-playwright@5.1.2` and `vitest-browser-svelte@3.1.0`.
 
-- [ ] **Step 2: Write the failing component test** in `src/ui/App.test.ts`
+- [x] **Step 2: Write the failing component test** in `src/ui/App.test.ts`
 
 ```ts
 import { render } from 'vitest-browser-svelte';
@@ -415,12 +415,12 @@ test('App shows the name and the tagline', async () => {
 });
 ```
 
-- [ ] **Step 3: Run it to verify it fails**
+- [x] **Step 3: Run it to verify it fails**
 
 Run: `npx vitest run src/ui`
 Expected: FAIL. With no `component` project, the file runs in Node or isn't matched.
 
-- [ ] **Step 4: Configure the projects and the coverage**
+- [x] **Step 4: Configure the projects and the coverage**
 
 In `vitest.config.ts`, keep the `mergeConfig` with `vite.config.ts` and define `test.projects` as above. Use `browser: { enabled: true, provider: playwright(), headless: true, instances: [{ browser: 'chromium' }] }`.
 
@@ -441,12 +441,12 @@ Coverage (root level):
 
 Remove Task 2's `test:unit` script and add `test`.
 
-- [ ] **Step 5: Run the tests to verify they pass**
+- [x] **Step 5: Run the tests to verify they pass**
 
 Run: `npm run test`
 Expected: both projects pass, and `src/ui/App.svelte` appears in the coverage report above its thresholds.
 
-- [ ] **Step 6: Prove each guard fires**
+- [x] **Step 6: Prove each guard fires**
 
 Delete each probe after its check.
 
@@ -457,7 +457,7 @@ Delete each probe after its check.
 
 If a threshold can't be made per-file in Vitest 5.1.2, stop and report. Don't fall back to averages.
 
-- [ ] **Step 7: Format, check, commit**
+- [x] **Step 7: Format, check, commit**
 
 Run: `npm run format:check && npm run lint && npm run typecheck && npm run test && npm run test:e2e`, then commit with the title `Guard test coverage per file in every layer`.
 

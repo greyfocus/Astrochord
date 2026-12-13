@@ -7,7 +7,7 @@ const eslint = new ESLint({
   overrideConfig: [
     {
       ...tseslint.configs.disableTypeChecked,
-      files: ['**/*.{ts,js,svelte}'],
+      files: ['**/*.{ts,svelte}'],
       languageOptions: { parserOptions: { projectService: false, project: null } },
     },
   ],
