@@ -1,4 +1,5 @@
 import js from '@eslint/js';
+import stylistic from '@stylistic/eslint-plugin';
 import { defineConfig, globalIgnores } from 'eslint/config';
 import svelte from 'eslint-plugin-svelte';
 import tseslint from 'typescript-eslint';
@@ -36,6 +37,7 @@ const patternToRegex = (pattern) => {
     .replace(/\*\*/g, '\0')
     .replace(/\*/g, '[^/]*')
     .replace(/\0/g, '.*');
+
   return `^${body}(?:\\/.*)?$`;
 };
 
@@ -48,6 +50,7 @@ const patternToRegex = (pattern) => {
 const importSelectors = (groups, { dynamic }) =>
   groups.flatMap(({ group: patterns, message }) => {
     const re = `/${patterns.map(patternToRegex).join('|')}/`;
+
     return [
       ...(dynamic ? [{ selector: `ImportExpression[source.value=${re}]`, message }] : []),
       { selector: `TSImportType[source.value=${re}]`, message },
@@ -115,6 +118,37 @@ const corePurity = [
   ),
 ];
 
+/**
+ * Blank lines that Prettier keeps but never adds (ADR 0019). The first two
+ * entries are ESLint's original `newline-after-var` and `newline-before-return`,
+ * which this rule replaced; the rest separate control flow and multi-line blocks.
+ */
+const DECLARATIONS = ['const', 'let', 'var'];
+const CONTROL_FLOW = ['if', 'for', 'while', 'do', 'switch', 'try', 'throw'];
+const SPACING = {
+  '@stylistic/padding-line-between-statements': [
+    'error',
+    { blankLine: 'always', prev: DECLARATIONS, next: '*' },
+    { blankLine: 'any', prev: DECLARATIONS, next: DECLARATIONS },
+    { blankLine: 'always', prev: 'import', next: '*' },
+    { blankLine: 'any', prev: 'import', next: 'import' },
+    { blankLine: 'always', prev: '*', next: 'return' },
+    { blankLine: 'always', prev: '*', next: CONTROL_FLOW },
+    { blankLine: 'always', prev: 'multiline-block-like', next: '*' },
+    { blankLine: 'always', prev: '*', next: 'multiline-block-like' },
+  ],
+  // Fields may stay together; methods are always set apart.
+  '@stylistic/lines-between-class-members': [
+    'error',
+    {
+      enforce: [
+        { blankLine: 'always', prev: '*', next: 'method' },
+        { blankLine: 'always', prev: 'method', next: '*' },
+      ],
+    },
+  ],
+};
+
 const rootDir = import.meta.dirname;
 
 export default defineConfig(
@@ -146,6 +180,7 @@ export default defineConfig(
       'max-nested-callbacks': ['error', 3],
     },
   },
+  { plugins: { '@stylistic': stylistic }, rules: SPACING },
   {
     files: ['**/*.test.ts', 'tests/**'],
     rules: { 'max-lines-per-function': 'off', 'max-nested-callbacks': ['error', 4] },

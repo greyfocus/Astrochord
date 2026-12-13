@@ -6,7 +6,7 @@
 
 **Architecture:** A Vite + Svelte 5 + TypeScript app with the four layer folders of ADR 0006. Imports between folders use path aliases (`$core/…`, `$state/…`, `$playback/…`, `$ui/…`). With aliases, ESLint's built-in `no-restricted-*` rules can enforce the layer, entry-point and purity rules without depending on folder depth, and Vitest tests pin each rule's behaviour. Two small Node scripts in TypeScript, run with Node's built-in type stripping, enforce the approval list and licence allowlist.
 
-**Tech Stack:** Node 22, TypeScript 6.0, Svelte 5, Vite 8, Vitest 5, Playwright 1.66, ESLint 10 with typescript-eslint and eslint-plugin-svelte, Prettier 3.
+**Tech Stack:** Node 24, TypeScript 6.0, Svelte 5, Vite 8, Vitest 5, Playwright 1.66, ESLint 10 with typescript-eslint and eslint-plugin-svelte, Prettier 3.
 
 **Spec:** `docs/specs/2026-12-13-v1-work-packages.md` (section 4), within `docs/specs/2026-12-13-astrochord-v1-design.md`. Decisions: ADRs 0004, 0006–0010, 0013–0018.
 
@@ -29,7 +29,7 @@
 - Prefer the tools' built-in features over plugins. No hook manager, no boundaries plugin, no `globals` package (ADR 0013).
 - Exact versions, all MIT unless noted:
   - Runtime: `svelte@5.60.2`.
-  - Dev: `@vitest/browser-playwright@5.1.2`, `vitest-browser-svelte@3.1.0` (both added by ADR 0018), `vite@8.4.2`, `@sveltejs/vite-plugin-svelte@7.3.3`, `typescript@6.0.3` (Apache-2.0; **not 7.x**, which typescript-eslint 8.75 and svelte-check 4.8 don't support), `svelte-check@4.8.0`, `vitest@5.1.2`, `@vitest/coverage-v8@5.1.2`, `@playwright/test@1.66.0` (Apache-2.0), `eslint@10.17.0`, `@eslint/js@10.0.1`, `typescript-eslint@8.75.0`, `eslint-plugin-svelte@3.24.1`, `prettier@3.10.2`, `prettier-plugin-svelte@4.2.0`, `@types/node@22.20.8`.
+  - Dev: `@vitest/browser-playwright@5.1.2`, `vitest-browser-svelte@3.1.0` (both added by ADR 0018), `vite@8.4.2`, `@sveltejs/vite-plugin-svelte@7.3.3`, `typescript@6.0.3` (Apache-2.0; **not 7.x**, which typescript-eslint 8.75 and svelte-check 4.8 don't support), `svelte-check@4.8.0`, `vitest@5.1.2`, `@vitest/coverage-v8@5.1.2`, `@playwright/test@1.66.0` (Apache-2.0), `eslint@10.17.0`, `@eslint/js@10.0.1`, `typescript-eslint@8.75.0`, `eslint-plugin-svelte@3.24.1`, `@stylistic/eslint-plugin@6.1.0` (MIT; added by ADR 0019), `lint-staged@17.7.0` (MIT; added by ADR 0020), `prettier@3.10.2`, `prettier-plugin-svelte@4.2.0`, `@types/node@24.19.5`.
   - Add no others.
 - Nothing in the repository depends on a specific agent (ADR 0016). Rules live in `AGENTS.md` and are enforced by npm scripts, the Git hook and CI.
 - Commits (ADR 0009, ADR 0016):
@@ -57,7 +57,7 @@
 
 | Path | Responsibility |
 |------|----------------|
-| `package.json`, `package-lock.json`, `.nvmrc`, `.gitignore` | Manifest, scripts, lockfile, Node version (`22`), ignored outputs |
+| `package.json`, `package-lock.json`, `.nvmrc`, `.gitignore` | Manifest, scripts, lockfile, Node version (`24`), ignored outputs |
 | `index.html`, `src/main.ts`, `src/ui/App.svelte` | Placeholder app (Svelte and Vite client types come from `tsconfig.app.json` `types`) |
 | `vite.config.ts`, `svelte.config.js` | Build, aliases, Svelte runes mode |
 | `tsconfig.json`, `tsconfig.app.json`, `tsconfig.node.json` | Solution file; app (DOM) and tooling (Node) type-checks |
@@ -102,10 +102,10 @@ git config user.email "greyfocus@users.noreply.github.com"
 
 `package.json` fields:
 - `"name": "astrochord"`, `"version": "0.0.0"`, `"private": true`, `"license": "MIT"`, `"type": "module"`.
-- `"engines": { "node": ">=22.18" }`, the first version that strips types by default.
+- `"engines": { "node": ">=24" }`. Node 24 is the current LTS line; it strips types by default and meets lint-staged 17's minimum of 22.22.1 (ADR 0020).
 
 Other files:
-- `.nvmrc`: `22`.
+- `.nvmrc`: `24` (Node 24 LTS).
 - `.gitignore`: `node_modules`, `dist`, `coverage`, `playwright-report`, `test-results`.
 
 Install with `npm install --save-exact`, at the exact versions above:
@@ -576,14 +576,15 @@ Title: `Check dependency approvals and licences`.
 `.githooks/pre-commit` (POSIX `sh`, `set -eu`):
 
 ```sh
-git diff --cached --name-only -z --diff-filter=ACMR | xargs -0 -r npx prettier --check --ignore-unknown
-git diff --cached --name-only -z --diff-filter=ACMR | xargs -0 -r npx eslint --no-warn-ignored --max-warnings 0
+npx lint-staged
 if git diff --cached --name-only | grep -qE '^package(-lock)?\.json$'; then
   npm run check:deps && npm run check:licences
 fi
 npm run typecheck
 npm run test
 ```
+
+`npx lint-staged` runs `eslint --fix` and Prettier on the staged files, using the `lint-staged` configuration in `package.json`, and stages the fixes while leaving unstaged edits alone (ADR 0020). Only errors no tool can fix block the commit.
 
 `prepare` script: `git config core.hooksPath .githooks || true`. The `|| true` keeps `npm ci` working where Git is absent.
 
@@ -593,8 +594,8 @@ Run each case on its own and revert it before the next. Use `npm run check`, whi
 
 | Breakage | `npm run check` | Hook (file staged) |
 |----------|-----------------|--------------------|
-| Formatted `src/core/probe/index.ts` with `import 'svelte';` | fails in `lint` | fails in eslint |
-| Unformatted `src/ui/bad.ts` | fails in `format:check` | fails in prettier |
+| Formatted `src/core/probe/index.ts` with `import 'svelte';` | fails in `lint` | fails in lint-staged (eslint) |
+| Unformatted `src/ui/bad.ts` | fails in `format:check` | passes: lint-staged formats it and stages the result |
 | `"left-pad": "1.3.0"` added to `devDependencies` in `package.json` | fails in `check:deps` | fails in `check:deps` |
 
 Note each result for the PR description. With nothing staged and the tree clean, `sh .githooks/pre-commit` exits 0.
@@ -643,6 +644,7 @@ Keep it short: rules and commands only, pointing to the ADRs for reasons. It mus
   - the deferred `tsconfig.core.json` (add it with the first core module).
 - **Commands:** every npm script and when to run it.
   - Set up with `sh scripts/setup.sh`.
+  - Run `npm run fix` after editing: it adds the blank lines ADR 0019 requires and formats with Prettier.
   - Run `npm run check` before each commit; the hook does most of it.
   - Run `npm run test:e2e` before each push.
 - **Testing (ADR 0007, 0018):**
