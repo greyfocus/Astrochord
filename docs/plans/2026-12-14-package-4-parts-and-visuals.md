@@ -421,20 +421,20 @@ Run: `npm run check`. Commit: `Keep the part settings in state`.
 - Consumes: `VOICING_STYLES`, `PATTERN_IDS`, `ARP_MODES`, `ARP_RATES`, `ARP_OCTAVES`, `ARP_GATES`, `soundId`; `DEFAULT_PARTS`.
 - Produces: `parseState` reads `parts` field by field; the stored JSON gains `"parts": { "chords": { "voicing": "close", "voiceLeading": true, "pattern": "block", "sound": null }, "arp": { "on": false, "mode": "up", "rate": "1/8", "octaves": 1, "gate": "normal", "sound": null } }`. `SAVE_VERSION` stays 1.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 - A full record with parts round-trips through `saveState` and `loadState`.
 - A package 3 record (no `parts`) keeps its settings and progression and gets `DEFAULT_PARTS`.
 - Field by field: voicing `'wide'`, voiceLeading `'yes'`, pattern `'samba'`, on `1`, mode `'chaos'`, rate `'1/32'`, octaves 4 and 1.5, gate `'staccato'` each fall back to their default while the other fields are kept; `parts: []`, `parts.chords: null` give the defaults for that part.
 - Sound: `'pluck'` is kept as a `SoundId`; `null` stays `null`; `'Pluck!'`, `42` and `''` become `null` (state can't know the catalogue, so an id of the right shape is kept and the page checks it).
 
-- [ ] **Step 2: Run to verify they fail**
+- [x] **Step 2: Run to verify they fail**
 
 Run: `npx vitest run src/state/saved`. Expected: FAIL.
 
-- [ ] **Step 3: Implement.**
+- [x] **Step 3: Implement.**
 
-- [ ] **Step 4: Verify and commit**
+- [x] **Step 4: Verify and commit**
 
 Run: `npm run check`. Commit: `Save the part settings`.
 

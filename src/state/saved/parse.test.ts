@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ChordRef } from '$core/harmony';
+import { soundId } from '$core/sound';
 import { noteName, pitchClass } from '$core/theory';
 import { bpm } from '$core/time';
 import { DEFAULT_PARTS } from '$state/parts';
@@ -49,7 +50,10 @@ describe('the saved record', () => {
         chordKind: 'seventh',
       },
       progression: [{ degree: 1, borrowed: false, seventh: false }, seventhFive],
-      parts: DEFAULT_PARTS,
+      parts: {
+        chords: { ...DEFAULT_PARTS.chords, voicing: 'open', sound: soundId('soft-pad') },
+        arp: { ...DEFAULT_PARTS.arp, on: true, octaves: 2 },
+      },
     };
     const store = memory();
 
