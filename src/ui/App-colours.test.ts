@@ -1,13 +1,11 @@
-import { render } from 'vitest-browser-svelte';
 import { expect, test } from 'vitest';
-import { memoryStore, setup, tapChord } from './app-fixtures';
-import App from './App.svelte';
+import { memoryStore, renderApp, setup, tapChord } from './app-fixtures';
 
 const TONIC = 'rgb(94, 201, 143)';
 const DOMINANT = 'rgb(240, 122, 122)';
 
 test('chords and legend swatches take their colour from the function', async () => {
-  const screen = await render(App, { connectAudio: setup().connectAudio, store: memoryStore() });
+  const screen = await renderApp({ connectAudio: setup().connectAudio, store: memoryStore() });
   const border = (label: string) =>
     getComputedStyle(screen.getByRole('button', { name: label, exact: true }).element())
       .borderLeftColor;

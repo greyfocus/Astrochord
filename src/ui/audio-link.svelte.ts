@@ -1,11 +1,10 @@
-import type { SoundInfo } from '$core/sound';
 import type { ContextControls } from '$playback/audio-session';
-import type { Player } from '$playback/player';
+import type { Player, SoundEngine } from '$playback/player';
 
 /** What the page needs once audio is connected. */
 export interface AudioRig extends ContextControls {
   readonly player: Player;
-  readonly sound: SoundInfo;
+  readonly engine: SoundEngine;
 }
 
 export type ConnectAudio = () => Promise<AudioRig>;

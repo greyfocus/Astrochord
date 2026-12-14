@@ -1,16 +1,22 @@
-import { render } from 'vitest-browser-svelte';
 import { expect, test, vi } from 'vitest';
 import { noteName, scaleChords } from '$core/theory';
 import { C, G, pitchesOf } from '$playback/fake-engine';
-import { IN_BAR_2, chip, chordPitches, memoryStore, setup, tapChord } from './app-fixtures';
+import {
+  IN_BAR_2,
+  chip,
+  chordPitches,
+  memoryStore,
+  renderApp,
+  setup,
+  tapChord,
+} from './app-fixtures';
 import type { Screen } from './app-fixtures';
-import App from './App.svelte';
 
 const play = (screen: Screen) => screen.getByRole('button', { name: 'Play' }).click();
 
 async function mount(chords: readonly string[]) {
   const s = setup();
-  const screen = await render(App, { connectAudio: s.connectAudio, store: memoryStore() });
+  const screen = await renderApp({ connectAudio: s.connectAudio, store: memoryStore() });
 
   for (const label of chords) await tapChord(screen, label);
 

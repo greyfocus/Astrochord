@@ -1,8 +1,10 @@
 <script lang="ts">
+  import type { SoundCatalogue } from '$core/arrangement';
   import type { Chord } from '$core/harmony';
   import { displayName } from '$core/theory';
   import type { ChordKind, PitchClass, ScaleName } from '$core/theory';
   import type { Bpm, Meter } from '$core/time';
+  import type { ArpPartSettings, ChordPartSettings } from '$state/parts';
   import { followMeter, followMove, followRemoval, isFull } from '$state/progression';
   import { loadState, saveState } from '$state/saved';
   import type { KeyValueStore } from '$state/saved';
@@ -12,24 +14,33 @@
   import ChordPalette from './ChordPalette.svelte';
   import { Conductor } from './conductor.svelte.js';
   import FunctionLegend from './FunctionLegend.svelte';
-  import KeyControls from './KeyControls.svelte';
-  import MeterControl from './MeterControl.svelte';
+  import ArpControls from './ArpControls.svelte';
+  import ChordPartControls from './ChordPartControls.svelte';
   import ProgressionStrip from './ProgressionStrip.svelte';
   import { SCALE_LABELS } from './scale-copy.js';
+  import Settings from './Settings.svelte';
   import { Studio } from './studio.svelte.js';
-  import TempoControl from './TempoControl.svelte';
+  import Theme from './Theme.svelte';
   import Transport from './Transport.svelte';
 
-  const { connectAudio, store }: { connectAudio: ConnectAudio; store: KeyValueStore | null } =
+  const {
+    connectAudio,
+    store,
+    catalogue,
+  }: { connectAudio: ConnectAudio; store: KeyValueStore | null; catalogue: SoundCatalogue } =
     $props();
 
   // The link and the studio keep the first props; they never change.
   // svelte-ignore state_referenced_locally
   const link = new AudioLink(connectAudio);
   // svelte-ignore state_referenced_locally
-  const studio = new Studio(loadState(store), (state) => {
-    saveState(store, state);
-  });
+  const studio = new Studio(
+    loadState(store),
+    (state) => {
+      saveState(store, state);
+    },
+    catalogue,
+  );
   const conductor = new Conductor(link, studio);
   const STATUS_TEXT: Record<AudioStatus, string> = {
     off: 'Sound starts with your first tap.',
@@ -101,6 +112,18 @@
     });
   }
 
+  function changeChordPart(change: Partial<ChordPartSettings>): void {
+    whenChanged(studio.setChordPart(change), () => {
+      conductor.partsChanged();
+    });
+  }
+
+  function changeArp(change: Partial<ArpPartSettings>): void {
+    whenChanged(studio.setArp(change), () => {
+      conductor.partsChanged();
+    });
+  }
+
   function select(index: number | null): void {
     studio.select(index);
   }
@@ -123,17 +146,18 @@
   });
 </script>
 
+<Theme />
+
 <main>
   <h1>Astrochord</h1>
   <p class="key">{heading}</p>
-  <KeyControls
-    tonic={settings.tonic}
-    scale={settings.scale}
+  <Settings
+    {settings}
     ontonic={changeTonic}
     onscale={changeScale}
+    onmeter={changeMeter}
+    ontempo={changeTempo}
   />
-  <MeterControl meter={settings.meter} onchange={changeMeter} />
-  <TempoControl tempo={settings.tempo} onchange={changeTempo} />
   <ChordPalette
     diatonic={studio.palette.diatonic}
     borrowed={studio.palette.borrowed}
@@ -154,61 +178,31 @@
     onmove={move}
     onclear={clear}
   />
+  <ChordPartControls
+    settings={studio.parts.chords}
+    sound={studio.chordSound}
+    sounds={catalogue.sounds}
+    meter={settings.meter}
+    onchange={changeChordPart}
+  />
+  <ArpControls
+    settings={studio.parts.arp}
+    sound={studio.arpSound}
+    sounds={catalogue.sounds}
+    onchange={changeArp}
+  />
   <Transport
     playing={conductor.playing}
     disabled={studio.progression.length === 0}
     ontoggle={toggle}
   />
   <p class="status" role="status">{STATUS_TEXT[link.status]}</p>
+  {#each studio.soundNotices as notice (notice)}
+    <p class="notice">{notice}</p>
+  {/each}
 </main>
 
 <style>
-  :global(html) {
-    --border: #3a4160;
-    --surface: #1c2030;
-    --text: #e8eaf0;
-    --muted: #aab0c0;
-    --accent: #8ab4ff;
-    --accent-bg: #2a3a66;
-    --tonic: #5ec98f;
-    --subdominant: #e8c25a;
-    --dominant: #f07a7a;
-    --touch-target: 44px;
-    --radius: 0.5rem;
-    --small-text: 0.9rem;
-    --space-xs: 0.25rem;
-    --space-s: 0.5rem;
-    --space-m: 0.75rem;
-    --function-border: 4px;
-    --heading-size: 1.1rem;
-    --disabled-opacity: 0.5;
-  }
-
-  :global([data-function='tonic']) {
-    --function: var(--tonic);
-  }
-
-  :global([data-function='subdominant']) {
-    --function: var(--subdominant);
-  }
-
-  :global([data-function='dominant']) {
-    --function: var(--dominant);
-  }
-
-  :global(html),
-  :global(body) {
-    margin: 0;
-    background: #11131a;
-    color: var(--text);
-    font-family:
-      system-ui,
-      -apple-system,
-      'Segoe UI',
-      Roboto,
-      sans-serif;
-  }
-
   main {
     box-sizing: border-box;
     min-height: 100dvh;
@@ -231,18 +225,8 @@
     color: var(--muted);
   }
 
-  :global(.hint) {
-    margin: var(--space-s) 0 0;
-    font-size: var(--small-text);
-    color: var(--muted);
-  }
-
-  :global(h2) {
-    margin: 0 0 var(--space-s);
-    font-size: var(--heading-size);
-  }
-
-  .status {
+  .status,
+  .notice {
     margin: 0;
     font-size: var(--small-text);
     color: var(--muted);

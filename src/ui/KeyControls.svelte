@@ -65,17 +65,9 @@
     gap: var(--space-s) 1rem;
   }
 
-  .field {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-xs);
-    font-size: var(--small-text);
-    color: var(--muted);
-  }
-
   select {
     min-height: var(--touch-target);
-    padding: 0 var(--space-s);
+    padding: var(--space-s);
     border: 1px solid var(--border);
     border-radius: var(--radius);
     background: var(--surface);

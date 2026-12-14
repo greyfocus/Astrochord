@@ -2,51 +2,28 @@
   import { METERS } from '$core/time';
   import type { Meter } from '$core/time';
 
+  import { pick } from './pick.js';
+  import ToggleGroup from './ToggleGroup.svelte';
+
   interface Props {
     meter: Meter;
     onchange: (meter: Meter) => void;
   }
 
   const { meter, onchange }: Props = $props();
+
+  function choose(index: number): void {
+    onchange(pick(METERS, index, meter));
+  }
 </script>
 
-<div role="group" aria-label="Time signature">
-  {#each METERS as option (option)}
-    <button
-      type="button"
-      aria-pressed={option === meter}
-      onclick={() => {
-        onchange(option);
-      }}
-    >
-      {option}
-    </button>
-  {/each}
-</div>
+<ToggleGroup
+  label="Time signature"
+  options={METERS}
+  selected={METERS.indexOf(meter)}
+  onchange={choose}
+/>
 <p class="hint">
   Time signature: how beats group in a bar. 4/4 counts four, 3/4 three, like a waltz, and 6/8 two
   groups of three.
 </p>
-
-<style>
-  div {
-    display: flex;
-    gap: var(--space-s);
-  }
-
-  button {
-    min-width: var(--touch-target);
-    min-height: var(--touch-target);
-    padding: var(--space-s) 1rem;
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    background: var(--surface);
-    color: inherit;
-    font: inherit;
-  }
-
-  button[aria-pressed='true'] {
-    border-color: var(--accent);
-    background: var(--accent-bg);
-  }
-</style>

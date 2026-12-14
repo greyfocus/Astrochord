@@ -1,8 +1,11 @@
 import { expect, test, vi } from 'vitest';
 import { noteName, pitchClass } from '$core/theory';
+import { soundId } from '$core/sound';
 import { bpm } from '$core/time';
+import { TEST_SOUND, TEST_SOUND_2 } from '$playback/fake-engine';
 import { DEFAULT_STATE } from '$state/saved';
 import type { SavedState } from '$state/saved';
+import { TEST_CATALOGUE } from './app-fixtures';
 import { Studio } from './studio.svelte.js';
 
 const ONE: SavedState = {
@@ -12,7 +15,7 @@ const ONE: SavedState = {
 
 test('saves once with the new state for each transition that changes it', () => {
   const save = vi.fn();
-  const studio = new Studio(ONE, save);
+  const studio = new Studio(ONE, save, TEST_CATALOGUE);
 
   studio.setTempo(bpm(120));
   expect(save).toHaveBeenCalledTimes(1);
@@ -55,7 +58,7 @@ test('saves once with the new state for each transition that changes it', () => 
 
 test('does not save when nothing changes, or for a selection', () => {
   const save = vi.fn();
-  const studio = new Studio(ONE, save);
+  const studio = new Studio(ONE, save, TEST_CATALOGUE);
 
   studio.setTempo(studio.settings.tempo);
   studio.select(0);
@@ -65,7 +68,7 @@ test('does not save when nothing changes, or for a selection', () => {
 });
 
 test('reads the chords in the key and scale', () => {
-  const studio = new Studio(ONE, vi.fn());
+  const studio = new Studio(ONE, vi.fn(), TEST_CATALOGUE);
 
   expect(studio.chords.map((c) => c.symbol)).toEqual(['C']);
   studio.setScale('minor');
@@ -79,7 +82,7 @@ test('reads the chords in the key and scale', () => {
 });
 
 test('says whether the saved state changed', () => {
-  const studio = new Studio(ONE, vi.fn());
+  const studio = new Studio(ONE, vi.fn(), TEST_CATALOGUE);
 
   expect(studio.setTempo(studio.settings.tempo)).toBe(false);
   expect(studio.setMeter(studio.settings.meter)).toBe(false);
@@ -88,4 +91,113 @@ test('says whether the saved state changed', () => {
   expect(studio.setTempo(bpm(120))).toBe(true);
   expect(studio.clear()).toBe(true);
   expect(studio.clear()).toBe(false);
+});
+
+const TWO: SavedState = {
+  ...DEFAULT_STATE,
+  progression: [
+    { degree: 1, borrowed: false, seventh: false },
+    { degree: 4, borrowed: false, seventh: false },
+  ],
+};
+
+function withSounds(chords: string | null, arp: string | null): SavedState {
+  return {
+    ...TWO,
+    parts: {
+      chords: { ...DEFAULT_STATE.parts.chords, sound: chords === null ? null : soundId(chords) },
+      arp: { ...DEFAULT_STATE.parts.arp, sound: arp === null ? null : soundId(arp) },
+    },
+  };
+}
+
+test('each part plays its own default sound when none was saved', () => {
+  const studio = new Studio(TWO, vi.fn(), TEST_CATALOGUE);
+
+  expect(studio.chordSound).toBe(TEST_SOUND);
+  expect(studio.arpSound).toBe(TEST_SOUND_2);
+  expect(studio.soundNotices).toEqual([]);
+});
+
+test('a part setting changes the sequence and is saved', () => {
+  const save = vi.fn();
+  const studio = new Studio(TWO, save, TEST_CATALOGUE);
+  const before = studio.sequence;
+
+  expect(studio.setChordPart({ voicing: 'spread' })).toBe(true);
+  expect(studio.parts.chords.voicing).toBe('spread');
+  expect(studio.sequence).not.toBe(before);
+  expect(save).toHaveBeenLastCalledWith(studio.session.saved);
+  expect(studio.sequence.events.some((e) => e.part === 'arp')).toBe(false);
+  expect(studio.setArp({ on: true })).toBe(true);
+  expect(studio.sequence.events.some((e) => e.part === 'arp' && e.sound === TEST_SOUND_2.id)).toBe(
+    true,
+  );
+  expect(save).toHaveBeenCalledTimes(2);
+  expect(studio.setArp({ on: true })).toBe(false);
+  expect(save).toHaveBeenCalledTimes(2);
+});
+
+test('the voicings are the ones the chord part plays, voice-led by default', () => {
+  const studio = new Studio(TWO, vi.fn(), TEST_CATALOGUE);
+  const played = studio.sequence.events.filter((e) => e.part === 'chords');
+
+  expect(studio.voicings.flat().map((n) => n.pitch)).toEqual([60, 64, 67, 60, 65, 69]);
+  expect(played.map((e) => e.pitch)).toEqual(studio.voicings.flat().map((n) => n.pitch));
+  studio.setChordPart({ voiceLeading: false });
+  expect(studio.voicings.flat().map((n) => n.pitch)).toEqual([60, 64, 67, 65, 69, 72]);
+});
+
+test('an unknown saved sound gives the default sound and a notice', () => {
+  const studio = new Studio(withSounds('harpsichord', null), vi.fn(), TEST_CATALOGUE);
+
+  expect(studio.chordSound).toBe(TEST_SOUND);
+  expect(studio.soundNotices).toEqual([
+    "Your saved sound isn't available, so the chord part uses Test sound.",
+  ]);
+});
+
+test('two unknown sounds give two notices, the arpeggiator replaced by the fallback', () => {
+  const studio = new Studio(withSounds('harpsichord', 'celesta'), vi.fn(), TEST_CATALOGUE);
+
+  expect(studio.arpSound).toBe(TEST_SOUND);
+  expect(studio.soundNotices).toEqual([
+    "Your saved sound isn't available, so the chord part uses Test sound.",
+    "Your saved sound isn't available, so the arpeggiator uses Test sound.",
+  ]);
+});
+
+test.each([
+  ['voicing', { voicing: 'open' }],
+  ['rhythm', { pattern: 'pulse' }],
+  ['sound', { sound: TEST_SOUND_2.id }],
+] as const)('changing the chord part %s clears its notice and saves the sound', (_n, change) => {
+  const save = vi.fn();
+  const studio = new Studio(withSounds('harpsichord', 'celesta'), save, TEST_CATALOGUE);
+
+  studio.setChordPart(change);
+  expect(studio.soundNotices).toEqual([
+    "Your saved sound isn't available, so the arpeggiator uses Test sound.",
+  ]);
+  expect(studio.parts.chords.sound).toBe('sound' in change ? change.sound : TEST_SOUND.id);
+  expect(save).toHaveBeenCalledOnce();
+});
+
+test('changing an arpeggiator setting clears its notice and saves the sound', () => {
+  const studio = new Studio(withSounds('harpsichord', 'celesta'), vi.fn(), TEST_CATALOGUE);
+
+  studio.setArp({ mode: 'down' });
+  expect(studio.parts.arp.sound).toBe(TEST_SOUND.id);
+  expect(studio.soundNotices).toHaveLength(1);
+  studio.setChordPart({ voiceLeading: false });
+  expect(studio.soundNotices).toEqual([]);
+});
+
+test('a setting changed while no sound is saved keeps the default unsaved', () => {
+  const studio = new Studio(TWO, vi.fn(), TEST_CATALOGUE);
+
+  studio.setChordPart({ voicing: 'open' });
+  studio.setArp({ on: true });
+  expect(studio.parts.chords.sound).toBeNull();
+  expect(studio.parts.arp.sound).toBeNull();
 });

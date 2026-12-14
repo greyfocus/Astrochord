@@ -4,31 +4,28 @@ import { bpm } from '$core/time';
 import { START_DELAY } from '$playback/player';
 import { followMeter } from '$state/progression';
 import { DEFAULT_STATE } from '$state/saved';
-import { BAR, chordPitches, setup } from './app-fixtures';
+import {
+  BAR,
+  TEST_CATALOGUE,
+  chordPitches,
+  ledPitches,
+  playing,
+  settle,
+  setup,
+} from './app-fixtures';
 import { AudioLink } from './audio-link.svelte.js';
 import { Conductor } from './conductor.svelte.js';
 import { Studio } from './studio.svelte.js';
 
-async function playing() {
-  const s = setup();
-  const studio = new Studio(
-    {
-      ...DEFAULT_STATE,
-      progression: [
-        { degree: 1, borrowed: false, seventh: false },
-        { degree: 5, borrowed: false, seventh: false },
-      ],
-    },
-    vi.fn(),
-  );
-  const conductor = new Conductor(new AudioLink(s.connectAudio), studio);
+const FOURTH = 4;
 
-  conductor.toggle();
-  await vi.waitFor(() => {
-    expect(s.player.isPlaying()).toBe(true);
-  });
+/** The palette's chord on the fourth degree: F in C major. */
+function fourth(studio: Studio) {
+  const found = studio.palette.diatonic.find((c) => c.ref.degree === FOURTH);
 
-  return { s, studio, conductor };
+  if (found === undefined) throw new Error('no chord');
+
+  return found;
 }
 
 test('a tempo change while playing sets the tempo and does not restart', async () => {
@@ -86,7 +83,7 @@ test('a tap within the step of a tempo change previews at the new tempo', async 
   });
   expect(conductor.playing).toBe(true);
   s.tickThrough(0.1, 0.5);
-  expect(s.sounding(0.45)).toEqual(expect.arrayContaining(chordPitches(chord)));
+  expect(s.sounding(0.45)).toEqual(expect.arrayContaining(ledPitches(studio.chords, 2)));
 });
 
 test('stopping within the step of a tempo change leaves nothing sounding', async () => {
@@ -109,4 +106,71 @@ test('emptying the progression while playing stops', async () => {
   conductor.arrangementChanged();
   expect(s.player.isPlaying()).toBe(false);
   expect(conductor.playing).toBe(false);
+});
+
+test('a Play whose sound fails to load leaves the player stopped', async () => {
+  const s = setup();
+  const studio = new Studio(
+    { ...DEFAULT_STATE, progression: [{ degree: 1, borrowed: false, seventh: false }] },
+    vi.fn(),
+    TEST_CATALOGUE,
+  );
+  const conductor = new Conductor(new AudioLink(s.connectAudio), studio);
+  const play = vi.spyOn(s.player, 'play');
+
+  const load = vi.spyOn(s.engine, 'load').mockRejectedValue(new Error('offline'));
+
+  conductor.toggle();
+  await settle();
+  expect(load).toHaveBeenCalled();
+  expect(play).not.toHaveBeenCalled();
+  expect(conductor.playing).toBe(false);
+});
+
+test('a tap previews the chord as the loop voices it: after C, F is [60, 65, 69]', async () => {
+  const { s, studio, conductor } = await playing();
+  const preview = vi.spyOn(s.player, 'preview');
+  const f = fourth(studio);
+
+  s.tickThrough(0, 0.1);
+  studio.remove(1);
+  conductor.arrangementChanged();
+  conductor.tap(f);
+  await vi.waitFor(() => {
+    expect(preview).toHaveBeenCalledOnce();
+  });
+
+  const [events] = preview.mock.calls[0] ?? [];
+
+  expect(events?.events.map((e) => e.pitch).sort((a, b) => a - b)).toEqual([60, 65, 69]);
+});
+
+test('the preview is the tapped chord even if the progression changes while the sound loads', async () => {
+  const s = setup();
+  const studio = new Studio(
+    { ...DEFAULT_STATE, progression: [{ degree: 1, borrowed: false, seventh: false }] },
+    vi.fn(),
+    TEST_CATALOGUE,
+  );
+  const conductor = new Conductor(new AudioLink(s.connectAudio), studio);
+  const preview = vi.spyOn(s.player, 'preview');
+  let release: () => void = () => undefined;
+
+  const load = vi
+    .spyOn(s.engine, 'load')
+    .mockImplementation(() => new Promise<void>((resolve) => (release = resolve)));
+
+  conductor.tap(fourth(studio));
+  await vi.waitFor(() => {
+    expect(load).toHaveBeenCalled();
+  });
+  studio.clear();
+  conductor.arrangementChanged();
+  release();
+  await vi.waitFor(() => {
+    expect(preview).toHaveBeenCalledOnce();
+  });
+  expect(preview.mock.calls[0]?.[0].events.map((e) => e.pitch).sort((a, b) => a - b)).toEqual([
+    60, 65, 69,
+  ]);
 });

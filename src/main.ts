@@ -3,20 +3,13 @@ import { seconds } from '$core/time';
 import type { ContextControls } from '$playback/audio-session';
 import { controlContext, setPlaybackSession } from '$playback/audio-session';
 import { Player, TICK_INTERVAL_MS, createIntervalTicker } from '$playback/player';
+import { SYNTH_CATALOGUE } from '$playback/synth-catalogue';
 import App from '$ui/App.svelte';
 import type { AudioRig, ConnectAudio } from '$ui/audio-link.svelte.js';
 
 async function buildRig(context: AudioContext, controls: ContextControls): Promise<AudioRig> {
   const { createSynthEngine } = await import('$playback/synth-sounds');
   const engine = createSynthEngine({ context, output: context.destination });
-  const sound = engine.sounds().find((s) => s.id === engine.defaultSound);
-
-  if (sound === undefined) {
-    throw new Error(`Missing sound: ${engine.defaultSound}`);
-  }
-
-  await engine.load(sound.id);
-
   const player = new Player({
     engine,
     clock: { now: () => seconds(context.currentTime) },
@@ -25,7 +18,7 @@ async function buildRig(context: AudioContext, controls: ContextControls): Promi
 
   return {
     player,
-    sound,
+    engine,
     ...controls,
   };
 }
@@ -53,4 +46,4 @@ function browserStore(): Storage | null {
   }
 }
 
-mount(App, { target, props: { connectAudio, store: browserStore() } });
+mount(App, { target, props: { connectAudio, store: browserStore(), catalogue: SYNTH_CATALOGUE } });

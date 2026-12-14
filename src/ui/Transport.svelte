@@ -8,9 +8,18 @@
   const { playing, disabled, ontoggle }: Props = $props();
 </script>
 
-<button type="button" {disabled} onclick={ontoggle}>{playing ? 'Stop' : 'Play'}</button>
+<div class="transport">
+  <button type="button" {disabled} onclick={ontoggle}>{playing ? 'Stop' : 'Play'}</button>
+</div>
 
 <style>
+  .transport {
+    position: sticky;
+    bottom: 0;
+    padding: var(--space-s) 0;
+    background: var(--surface);
+  }
+
   button {
     min-width: var(--touch-target);
     min-height: var(--touch-target);
