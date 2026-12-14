@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { DEFAULT_PARTS } from '$state/parts';
 import { DEFAULT_STATE, loadState, saveState, STORAGE_KEY, type KeyValueStore } from './index';
 
 describe('loadState and saveState', () => {
@@ -39,5 +40,17 @@ describe('loadState and saveState', () => {
     saveState({ getItem: () => null, setItem }, DEFAULT_STATE);
 
     expect(setItem).toHaveBeenCalledWith(STORAGE_KEY, expect.any(String));
+  });
+});
+
+describe('the saved part settings', () => {
+  it('give a package 3 record the default parts and keep the rest', () => {
+    const progression = [{ degree: 1, borrowed: false, seventh: false }];
+    const record = JSON.stringify({ version: 1, tonic: 2, scale: 'dorian', progression });
+    const state = loadState({ getItem: () => record, setItem: vi.fn() });
+
+    expect(state.progression).toEqual(progression);
+    expect(state.settings).toMatchObject({ tonic: 2, scale: 'dorian' });
+    expect(state.parts).toEqual(DEFAULT_PARTS);
   });
 });

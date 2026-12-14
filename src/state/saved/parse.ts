@@ -10,6 +10,10 @@ import type { Progression } from '$state/progression';
 import { DEFAULT_SETTINGS } from '$state/settings';
 import type { Settings } from '$state/settings';
 
+import { isRecord, oneOf } from './fields';
+import type { Fields } from './fields';
+import { parseParts } from './parse-parts';
+
 /** Everything that is kept between visits. */
 export interface SavedState {
   readonly settings: Settings;
@@ -36,16 +40,6 @@ const DEGREES: Readonly<Record<Degree, true>> = {
   6: true,
   7: true,
 };
-
-type Fields = Readonly<Record<string, unknown>>;
-
-function isRecord(value: unknown): value is Fields {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-function oneOf<T extends string | number>(options: readonly T[], value: unknown, fallback: T): T {
-  return options.find((option) => option === value) ?? fallback;
-}
 
 function isTempo(value: unknown): value is number {
   return (
@@ -103,6 +97,6 @@ export function parseState(json: unknown): SavedState {
   return {
     settings,
     progression: parseProgression(json.progression, settings.scale),
-    parts: DEFAULT_PARTS,
+    parts: parseParts(json.parts),
   };
 }
