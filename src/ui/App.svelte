@@ -1,25 +1,35 @@
 <script lang="ts">
-  import { arrangePreview, arrangeProgression } from '$core/arrangement';
-  import { blockPattern } from '$core/rhythm';
-  import { noteName, scaleChords } from '$core/theory';
-  import type { ScaleChord } from '$core/theory';
-  import { DEFAULT_METER, DEFAULT_TEMPO, stepsPerBar } from '$core/time';
-  import { addChord, isFull, removeChord } from '$state/progression';
-  import type { Progression } from '$state/progression';
+  import type { Chord } from '$core/harmony';
+  import { displayName } from '$core/theory';
+  import type { PitchClass, ScaleName } from '$core/theory';
+  import type { Bpm, Meter } from '$core/time';
+  import { followMeter, isFull } from '$state/progression';
+  import { loadState, saveState } from '$state/saved';
+  import type { KeyValueStore } from '$state/saved';
 
   import { AudioLink } from './audio-link.svelte.js';
-  import type { AudioRig, AudioStatus, ConnectAudio } from './audio-link.svelte.js';
+  import type { AudioStatus, ConnectAudio } from './audio-link.svelte.js';
   import ChordPalette from './ChordPalette.svelte';
+  import { Conductor } from './conductor.svelte.js';
+  import KeyControls from './KeyControls.svelte';
+  import MeterControl from './MeterControl.svelte';
   import ProgressionStrip from './ProgressionStrip.svelte';
+  import { SCALE_LABELS } from './scale-copy.js';
+  import { Studio } from './studio.svelte.js';
+  import TempoControl from './TempoControl.svelte';
   import Transport from './Transport.svelte';
 
-  const { connectAudio }: { connectAudio: ConnectAudio } = $props();
+  const { connectAudio, store }: { connectAudio: ConnectAudio; store: KeyValueStore | null } =
+    $props();
 
-  // The link keeps the first `connectAudio`; the prop never changes.
+  // The link and the studio keep the first props; they never change.
   // svelte-ignore state_referenced_locally
   const link = new AudioLink(connectAudio);
-  const TONIC = noteName('C');
-  const triads = scaleChords(TONIC, 'major', 'triad');
+  // svelte-ignore state_referenced_locally
+  const studio = new Studio(loadState(store), (state) => {
+    saveState(store, state);
+  });
+  const conductor = new Conductor(link, studio);
   const STATUS_TEXT: Record<AudioStatus, string> = {
     off: 'Sound starts with your first tap.',
     starting: 'Starting sound…',
@@ -28,110 +38,56 @@
     failed: "Sound couldn't start. You can still build a progression.",
   };
 
-  let progression: Progression = $state([]);
-  let playing = $state(false);
-  let currentBar: number | null = $state(null);
-  let latestTap = 0;
-  let latestPlay = 0;
+  const settings = $derived(studio.settings);
+  const heading = $derived(
+    `${displayName(studio.key.tonic)} ${SCALE_LABELS[settings.scale].toLowerCase()} · ${String(settings.tempo)} BPM · ${settings.meter}`,
+  );
 
-  const chords = $derived(progression.map((ref) => triadOf(ref.degree)));
-
-  function triadOf(degree: ScaleChord['degree']): ScaleChord {
-    const found = triads.find((t) => t.degree === degree);
-
-    if (found === undefined) throw new RangeError(`No chord for degree ${String(degree)}`);
-
-    return found;
+  function changeTonic(tonic: PitchClass): void {
+    studio.setTonic(tonic);
+    conductor.arrangementChanged();
   }
 
-  function arrangement(rig: AudioRig) {
-    return arrangeProgression({ chords, sound: rig.sound, pattern: blockPattern(DEFAULT_METER) });
+  function changeScale(scale: ScaleName): void {
+    studio.setScale(scale);
+    conductor.arrangementChanged();
   }
 
-  function pick(triad: ScaleChord): void {
-    const pending = link.get();
+  function changeMeter(meter: Meter): void {
+    const before = settings.meter;
 
-    if (isFull(progression)) return;
-
-    progression = addChord(progression, { degree: triad.degree, borrowed: false, seventh: false });
-    latestTap += 1;
-
-    const ticket = latestTap;
-
-    void pending.then((rig) => {
-      if (rig === null) return;
-
-      // setSequence cancels notes not yet started, so it comes before the preview.
-      if (rig.player.isPlaying()) rig.player.setSequence(arrangement(rig));
-
-      if (ticket === latestTap) {
-        rig.player.preview(
-          arrangePreview({ chord: triad, sound: rig.sound, meter: DEFAULT_METER }),
-          DEFAULT_TEMPO,
-        );
-      }
-
-      playing = rig.player.isPlaying();
-    });
+    studio.setMeter(meter);
+    conductor.arrangementChanged(followMeter(before, meter));
   }
 
-  function remove(index: number): void {
-    progression = removeChord(progression, index);
-
-    if (progression.length === 0) latestPlay += 1;
-
-    const rig = link.rig;
-
-    if (rig === null) return;
-
-    if (rig.player.isPlaying()) rig.player.setSequence(arrangement(rig));
-
-    playing = rig.player.isPlaying();
+  function changeTempo(tempo: Bpm): void {
+    studio.setTempo(tempo);
+    conductor.tempoChanged();
   }
 
-  function clear(): void {
-    progression = [];
-    latestPlay += 1;
-    link.rig?.player.stop();
-    playing = link.rig?.player.isPlaying() ?? false;
+  function tap(chord: Chord): void {
+    conductor.tap(chord);
   }
 
   function toggle(): void {
-    const pending = link.get();
+    conductor.toggle();
+  }
 
-    latestPlay += 1;
+  function clear(): void {
+    studio.clear();
+    conductor.arrangementChanged();
+  }
 
-    const ticket = latestPlay;
-
-    if (link.rig?.player.isPlaying() === true) {
-      link.rig.player.stop();
-      playing = link.rig.player.isPlaying();
-
-      return;
-    }
-
-    void pending.then((rig) => {
-      if (rig === null || ticket !== latestPlay) return;
-
-      rig.player.play(arrangement(rig), DEFAULT_TEMPO);
-      playing = rig.player.isPlaying();
-    });
+  function remove(index: number): void {
+    studio.remove(index);
+    conductor.arrangementChanged();
   }
 
   $effect(() => {
-    const player = link.rig?.player;
-
-    if (!playing || player === undefined) {
-      currentBar = null;
-
-      return;
-    }
+    if (!conductor.playing) return;
 
     let frame = requestAnimationFrame(function follow() {
-      const at = player.currentStep();
-
-      currentBar = at === null ? null : Math.floor(at / stepsPerBar(DEFAULT_METER));
-      playing = player.isPlaying();
+      conductor.poll();
       frame = requestAnimationFrame(follow);
     });
 
@@ -143,17 +99,32 @@
 
 <main>
   <h1>Astrochord</h1>
-  <p class="key">{TONIC} major · {DEFAULT_TEMPO} BPM</p>
-  <p class="hint">BPM is beats per minute: how fast the music goes.</p>
-  <ChordPalette {triads} disabled={isFull(progression)} onpick={pick} />
+  <p class="key">{heading}</p>
+  <KeyControls
+    tonic={settings.tonic}
+    scale={settings.scale}
+    ontonic={changeTonic}
+    onscale={changeScale}
+  />
+  <MeterControl meter={settings.meter} onchange={changeMeter} />
+  <TempoControl tempo={settings.tempo} onchange={changeTempo} />
+  <ChordPalette
+    chords={studio.palette.diatonic}
+    disabled={isFull(studio.progression)}
+    onpick={tap}
+  />
   <ProgressionStrip
-    {chords}
-    current={currentBar}
-    full={isFull(progression)}
+    chords={studio.chords}
+    current={conductor.currentBar}
+    full={isFull(studio.progression)}
     onremove={remove}
     onclear={clear}
   />
-  <Transport {playing} disabled={progression.length === 0} ontoggle={toggle} />
+  <Transport
+    playing={conductor.playing}
+    disabled={studio.progression.length === 0}
+    ontoggle={toggle}
+  />
   <p class="status" role="status">{STATUS_TEXT[link.status]}</p>
 </main>
 
@@ -161,6 +132,7 @@
   :global(html) {
     --border: #3a4160;
     --surface: #1c2030;
+    --text: #e8eaf0;
     --muted: #aab0c0;
     --accent: #8ab4ff;
     --accent-bg: #2a3a66;
@@ -175,7 +147,7 @@
   :global(body) {
     margin: 0;
     background: #11131a;
-    color: #e8eaf0;
+    color: var(--text);
     font-family:
       system-ui,
       -apple-system,
@@ -206,8 +178,8 @@
     color: var(--muted);
   }
 
-  .hint {
-    margin: -0.75rem 0 0;
+  :global(.hint) {
+    margin: var(--space-s) 0 0;
     font-size: var(--small-text);
     color: var(--muted);
   }

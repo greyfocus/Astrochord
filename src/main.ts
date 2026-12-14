@@ -45,4 +45,12 @@ if (target === null) {
   throw new Error('Missing #app element');
 }
 
-mount(App, { target, props: { connectAudio } });
+function browserStore(): Storage | null {
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+}
+
+mount(App, { target, props: { connectAudio, store: browserStore() } });

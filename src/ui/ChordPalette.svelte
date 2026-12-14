@@ -1,15 +1,15 @@
 <script lang="ts">
-  import type { ScaleChord } from '$core/theory';
+  import type { Chord } from '$core/harmony';
 
   import { chordLabel } from './chord-label.js';
 
   interface Props {
-    triads: readonly ScaleChord[];
+    chords: readonly Chord[];
     disabled: boolean;
-    onpick: (triad: ScaleChord) => void;
+    onpick: (chord: Chord) => void;
   }
 
-  const { triads, disabled, onpick }: Props = $props();
+  const { chords, disabled, onpick }: Props = $props();
 </script>
 
 <section aria-labelledby="palette-hint">
@@ -18,15 +18,15 @@
     minor, ° diminished.
   </p>
   <div class="buttons">
-    {#each triads as triad (triad.degree)}
+    {#each chords as chord (chord.degree)}
       <button
         type="button"
         {disabled}
         onclick={() => {
-          onpick(triad);
+          onpick(chord);
         }}
       >
-        {chordLabel(triad)}
+        {chordLabel(chord)}
       </button>
     {/each}
   </div>
@@ -36,8 +36,6 @@
 <style>
   .hint {
     margin: var(--space-s) 0;
-    font-size: var(--small-text);
-    color: var(--muted);
   }
 
   .buttons {

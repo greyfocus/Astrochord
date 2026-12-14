@@ -388,7 +388,7 @@ Behaviour:
 - The highlight uses `stepsPerBar(meter)`.
 - On start, `App` builds the studio from `loadState(store)` and saves with `saveState(store, …)`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 - `studio.test.ts` (plain runes test in the component project): each transition that changes `saved` calls `save` once with it, and `select` doesn't call it; after `setScale('minor')`, `chords` reads `Cm`; after `setTonic(10)`, `chords` reads B♭.
 - `conductor.test.ts`, with the fakes and a real `Player`: a tempo change while playing calls `setTempo` (spy) and not `play`; a meter change while playing keeps `currentBar`; a key change while playing keeps `isPlaying()` true and sounds the new key's chord from the next step (`soundingAt`).
@@ -397,13 +397,13 @@ Behaviour:
 - `MeterControl.test.ts`: the current meter has `aria-pressed="true"`; pressing `3/4` calls back.
 - `App-saved.test.ts`: with a store holding B♭ minor, 120 BPM, 3/4 and two chords, the header reads `B♭ natural minor · 120 BPM · 3/4` and both chips show; changing the tempo writes the store; a `null` store works.
 
-- [ ] **Step 2: Run to verify they fail**
+- [x] **Step 2: Run to verify they fail**
 
 Run: `npx vitest run --project component`. Expected: FAIL.
 
-- [ ] **Step 3: Implement.** Keep every file within 250 lines; `App.svelte` composes and lays out.
+- [x] **Step 3: Implement.** Keep every file within 250 lines; `App.svelte` composes and lays out.
 
-- [ ] **Step 4: Verify and commit**
+- [x] **Step 4: Verify and commit**
 
 Run: `npm run check && npm run test:e2e`. `src/ui` meets 80% lines and 70% branches, and the package 2 flows still pass at 320 px with the new controls.
 Commit: `Add key, scale, tempo and time signature controls`.
