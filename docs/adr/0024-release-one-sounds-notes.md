@@ -1,7 +1,7 @@
 # 0024. Release one sound's notes
 
 - **Date:** 2026-12-14
-- **Status:** Proposed
+- **Status:** Accepted
 - **Amends:** ADR 0022 (adds an optional argument to `releaseAll`)
 
 ## Context
