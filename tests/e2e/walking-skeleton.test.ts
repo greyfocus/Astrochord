@@ -5,6 +5,7 @@ import {
   countAudioContexts,
   horizontalOverflow,
   MAX_CHORDS,
+  button,
   progressionChips,
   tap,
 } from './helpers.ts';
@@ -14,8 +15,10 @@ async function addChords(page: Page, count: number): Promise<void> {
 }
 
 let errors: string[] = [];
+let expectedContexts = 1;
 
 test.beforeEach(async ({ page }) => {
+  expectedContexts = 1;
   errors = collectErrors(page);
   await countAudioContexts(page);
   await page.goto('/');
@@ -23,7 +26,7 @@ test.beforeEach(async ({ page }) => {
 
 test.afterEach(async ({ page }) => {
   await expect(page.getByText('Sound on.')).toBeVisible();
-  expect(await contextCount(page)).toBe(1);
+  expect(await contextCount(page)).toBe(expectedContexts);
   expect(errors).toEqual([]);
 });
 
@@ -109,4 +112,29 @@ test('says when the sound is paused and wakes on a tap', async ({ page }) => {
   await expect(page.getByText('Sound is paused. Tap a chord or Play to wake it.')).toBeVisible();
   await tap(page, 'F · IV');
   await expect(page.getByText('Sound on.')).toBeVisible();
+});
+
+test('rebuilds the audio when the context stays dead after a tap', async ({ page }) => {
+  expectedContexts = 2;
+  await tap(page, 'C · I');
+  await expect(page.getByText('Sound on.')).toBeVisible();
+  await tap(page, 'Play');
+  await expect(button(page, 'Stop')).toBeVisible();
+  // Like Safari after the page returns: suspended, and a resume that never settles.
+  await page.evaluate(async () => {
+    const context = (window as unknown as { __context: AudioContext }).__context;
+
+    await context.suspend();
+    context.resume = () => new Promise<void>(() => undefined);
+  });
+  await tap(page, 'Stop');
+  await tap(page, 'Play');
+  // Play first starts on the dead context; only the drop, after the probe, ends it.
+  await expect(button(page, 'Stop')).toBeVisible();
+  expect(await contextCount(page)).toBe(1);
+  await expect(button(page, 'Play')).toBeVisible();
+  await expect(page.getByText('Sound is paused. Tap a chord or Play to wake it.')).toBeVisible();
+  await tap(page, 'Play');
+  await expect(page.getByText('Sound on.')).toBeVisible();
+  await expect(button(page, 'Stop')).toBeVisible();
 });

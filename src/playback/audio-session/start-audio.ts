@@ -8,6 +8,7 @@ export interface AudioHost {
 /** What waking audio needs from an AudioContext. */
 export interface ResumableContext {
   readonly state: string;
+  readonly currentTime: number;
   resume(): Promise<void>;
 }
 
@@ -35,6 +36,41 @@ export function wakeAudio(context: ResumableContext): Promise<void> {
   if (isRunning(context)) return Promise.resolve();
 
   return context.resume().catch(() => undefined);
+}
+
+/**
+ * How long to watch the audio clock after a wake before judging the context alive. A healthy
+ * context that needs longer than this to start (iOS can be slow, for example with Bluetooth) is
+ * judged dead once and rebuilt on the next tap: that costs a new context, never a stuck page.
+ */
+export const ALIVE_PROBE_MS = 500;
+
+/** Waits this many milliseconds; injectable so tests need no real time. */
+export type Wait = (ms: number) => Promise<void>;
+
+const waitWithTimer: Wait = (ms) =>
+  new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
+
+/**
+ * Wakes the context (the resume starts before this returns, inside the tap) and resolves, after
+ * `ALIVE_PROBE_MS`, to whether it is running and its clock has moved since the wake began. WebKit
+ * can leave a context interrupted, its resume pending for good, or running without output; in all
+ * three the clock stands still. Never rejects.
+ */
+export function wakeAndProbe(
+  context: ResumableContext,
+  wait: Wait = waitWithTimer,
+): Promise<boolean> {
+  const before = context.currentTime;
+
+  void wakeAudio(context);
+
+  return wait(ALIVE_PROBE_MS).then(
+    () => isRunning(context) && context.currentTime > before,
+    () => false,
+  );
 }
 
 /** What watching a context's state needs from an AudioContext. */
@@ -73,8 +109,13 @@ export function observeRunning(
 
 /** What the page needs to know about, and do to, a context's running state. */
 export interface ContextControls {
-  /** Resumes a suspended context. Synchronous start: it runs inside the tap. */
-  wake(): void;
+  /**
+   * Resumes a suspended context. Synchronous start: it runs inside the tap. Resolves to whether the
+   * context is alive afterwards; false means it is dead and should be replaced.
+   */
+  wake(): Promise<boolean>;
+  /** Closes the context for good; a rejection is swallowed. */
+  close(): void;
   running(): boolean;
   onRunningChange(listener: (running: boolean) => void): void;
 }
@@ -83,12 +124,20 @@ export interface ContextControls {
  * Wakes the context now, inside the tap, and keeps that first wake's promise, so that
  * `onRunningChange` also reports once it settles.
  */
-export function controlContext(context: ResumableContext & ObservableContext): ContextControls {
+export function controlContext(
+  context: ResumableContext & ObservableContext & { close(): Promise<void> },
+  wait: Wait = waitWithTimer,
+): ContextControls {
   const firstWake = wakeAudio(context);
 
   return {
-    wake: () => {
-      void wakeAudio(context);
+    wake: () => wakeAndProbe(context, wait),
+    close: () => {
+      try {
+        context.close().catch(() => undefined);
+      } catch {
+        // Already closed or gone: nothing is left to release.
+      }
     },
     running: () => isRunning(context),
     onRunningChange: (listener) => {

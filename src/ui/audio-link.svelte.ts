@@ -15,7 +15,10 @@ function statusOf(running: boolean): AudioStatus {
   return running ? 'on' : 'paused';
 }
 
-/** Connects audio on the first tap and wakes it on every later one. */
+/**
+ * Connects audio on the first tap and wakes it on every later one. A rig whose context stays dead
+ * after a wake (WebKit can fail to restart it) is dropped, and the next tap connects a fresh one.
+ */
 export class AudioLink {
   status: AudioStatus = $state('off');
   rig: AudioRig | null = null;
@@ -29,9 +32,16 @@ export class AudioLink {
   /** Call first in a tap handler: `connect` and `wake` must run in the gesture. */
   get(): Promise<AudioRig | null> {
     if (this.rig !== null) {
-      this.rig.wake();
+      const rig = this.rig;
 
-      return Promise.resolve(this.rig);
+      void rig
+        .wake()
+        .then((alive) => {
+          if (!alive && this.rig === rig) this.drop(rig);
+        })
+        .catch(() => undefined);
+
+      return Promise.resolve(rig);
     }
 
     this.pending ??= this.open();
@@ -49,7 +59,7 @@ export class AudioLink {
         // report decides between 'on' and 'paused'.
         this.status = rig.running() ? 'on' : 'starting';
         rig.onRunningChange((running) => {
-          this.status = statusOf(running);
+          if (this.rig === rig) this.status = statusOf(running);
         });
 
         return rig;
@@ -60,6 +70,32 @@ export class AudioLink {
         return null;
       },
     );
+  }
+
+  private drop(rig: AudioRig): void {
+    this.rig = null;
+    this.pending = null;
+    this.status = 'paused';
+
+    const steps = [
+      () => {
+        rig.player.stop();
+      },
+      () => {
+        rig.engine.dispose();
+      },
+      () => {
+        rig.close();
+      },
+    ];
+
+    steps.forEach((step) => {
+      try {
+        step();
+      } catch {
+        // The context is being thrown away: one failed step must not skip the others.
+      }
+    });
   }
 
   /** Calls `connect` now, turning a synchronous throw into a rejection. */

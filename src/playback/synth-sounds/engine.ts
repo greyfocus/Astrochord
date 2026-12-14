@@ -1,4 +1,6 @@
-import { setContext } from 'tone/build/esm/core/Global.js';
+import { getContext, setContext } from 'tone/build/esm/core/Global.js';
+import { Context } from 'tone/build/esm/core/context/Context.js';
+import type { BaseContext } from 'tone/build/esm/core/context/BaseContext.js';
 import { Gain } from 'tone/build/esm/core/context/Gain.js';
 import { MS_PER_SECOND, seconds, type Seconds } from '$core/time';
 import type { SoundId, SoundInfo } from '$core/sound';
@@ -37,12 +39,14 @@ class SynthEngine implements SoundEngine {
   private readonly active = new Map<number, Active>();
   private readonly ledger = new NoteLedger<number>();
   private nextHandle = 0;
+  private readonly toneContext: BaseContext;
 
   constructor(private readonly setup: EngineSetup) {
     // Tone adopts this context globally, so one engine per app. Never dispose Tone's Context: that
     // closes the shared AudioContext. Tone also sets rawContext.onstatechange, so other code must
     // watch the state with addEventListener('statechange'), never by assigning onstatechange.
     setContext(setup.context);
+    this.toneContext = getContext();
   }
 
   sounds(): readonly SoundInfo[] {
@@ -137,6 +141,10 @@ class SynthEngine implements SoundEngine {
       gain.dispose();
     });
     this.loaded.clear();
+
+    // Tone's wrapper of the old context keeps a worker ticking for good; stop it (offline = none).
+    // Not `close()`: that would close the shared AudioContext and reject without being awaited.
+    if (this.toneContext instanceof Context) this.toneContext.clockSource = 'offline';
   }
 
   private releaseEarly(handle: number, at: Seconds): void {
