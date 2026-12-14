@@ -5,6 +5,7 @@ import {
   countAudioContexts,
   horizontalOverflow,
   MAX_CHORDS,
+  progressionChips,
   tap,
 } from './helpers.ts';
 
@@ -36,7 +37,7 @@ test('taps chords, then loops and stops them', async ({ page }) => {
     )
     .toBe('running');
 
-  const chips = page.getByRole('listitem');
+  const chips = progressionChips(page);
 
   await expect(chips).toHaveCount(3);
   await expect(page.getByText('Sound on.')).toBeVisible();
@@ -44,7 +45,7 @@ test('taps chords, then loops and stops them', async ({ page }) => {
   await expect(chips.nth(0)).toHaveAttribute('aria-current', 'true', { timeout: 1000 });
   await expect(chips.nth(1)).toHaveAttribute('aria-current', 'true', { timeout: 4000 });
   await tap(page, 'Stop');
-  await expect(page.locator('[aria-current="true"]')).toHaveCount(0);
+  await expect(progressionChips(page).and(page.locator('[aria-current="true"]'))).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible();
 });
 
@@ -55,13 +56,13 @@ test('fills, removes and clears the progression', async ({ page }) => {
 
   await addChords(page, MAX_CHORDS);
   await expect(page.getByText('Eight chords is the most.')).toBeVisible();
-  await expect(page.getByRole('listitem')).toHaveCount(MAX_CHORDS);
+  await expect(progressionChips(page)).toHaveCount(MAX_CHORDS);
   await expect(palette).toHaveCount(7);
 
   for (const button of await palette.all()) await expect(button).toBeDisabled();
   await page.getByRole('button', { name: 'C · I, chord 1', exact: true }).click();
   await page.getByRole('button', { name: 'Remove C · I, chord 1', exact: true }).click();
-  await expect(page.getByRole('listitem')).toHaveCount(MAX_CHORDS - 1);
+  await expect(progressionChips(page)).toHaveCount(MAX_CHORDS - 1);
   await expect(page.getByText('Eight chords is the most.')).toHaveCount(0);
 
   for (const button of await palette.all()) await expect(button).toBeEnabled();
@@ -74,14 +75,14 @@ test('fits a narrow phone with eight chords', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await addChords(page, MAX_CHORDS);
 
-  await expect(page.getByRole('listitem')).toHaveCount(MAX_CHORDS);
+  await expect(progressionChips(page)).toHaveCount(MAX_CHORDS);
   await expect(page.getByText('Eight chords is the most.')).toBeVisible();
   await expect(page.getByText('Sound on.')).toBeVisible();
   expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
 });
 
 test('edits the progression while it plays', async ({ page }) => {
-  const chips = page.getByRole('listitem');
+  const chips = progressionChips(page);
 
   await tap(page, 'C · I');
   await tap(page, 'F · IV');
@@ -94,10 +95,10 @@ test('edits the progression while it plays', async ({ page }) => {
   await chips.and(page.locator('[aria-current="true"]')).getByRole('button').click();
   await page.getByRole('button', { name: /^Remove / }).click();
   await expect(chips).toHaveCount(3);
-  await expect(page.locator('[aria-current="true"]')).toHaveCount(1);
+  await expect(progressionChips(page).and(page.locator('[aria-current="true"]'))).toHaveCount(1);
   await tap(page, 'Clear');
   await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible();
-  await expect(page.locator('[aria-current="true"]')).toHaveCount(0);
+  await expect(progressionChips(page).and(page.locator('[aria-current="true"]'))).toHaveCount(0);
   await expect(chips).toHaveCount(0);
 });
 

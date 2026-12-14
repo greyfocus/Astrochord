@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { SAVE_VERSION, STORAGE_KEY } from '$state/saved';
-import { memoryStore, renderApp, setup } from './app-fixtures';
+import { memoryStore, progression, renderApp, setup } from './app-fixtures';
 
 const RECORD = {
   version: SAVE_VERSION,
@@ -20,8 +20,8 @@ test('opens with the saved key, tempo, meter and chords', async () => {
   const screen = await renderApp({ connectAudio: setup().connectAudio, store });
 
   await expect.element(screen.getByText('B♭ natural minor · 120 BPM · 3/4')).toBeVisible();
-  await expect.element(screen.getByRole('listitem')).toHaveLength(2);
-  await expect.element(screen.getByRole('listitem').nth(0)).toHaveTextContent('B♭m · i');
+  await expect.element(progression(screen)).toHaveLength(2);
+  await expect.element(progression(screen).nth(0)).toHaveTextContent('B♭m · i');
 });
 
 test('changing the tempo writes the store', async () => {

@@ -6,6 +6,7 @@ import {
   button,
   horizontalOverflow,
   MAX_CHORDS,
+  progressionChips,
   tap,
 } from './helpers.ts';
 
@@ -67,7 +68,7 @@ test('plays sevenths and borrowed chords', async ({ page }) => {
   await tap(page, 'Fm7 · iv7');
   await expect(button(page, 'G7 · V7, chord 1')).toBeVisible();
   await expect(button(page, 'Fm7 · iv7, chord 2')).toBeVisible();
-  await expect(page.getByRole('listitem')).toHaveCount(2);
+  await expect(progressionChips(page)).toHaveCount(2);
   await expectSoundOnOnce(page);
 });
 
@@ -79,7 +80,7 @@ test('follows the meter and the tempo', async ({ page }) => {
   await tap(page, 'F · IV');
   await tap(page, 'Play');
 
-  const chips = page.getByRole('listitem');
+  const chips = progressionChips(page);
 
   await expect(chips.nth(0)).toHaveAttribute('aria-current', 'true', { timeout: 1000 });
   await expect(chips.nth(1)).toHaveAttribute('aria-current', 'true', { timeout: 3000 });
@@ -96,7 +97,7 @@ test('reorders the progression', async ({ page }) => {
   await tap(page, 'G · V, chord 3');
   await tap(page, 'Move G · V earlier');
   await tap(page, 'Move G · V earlier');
-  await expect(page.getByRole('listitem')).toHaveText(['G · V', 'C · I', 'F · IV']);
+  await expect(progressionChips(page)).toHaveText(['G · V', 'C · I', 'F · IV']);
   await expectSoundOnOnce(page);
 });
 
@@ -117,7 +118,7 @@ test('finds everything again on the next visit', async ({ page }) => {
   await expect(button(page, '6/8')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByText(/· 120 BPM ·/)).toBeVisible();
   await expect(button(page, 'Sevenths')).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.getByRole('listitem')).toHaveCount(2);
+  await expect(progressionChips(page)).toHaveCount(2);
   await expect(button(page, 'B♭m7 · i7, chord 1')).toBeVisible();
   await expect(button(page, 'G♭maj7 · ♭VImaj7, chord 2')).toBeVisible();
   expect(await contextCount(page)).toBe(0);
@@ -140,7 +141,7 @@ test('fits a narrow phone with sevenths, eight chords and borrowed chords', asyn
 
   for (let i = 0; i < MAX_CHORDS; i += 1) await tap(page, 'Cmaj7 · Imaj7');
   await tap(page, 'Cmaj7 · Imaj7, chord 1');
-  await expect(page.getByRole('listitem')).toHaveCount(MAX_CHORDS);
+  await expect(progressionChips(page)).toHaveCount(MAX_CHORDS);
   await expect(page.getByText('Borrowed chords')).toBeVisible();
   await expectSoundOnOnce(page);
   expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);

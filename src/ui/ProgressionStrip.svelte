@@ -126,7 +126,7 @@
   }
 
   .chip[aria-pressed='true'] {
-    outline: 2px solid var(--accent);
+    outline: var(--marker-width) solid var(--accent);
   }
 
   button[data-function] {

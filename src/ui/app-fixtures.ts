@@ -143,3 +143,7 @@ export async function playing() {
 
 /** Lets every pending microtask and timer-free continuation run. */
 export const settle = () => new Promise((resolve) => setTimeout(resolve));
+
+/** The chips of the progression, apart from the lists of the views below it. */
+export const progression = (screen: Screen) =>
+  screen.getByLabelText('Your progression').getByRole('listitem');

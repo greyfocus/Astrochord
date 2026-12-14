@@ -22,6 +22,7 @@
   import { Studio } from './studio.svelte.js';
   import Theme from './Theme.svelte';
   import Transport from './Transport.svelte';
+  import WhatPlays from './WhatPlays.svelte';
 
   const {
     connectAudio,
@@ -51,6 +52,7 @@
   };
 
   const settings = $derived(studio.settings);
+  const shownBar = $derived(conductor.currentBar ?? studio.selected ?? 0);
   const heading = $derived(
     `${displayName(studio.key.tonic)} ${SCALE_LABELS[settings.scale].toLowerCase()} · ${String(settings.tempo)} BPM · ${settings.meter}`,
   );
@@ -190,6 +192,13 @@
     sound={studio.arpSound}
     sounds={catalogue.sounds}
     onchange={changeArp}
+  />
+  <WhatPlays
+    sequence={studio.sequence}
+    chords={studio.chords}
+    meter={settings.meter}
+    {shownBar}
+    position={conductor.position}
   />
   <Transport
     playing={conductor.playing}

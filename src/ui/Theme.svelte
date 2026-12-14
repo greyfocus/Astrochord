@@ -20,6 +20,16 @@
     --function-border: 4px;
     --heading-size: 1.1rem;
     --disabled-opacity: 0.5;
+    --chord-part: var(--accent);
+    --arp-part: #f0a8e0;
+    --step-size: 2.75rem;
+    --min-key-width: 14px;
+    --key-height: 7rem;
+    --roll-row-height: 6px;
+    --ink: #11131a;
+    --cell-text-size: 0.7rem;
+    --key-label-size: 0.5rem;
+    --marker-width: 2px;
   }
 
   :global([data-function='tonic']) {
@@ -37,7 +47,7 @@
   :global(html),
   :global(body) {
     margin: 0;
-    background: #11131a;
+    background: var(--ink);
     color: var(--text);
     font-family:
       system-ui,
