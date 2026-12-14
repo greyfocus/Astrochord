@@ -9,7 +9,9 @@ import {
   remove,
   select,
   sessionFrom,
+  setArp,
   setChordKind,
+  setChordPart,
   setMeter,
   setScale,
   setTempo,
@@ -146,5 +148,40 @@ describe('progression transitions', () => {
     expect(next.selected).toBe(2);
     expect(next.saved).toBe(s.saved);
     expect(select(next, null).selected).toBeNull();
+  });
+});
+
+describe('part transitions', () => {
+  it('setChordPart changes only the named fields', () => {
+    const next = setChordPart(start, { voicing: 'open' });
+
+    expect(next.saved.parts.chords).toEqual({ ...start.saved.parts.chords, voicing: 'open' });
+    expect(next.saved.parts.arp).toBe(start.saved.parts.arp);
+    expect(next.saved.progression).toBe(start.saved.progression);
+    expect(next.saved.settings).toBe(start.saved.settings);
+  });
+
+  it('setChordPart returns the same session when nothing changes', () => {
+    expect(setChordPart(start, { voicing: 'close' })).toBe(start);
+    expect(setChordPart(start, {})).toBe(start);
+  });
+
+  it('setArp changes several fields at once', () => {
+    const next = setArp(start, { on: true, rate: '1/16' });
+
+    expect(next.saved.parts.arp).toEqual({ ...start.saved.parts.arp, on: true, rate: '1/16' });
+    expect(next.saved.parts.chords).toBe(start.saved.parts.chords);
+  });
+
+  it('setArp returns the same session when nothing changes', () => {
+    expect(setArp(start, { on: false, mode: 'up' })).toBe(start);
+  });
+
+  it('leave the progression and the selection alone', () => {
+    const chosen = withChords(1);
+    const next = setArp(setChordPart(chosen, { pattern: 'pulse' }), { on: true });
+
+    expect(next.selected).toBe(1);
+    expect(next.saved.progression).toBe(chosen.saved.progression);
   });
 });

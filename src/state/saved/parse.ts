@@ -3,6 +3,8 @@ import type { ChordRef } from '$core/harmony';
 import { CHORD_KINDS, PITCH_CLASSES, SCALE_NAMES } from '$core/theory';
 import type { Degree, ScaleName } from '$core/theory';
 import { bpm, FASTEST_TEMPO, METERS, SLOWEST_TEMPO, TEMPO_STEP, type Bpm } from '$core/time';
+import { DEFAULT_PARTS } from '$state/parts';
+import type { Parts } from '$state/parts';
 import { MAX_CHORDS } from '$state/progression';
 import type { Progression } from '$state/progression';
 import { DEFAULT_SETTINGS } from '$state/settings';
@@ -12,13 +14,18 @@ import type { Settings } from '$state/settings';
 export interface SavedState {
   readonly settings: Settings;
   readonly progression: Progression;
+  readonly parts: Parts;
 }
 
 export const STORAGE_KEY = 'astrochord';
 
 export const SAVE_VERSION = 1;
 
-export const DEFAULT_STATE: SavedState = { settings: DEFAULT_SETTINGS, progression: [] };
+export const DEFAULT_STATE: SavedState = {
+  settings: DEFAULT_SETTINGS,
+  progression: [],
+  parts: DEFAULT_PARTS,
+};
 
 const DEGREES: Readonly<Record<Degree, true>> = {
   1: true,
@@ -93,5 +100,9 @@ export function parseState(json: unknown): SavedState {
 
   const settings = parseSettings(json);
 
-  return { settings, progression: parseProgression(json.progression, settings.scale) };
+  return {
+    settings,
+    progression: parseProgression(json.progression, settings.scale),
+    parts: DEFAULT_PARTS,
+  };
 }
