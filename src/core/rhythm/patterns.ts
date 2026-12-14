@@ -1,7 +1,7 @@
 import { velocity } from '$core/sound';
 import type { Velocity } from '$core/sound';
-import { step, stepCount, STEPS_PER_BAR } from '$core/time';
-import type { Step, StepCount } from '$core/time';
+import { step, stepsPerBar } from '$core/time';
+import type { Meter, Step, StepCount } from '$core/time';
 
 /** One note-on within a bar: when it starts, how long it lasts and how hard. */
 export interface Hit {
@@ -10,14 +10,20 @@ export interface Hit {
   readonly velocity: Velocity;
 }
 
-/** A bar's rhythm. Every hit lies inside one bar of 16 steps. */
+/** A bar's rhythm in one meter. Every hit lies inside one bar of that meter. */
 export interface Pattern {
   readonly name: string;
+  readonly meter: Meter;
   readonly hits: readonly Hit[];
 }
 
+export const BLOCK_VELOCITY = velocity(0.8);
+
 /** One held chord per bar: struck on the first step, held for the whole bar. */
-export const BLOCK_PATTERN: Pattern = {
-  name: 'Block',
-  hits: [{ step: step(0), length: stepCount(STEPS_PER_BAR), velocity: velocity(0.8) }],
-};
+export function blockPattern(meter: Meter): Pattern {
+  return {
+    name: 'Block',
+    meter,
+    hits: [{ step: step(0), length: stepsPerBar(meter), velocity: BLOCK_VELOCITY }],
+  };
+}

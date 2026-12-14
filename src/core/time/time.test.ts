@@ -2,13 +2,18 @@ import { describe, expect, it } from 'vitest';
 
 import {
   DEFAULT_TEMPO,
-  STEPS_PER_BAR,
+  DEFAULT_METER,
+  FASTEST_TEMPO,
+  METERS,
+  SLOWEST_TEMPO,
+  TEMPO_STEP,
   STEPS_PER_BEAT,
   bpm,
   seconds,
   secondsPerStep,
   step,
   stepCount,
+  stepsPerBar,
 } from '.';
 
 describe('secondsPerStep', () => {
@@ -19,9 +24,10 @@ describe('secondsPerStep', () => {
 });
 
 describe('constants', () => {
-  it('has the fixed bar layout and default tempo', () => {
+  it('has the beat length, tempo step, default meter and default tempo', () => {
     expect(STEPS_PER_BEAT).toBe(4);
-    expect(STEPS_PER_BAR).toBe(16);
+    expect(TEMPO_STEP).toBe(1);
+    expect(DEFAULT_METER).toBe('4/4');
     expect(DEFAULT_TEMPO).toBe(96);
   });
 });
@@ -51,5 +57,24 @@ describe('constructors', () => {
     expect(() => seconds(NaN)).toThrow(RangeError);
     expect(() => seconds(Infinity)).toThrow(RangeError);
     expect(() => seconds(-1)).toThrow(RangeError);
+  });
+});
+
+describe('meters', () => {
+  it('lists the three meters', () => {
+    expect(METERS).toEqual(['4/4', '3/4', '6/8']);
+  });
+
+  it('counts 16 steps in 4/4 and 12 in 3/4 and 6/8', () => {
+    expect(METERS.map(stepsPerBar)).toEqual([16, 12, 12]);
+  });
+});
+
+describe('tempo limits', () => {
+  it('accept the slowest and fastest and reject one beyond', () => {
+    expect(bpm(SLOWEST_TEMPO)).toBe(40);
+    expect(bpm(FASTEST_TEMPO)).toBe(200);
+    expect(() => bpm(SLOWEST_TEMPO - 1)).toThrow(RangeError);
+    expect(() => bpm(FASTEST_TEMPO + 1)).toThrow(RangeError);
   });
 });

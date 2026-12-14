@@ -6,18 +6,19 @@ import type { Degree, Midi, ScaleChord } from '$core/theory';
 import { closeVoicing } from '.';
 
 const triads = scaleChords(noteName('C'), 'major', 'triad');
+const sevenths = scaleChords(noteName('C'), 'major', 'seventh');
 
-function degree(n: Degree): ScaleChord {
-  const triad = triads.find((t) => t.degree === n);
+function chordAt(list: readonly ScaleChord[], n: Degree): ScaleChord {
+  const found = list.find((t) => t.degree === n);
 
-  if (triad === undefined) throw new Error(`No triad ${String(n)}`);
+  if (found === undefined) throw new Error(`No chord on degree ${String(n)}`);
 
-  return triad;
+  return found;
 }
 
-const c = degree(1);
-const am = degree(6);
-const bdim = degree(7);
+const c = chordAt(triads, 1);
+const am = chordAt(triads, 6);
+const bdim = chordAt(triads, 7);
 const wide = { low: midi(36), high: midi(96) };
 
 describe('closeVoicing', () => {
@@ -56,5 +57,17 @@ describe('closeVoicing', () => {
 
   it('throws when no octave fits', () => {
     expect(() => closeVoicing(c, { low: midi(60), high: midi(64) })).toThrow(RangeError);
+  });
+});
+
+describe('closeVoicing of sevenths', () => {
+  it('stacks four notes', () => {
+    expect(closeVoicing(chordAt(sevenths, 1), wide)).toEqual([60, 64, 67, 71]);
+  });
+
+  it('lowers a seventh chord to fit a narrow range', () => {
+    expect(closeVoicing(chordAt(sevenths, 5), { low: midi(36), high: midi(66) })).toEqual([
+      55, 59, 62, 65,
+    ]);
   });
 });

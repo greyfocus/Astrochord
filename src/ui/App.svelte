@@ -1,9 +1,9 @@
 <script lang="ts">
   import { arrangePreview, arrangeProgression } from '$core/arrangement';
-  import { BLOCK_PATTERN } from '$core/rhythm';
+  import { blockPattern } from '$core/rhythm';
   import { noteName, scaleChords } from '$core/theory';
   import type { ScaleChord } from '$core/theory';
-  import { DEFAULT_TEMPO, STEPS_PER_BAR } from '$core/time';
+  import { DEFAULT_METER, DEFAULT_TEMPO, stepsPerBar } from '$core/time';
   import { addChord, isFull, removeChord } from '$state/progression';
   import type { Progression } from '$state/progression';
 
@@ -45,7 +45,7 @@
   }
 
   function arrangement(rig: AudioRig) {
-    return arrangeProgression({ chords, sound: rig.sound, pattern: BLOCK_PATTERN });
+    return arrangeProgression({ chords, sound: rig.sound, pattern: blockPattern(DEFAULT_METER) });
   }
 
   function pick(triad: ScaleChord): void {
@@ -65,7 +65,10 @@
       if (rig.player.isPlaying()) rig.player.setSequence(arrangement(rig));
 
       if (ticket === latestTap) {
-        rig.player.preview(arrangePreview({ chord: triad, sound: rig.sound }), DEFAULT_TEMPO);
+        rig.player.preview(
+          arrangePreview({ chord: triad, sound: rig.sound, meter: DEFAULT_METER }),
+          DEFAULT_TEMPO,
+        );
       }
 
       playing = rig.player.isPlaying();
@@ -127,7 +130,7 @@
     let frame = requestAnimationFrame(function follow() {
       const at = player.currentStep();
 
-      currentBar = at === null ? null : Math.floor(at / STEPS_PER_BAR);
+      currentBar = at === null ? null : Math.floor(at / stepsPerBar(DEFAULT_METER));
       playing = player.isPlaying();
       frame = requestAnimationFrame(follow);
     });

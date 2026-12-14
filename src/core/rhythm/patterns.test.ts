@@ -1,18 +1,16 @@
 import { describe, expect, it } from 'vitest';
 
-import { STEPS_PER_BAR } from '$core/time';
+import { METERS, stepsPerBar } from '$core/time';
 
-import { BLOCK_PATTERN } from '.';
+import { BLOCK_VELOCITY, blockPattern } from '.';
 
-describe('BLOCK_PATTERN', () => {
-  it('is one held hit, struck on step 0 for the whole bar', () => {
-    expect(BLOCK_PATTERN.name).toBe('Block');
-    expect(BLOCK_PATTERN.hits).toEqual([{ step: 0, length: 16, velocity: 0.8 }]);
-  });
+describe('blockPattern', () => {
+  it.each(METERS)('is one held hit for the whole bar in %s', (meter) => {
+    const pattern = blockPattern(meter);
 
-  it('keeps every hit inside one bar', () => {
-    for (const hit of BLOCK_PATTERN.hits) {
-      expect(hit.step + hit.length).toBeLessThanOrEqual(STEPS_PER_BAR);
-    }
+    expect(pattern.name).toBe('Block');
+    expect(pattern.meter).toBe(meter);
+    expect(pattern.hits).toEqual([{ step: 0, length: stepsPerBar(meter), velocity: 0.8 }]);
+    expect(BLOCK_VELOCITY).toBe(0.8);
   });
 });

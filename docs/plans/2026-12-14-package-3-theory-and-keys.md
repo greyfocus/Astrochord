@@ -221,7 +221,7 @@ Run: `npm run check`. Commit: `Add harmonic function and borrowed chords`.
   - `$core/arrangement`: `arrangeProgression(input: { chords: readonly Pick<ScaleChord, 'notes' | 'symbol'>[]; sound: SoundInfo; pattern: Pattern }): Sequence`, with bars of `stepsPerBar(pattern.meter)`; `previewLength(meter: Meter): StepCount` (half a bar); `arrangePreview(input: { chord: Pick<ScaleChord, 'notes' | 'symbol'>; sound: SoundInfo; meter: Meter }): Sequence`. `PREVIEW_LENGTH` is removed.
     - `type PositionMap = (position: Step) => Step | null`: maps a loop position in an old sequence to one in its replacement; `null` means no match. It lives here, beside `Sequence`, so `state` can build one and `playback` consume it.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 - `time.test.ts`: `stepsPerBar` gives 16, 12, 12; `bpm(SLOWEST_TEMPO)` and `bpm(FASTEST_TEMPO)` pass, one below and above throw; `METERS` is `['4/4','3/4','6/8']`.
 - `patterns.test.ts`: for each meter, `blockPattern` has one hit at step 0, of length `stepsPerBar(meter)`, velocity 0.8, and its `meter` is that meter.
@@ -232,15 +232,15 @@ Run: `npm run check`. Commit: `Add harmonic function and borrowed chords`.
   - Cmaj7–G7 in 4/4 gives 8 events, 4 per bar.
   - `arrangePreview` in 3/4 has length 6; in 4/4, 8.
 
-- [ ] **Step 2: Run to verify they fail**
+- [x] **Step 2: Run to verify they fail**
 
 Run: `npx vitest run src/core`. Expected: the new tests FAIL.
 
-- [ ] **Step 3: Implement**, and update the callers so the page still plays C major block chords in 4/4.
+- [x] **Step 3: Implement**, and update the callers so the page still plays C major block chords in 4/4.
 
 `stepsPerBar` reads a named table `STEPS_PER_BAR_BY_METER`. The preview's "half" is a named constant (`PREVIEW_BAR_FRACTION = 0.5`).
 
-- [ ] **Step 4: Verify and commit**
+- [x] **Step 4: Verify and commit**
 
 Run: `npm run check`. Commit: `Arrange bars in three meters and voice sevenths`.
 

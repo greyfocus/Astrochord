@@ -10,7 +10,10 @@ function nextAbove(previous: number, pc: number): number {
   return previous + 1 + semitonesUp(previous + 1, pc);
 }
 
-function stack(chord: ScaleChord): number[] {
+/** The part of a scale chord that voicing and arranging need. */
+export type VoicedChord = Pick<ScaleChord, 'notes' | 'symbol'>;
+
+function stack(chord: VoicedChord): number[] {
   const [root, ...rest] = chord.notes;
   let previous = MIDDLE_C + pitchClass(root);
   const notes = [previous];
@@ -28,7 +31,7 @@ function shifted(notes: readonly number[], octaves: number): number[] {
 }
 
 /** The chord in close position, root first, kept within the sound's range. */
-export function closeVoicing(chord: ScaleChord, range: MidiRange): readonly Midi[] {
+export function closeVoicing(chord: VoicedChord, range: MidiRange): readonly Midi[] {
   const stacked = stack(chord);
   const down = Math.max(0, Math.ceil((Math.max(...stacked) - range.high) / SEMITONES_PER_OCTAVE));
   const lowered = shifted(stacked, -down);

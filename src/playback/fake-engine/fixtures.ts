@@ -1,9 +1,9 @@
 import { arrangePreview, arrangeProgression } from '$core/arrangement';
 import type { Sequence } from '$core/arrangement';
-import { BLOCK_PATTERN } from '$core/rhythm';
+import { blockPattern } from '$core/rhythm';
 import { noteName, scaleChords } from '$core/theory';
 import type { Degree, Midi, ScaleChord } from '$core/theory';
-import { MS_PER_SECOND, seconds } from '$core/time';
+import { DEFAULT_METER, MS_PER_SECOND, seconds } from '$core/time';
 import { Player, TICK_INTERVAL_MS } from '$playback/player';
 
 import { ManualClock, ManualTicker, TEST_SOUND } from './doubles';
@@ -21,12 +21,12 @@ export function loop(...degrees: Degree[]): Sequence {
   return arrangeProgression({
     chords: degrees.map(chordOf),
     sound: TEST_SOUND,
-    pattern: BLOCK_PATTERN,
+    pattern: blockPattern(DEFAULT_METER),
   });
 }
 
 export function tap(degree: Degree): Sequence {
-  return arrangePreview({ chord: chordOf(degree), sound: TEST_SOUND });
+  return arrangePreview({ chord: chordOf(degree), sound: TEST_SOUND, meter: DEFAULT_METER });
 }
 
 export function pitchesOf(degree: Degree): readonly Midi[] {
