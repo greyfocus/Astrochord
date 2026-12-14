@@ -2,7 +2,9 @@
   import { PITCH_CLASSES, SCALE_NAMES, displayName, tonicOf } from '$core/theory';
   import type { PitchClass, ScaleName } from '$core/theory';
 
+  import { pick } from './pick.js';
   import { SCALE_HINTS, SCALE_LABELS } from './scale-copy.js';
+  import SelectField from './SelectField.svelte';
 
   interface Props {
     tonic: PitchClass;
@@ -12,48 +14,29 @@
   }
 
   const { tonic, scale, ontonic, onscale }: Props = $props();
-  const id = $props.id();
 
-  // Options carry no value: Svelte's generated branches for dynamic option values defeated the
-  // branch-coverage threshold, so the chosen index maps to PITCH_CLASSES and SCALE_NAMES instead.
-  function pitchOf(index: number): PitchClass {
-    return PITCH_CLASSES[index] ?? tonic;
+  function chooseTonic(index: number): void {
+    ontonic(pick(PITCH_CLASSES, index, tonic));
   }
 
-  function scaleAt(index: number): ScaleName {
-    return SCALE_NAMES[index] ?? scale;
+  function chooseScale(index: number): void {
+    onscale(pick(SCALE_NAMES, index, scale));
   }
 </script>
 
 <div class="controls">
-  <div class="field">
-    <label for="{id}-key">Key</label>
-    <select
-      id="{id}-key"
-      onchange={(event) => {
-        ontonic(pitchOf(event.currentTarget.selectedIndex));
-      }}
-    >
-      {#each PITCH_CLASSES as pc (pc)}
-        <option selected={pc === tonic}>
-          {displayName(tonicOf(pc, scale))}
-        </option>
-      {/each}
-    </select>
-  </div>
-  <div class="field">
-    <label for="{id}-scale">Scale</label>
-    <select
-      id="{id}-scale"
-      onchange={(event) => {
-        onscale(scaleAt(event.currentTarget.selectedIndex));
-      }}
-    >
-      {#each SCALE_NAMES as name (name)}
-        <option selected={name === scale}>{SCALE_LABELS[name]}</option>
-      {/each}
-    </select>
-  </div>
+  <SelectField
+    label="Key"
+    options={PITCH_CLASSES.map((pc) => displayName(tonicOf(pc, scale)))}
+    selected={PITCH_CLASSES.indexOf(tonic)}
+    onchange={chooseTonic}
+  />
+  <SelectField
+    label="Scale"
+    options={SCALE_NAMES.map((name) => SCALE_LABELS[name])}
+    selected={SCALE_NAMES.indexOf(scale)}
+    onchange={chooseScale}
+  />
 </div>
 <p class="hint">Key: the home note the chords are built on.</p>
 <p class="hint">{SCALE_HINTS[scale]}</p>
@@ -63,15 +46,5 @@
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-s) 1rem;
-  }
-
-  select {
-    min-height: var(--touch-target);
-    padding: var(--space-s);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    background: var(--surface);
-    color: var(--text);
-    font: inherit;
   }
 </style>

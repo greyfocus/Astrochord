@@ -1,20 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
 import { seededRandom } from '$core/random';
-import { midi, noteName, scaleChords } from '$core/theory';
-import type { Degree, MidiRange, ScaleChord } from '$core/theory';
+import { midi } from '$core/theory';
+import type { MidiRange, ScaleChord } from '$core/theory';
 
+import { chordAt } from './arp-fixtures';
 import { arpeggiate } from './arpeggiate';
 import { DEFAULT_ARP } from './types';
 import type { ArpNote, ArpSettings } from './types';
-
-function chordAt(root: string, kind: 'triad' | 'seventh', n: Degree): ScaleChord {
-  const found = scaleChords(noteName(root), 'major', kind).find((x) => x.degree === n);
-
-  if (found === undefined) throw new Error('No such chord');
-
-  return found;
-}
 
 const range: MidiRange = { low: midi(48), high: midi(96) };
 const c: ScaleChord = chordAt('C', 'triad', 1);

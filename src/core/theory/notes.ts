@@ -1,6 +1,6 @@
 import { chroma, get as getNote } from '@tonaljs/note';
 
-import type { Midi, NoteName, PitchClass, PitchName } from './types';
+import type { Midi, MidiRange, NoteName, PitchClass, PitchName } from './types';
 
 const MAX_MIDI = 127;
 
@@ -25,6 +25,9 @@ export function midi(n: number): Midi {
 
   return n as Midi;
 }
+
+/** Every MIDI key, from 0 to the highest. */
+export const MIDI_RANGE: MidiRange = { low: midi(0), high: midi(MAX_MIDI) };
 
 /** Semitones in an octave. */
 export const SEMITONES_PER_OCTAVE = 12;

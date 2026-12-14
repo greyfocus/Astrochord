@@ -123,6 +123,7 @@ test('shows the hints, with one for the modes that have one', async () => {
   for (const hint of [
     "An arpeggiator plays the chord's notes one after another.",
     'Rate: how often a new note starts. 1/16 is the fastest.',
+    'Octaves: how many octaves the notes climb before starting again from the bottom.',
     'Gate: how long each note is held before the next one.',
   ]) {
     await expect.element(screen.getByText(hint, { exact: true })).toBeVisible();
@@ -141,7 +142,7 @@ test('shows the hints, with one for the modes that have one', async () => {
   }
 
   await screen.rerender(props({ on: true, mode: 'down' }));
-  expect(screen.container.querySelectorAll('.hint')).toHaveLength(3);
+  expect(screen.container.querySelectorAll('.hint')).toHaveLength(4);
 });
 
 test('every button group shows its name above its buttons', async () => {

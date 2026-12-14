@@ -557,7 +557,7 @@ Run: `npm run test:e2e`. Expected first: FAIL only where earlier tasks left gaps
 
 - [x] **Step 3: Update `README.md`** (what can be tried now: voicings and voice leading, rhythm patterns, the arpeggiator, three sounds, and the step grids, note list, piano roll and keyboard) and commit: `Test the parts and visuals in browsers`.
 
-- [ ] **Step 4: Branch review** (controller)
+- [x] **Step 4: Branch review** (controller)
 
 Get a fresh reviewer (ADR 0014) to check the whole branch against this plan, the spec, ADRs 0006, 0011, 0012, 0022, 0023 and 0024 and the Review Focus, looking especially for pieces missing between tasks. Fix every finding (ADR 0017), and have the fixes re-reviewed. Tick this plan's remaining boxes in the last commit.
 

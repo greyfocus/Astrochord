@@ -28,9 +28,14 @@ export interface Pattern {
   readonly hits: readonly Hit[];
 }
 
+/** The pattern's name, which does not depend on the meter. */
+export function patternName(id: PatternId): string {
+  return PATTERN_TABLE[id].name;
+}
+
 /** The curated pattern with this id, written for this meter. */
 export function pattern(id: PatternId, meter: Meter): Pattern {
   const row = PATTERN_TABLE[id];
 
-  return { id, name: row.name, meter, hits: row.hits[meter] };
+  return { id, name: patternName(id), meter, hits: row.hits[meter] };
 }

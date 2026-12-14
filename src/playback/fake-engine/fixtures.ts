@@ -21,7 +21,7 @@ function chordOf(degree: Degree): ScaleChord {
   return byDegree[degree];
 }
 
-/** The chords voiced as the page voices them for now: close, without voice leading. */
+/** The chords voiced close, each on its own (no voice leading), as the player tests pin them. */
 function voiced(chords: readonly ScaleChord[]): readonly (readonly VoicedNote[])[] {
   return voiceProgression(chords, {
     style: 'close',

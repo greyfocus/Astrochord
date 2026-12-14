@@ -184,7 +184,6 @@
     settings={studio.parts.chords}
     sound={studio.chordSound}
     sounds={catalogue.sounds}
-    meter={settings.meter}
     onchange={changeChordPart}
   />
   <ArpControls
