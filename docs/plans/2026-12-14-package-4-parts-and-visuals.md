@@ -541,7 +541,7 @@ Run: `npm run check && npm run test:e2e`. Commit: `Show the steps, notes, piano 
 - Create: `tests/e2e/parts-and-visuals.test.ts`
 - Modify: `tests/e2e/helpers.ts` (shared helpers, if any), `tests/e2e/theory-and-keys.test.ts` (its narrow-phone test adds the new sections), `README.md`
 
-- [ ] **Step 1: Write the failing browser tests**
+- [x] **Step 1: Write the failing browser tests**
 
 Every test asserts no console or page errors; the tests that tap a chord or Play also assert `Sound on.` and one `AudioContext`.
 - **Voicing:** add `C · I` and `F · IV`; the note list reads `C3 E3 G3` and `C3 F3 A3`; open `Chord part`, press `Spread`: the first line reads `C2 C3 E3 G3`; switch off `Voice leading`: the second reads `F2 F3 A3 C4`.
@@ -551,11 +551,11 @@ Every test asserts no console or page errors; the tests that tap a chord or Play
 - **Saved:** set spread, boom-chick, arpeggiator on with `Pedal` and 2 octaves, pad for the chords; reload: all kept. With `localStorage['astrochord']` holding a version 1 record with `"parts": { "chords": { "sound": "harpsichord" } }`, the page opens with the notice and `Electric piano` chosen for the chord part.
 - **Narrow phone:** at 320 × 640, with eight seventh chords, spread, the arpeggiator on at 3 octaves and both sections open: no horizontal overflow of the page; every button, select, range input and `summary` at least 44 px tall and every button 44 px wide; the transport stays on screen after scrolling to the keyboard.
 
-- [ ] **Step 2: Run to verify they fail, then fix until they pass**
+- [x] **Step 2: Run to verify they fail, then fix until they pass**
 
 Run: `npm run test:e2e`. Expected first: FAIL only where earlier tasks left gaps; then fix the code, not the assertions. Then `npm run check && npm run test:e2e`: all pass in all six projects.
 
-- [ ] **Step 3: Update `README.md`** (what can be tried now: voicings and voice leading, rhythm patterns, the arpeggiator, three sounds, and the step grids, note list, piano roll and keyboard) and commit: `Test the parts and visuals in browsers`.
+- [x] **Step 3: Update `README.md`** (what can be tried now: voicings and voice leading, rhythm patterns, the arpeggiator, three sounds, and the step grids, note list, piano roll and keyboard) and commit: `Test the parts and visuals in browsers`.
 
 - [ ] **Step 4: Branch review** (controller)
 
