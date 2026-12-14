@@ -1,7 +1,7 @@
 # No magic numbers
 
 - **Date:** 2026-12-13
-- **Status:** Proposed
+- **Status:** Accepted
 - **Decision:** [ADR 0023](../adr/0023-no-magic-numbers.md)
 - **Note:** Frozen once approved, like every spec (ADR 0001).
 
