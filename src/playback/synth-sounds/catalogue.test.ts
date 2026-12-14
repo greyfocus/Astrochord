@@ -35,7 +35,7 @@ describe('SYNTH_SOUNDS', () => {
     '%s voices every palette chord of every key and scale within its range',
     (_id, sound) => {
       for (const chord of everyChord()) {
-        const notes = closeVoicing(chord, sound.range);
+        const notes = closeVoicing(chord, sound.range).map((n) => n.pitch);
 
         expect(Math.min(...notes), chord.symbol).toBeGreaterThanOrEqual(sound.range.low);
         expect(Math.max(...notes), chord.symbol).toBeLessThanOrEqual(sound.range.high);

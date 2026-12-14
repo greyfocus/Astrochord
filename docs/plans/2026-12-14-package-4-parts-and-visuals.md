@@ -155,7 +155,7 @@ Run: `npm run check`. Commit: `Add durations, beats, octaves and a seeded genera
   - `voiceProgression(chords: readonly VoicedChord[], options: { style: VoicingStyle; voiceLeading: boolean; range: MidiRange }): readonly (readonly VoicedNote[])[]`: one voicing per chord, notes sorted by pitch.
   - `closeVoicing` stays (the arpeggiator builds on it) and returns `VoicedNote[]`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 Range `{36, 96}` unless stated; C major chords.
 - Without voice leading: close C `[60,64,67]`, F `[65,69,72]`, G `[67,71,74]`; open C `[60,67,76]`, Cmaj7 `[60,67,71,76]`; spread C `[48,60,64,67]`, Cmaj7 `[48,60,64,67,71]`.
@@ -165,13 +165,13 @@ Range `{36, 96}` unless stated; C major chords.
 - For every scale, every tonic and every style, with voice leading on, the progression I–IV–V–vi–ii–vii–iii–I (by degree) in triads and in sevenths voiced with `range` `{36, 96}`, and again with `{48, 84}`, has every note within the range used, and no voicing's lowest upper note is more than an octave from the first voicing's. The circle of fifths I–IV–vii–iii–vi–ii–V–I, voice-led twice round, also stays in that window.
 - A range too narrow for the chord (`{60, 62}`) throws a `RangeError`.
 
-- [ ] **Step 2: Run to verify they fail**
+- [x] **Step 2: Run to verify they fail**
 
 Run: `npx vitest run src/core/voicing`. Expected: FAIL.
 
-- [ ] **Step 3: Implement** as under "Readings". Candidates are the close voicing's rotations, each moved by whole octaves; `open` and `spread` apply their rule to each; candidates outside the range or outside the octave window (`DRIFT_LIMIT`, 12 semitones) are dropped; the movement and the tie rule are pure functions in `lead.ts`.
+- [x] **Step 3: Implement** as under "Readings". Candidates are the close voicing's rotations, each moved by whole octaves; `open` and `spread` apply their rule to each; candidates outside the range or outside the octave window (`DRIFT_LIMIT`, 12 semitones) are dropped; the movement and the tie rule are pure functions in `lead.ts`.
 
-- [ ] **Step 4: Verify and commit**
+- [x] **Step 4: Verify and commit**
 
 Run: `npm run check`. Commit: `Voice chords close, open or spread, and lead them`.
 
