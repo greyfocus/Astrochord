@@ -1,0 +1,1 @@
+export { ELECTRIC_PIANO, PLUCK, SOFT_PAD, SYNTH_CATALOGUE, SYNTH_SOUNDS } from './catalogue';

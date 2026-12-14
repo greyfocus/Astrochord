@@ -1,6 +1,5 @@
 import { setContext } from 'tone/build/esm/core/Global.js';
 import { Gain } from 'tone/build/esm/core/context/Gain.js';
-import type { FMSynth } from 'tone/build/esm/instrument/FMSynth.js';
 import { MS_PER_SECOND, seconds, type Seconds } from '$core/time';
 import type { SoundId, SoundInfo } from '$core/sound';
 import {
@@ -10,14 +9,22 @@ import {
   type SoundEngine,
   type SoundNote,
 } from '$playback/player';
-import { ELECTRIC_PIANO, SYNTH_SOUNDS } from './catalogue';
-import { RELEASE_SECONDS, createElectricPiano, frequencyOf, velocityToGain } from './voices';
+import { SYNTH_CATALOGUE } from '$playback/synth-catalogue';
+import { VOICES, frequencyOf, velocityToGain } from './voices';
+import type { Voice, VoiceFactory } from './voices';
 
-// Below 1, so a tapped chord over the playing loop (about six voices) leaves headroom.
+// Below 1, so two parts playing together (a pad chord of about four voices over an arpeggio) and a
+// tapped preview leave headroom; the pad's sustain matches the electric piano's held level for the same reason.
 const OUTPUT_GAIN = 0.7;
 
+interface Loaded {
+  readonly gain: Gain;
+  readonly factory: VoiceFactory;
+}
+
 interface Active {
-  readonly voice: FMSynth;
+  readonly voice: Voice;
+  readonly releaseSeconds: number;
   readonly sound: SoundId;
   readonly start: Seconds;
   end: Seconds;
@@ -25,8 +32,8 @@ interface Active {
 }
 
 class SynthEngine implements SoundEngine {
-  readonly defaultSound = ELECTRIC_PIANO;
-  private readonly gains = new Map<SoundId, Gain>();
+  readonly defaultSound = SYNTH_CATALOGUE.fallback;
+  private readonly loaded = new Map<SoundId, Loaded>();
   private readonly active = new Map<number, Active>();
   private readonly ledger = new NoteLedger<number>();
   private nextHandle = 0;
@@ -39,11 +46,13 @@ class SynthEngine implements SoundEngine {
   }
 
   sounds(): readonly SoundInfo[] {
-    return SYNTH_SOUNDS;
+    return SYNTH_CATALOGUE.sounds;
   }
 
   load(sound: SoundId, options: LoadOptions = {}): Promise<void> {
-    if (!SYNTH_SOUNDS.some((s) => s.id === sound)) {
+    const factory = VOICES.get(sound);
+
+    if (factory === undefined) {
       return Promise.reject(new Error(`Unknown sound: ${sound}`));
     }
 
@@ -51,11 +60,11 @@ class SynthEngine implements SoundEngine {
       return Promise.reject(new DOMException('Loading was aborted', 'AbortError'));
     }
 
-    if (!this.gains.has(sound)) {
+    if (!this.loaded.has(sound)) {
       const gain = new Gain(OUTPUT_GAIN);
 
       gain.connect(this.setup.output);
-      this.gains.set(sound, gain);
+      this.loaded.set(sound, { gain, factory });
     }
 
     options.onProgress?.(1);
@@ -68,29 +77,36 @@ class SynthEngine implements SoundEngine {
       if (note.sound === sound) this.disposeVoice(handle);
     }
 
-    this.gains.get(sound)?.dispose();
-    this.gains.delete(sound);
+    this.loaded.get(sound)?.gain.dispose();
+    this.loaded.delete(sound);
     this.ledger.forget(sound);
   }
 
   isLoaded(sound: SoundId): boolean {
-    return this.gains.has(sound);
+    return this.loaded.has(sound);
   }
 
   play(note: SoundNote): void {
-    const gain = this.gains.get(note.sound);
+    const loaded = this.loaded.get(note.sound);
 
-    if (gain === undefined) {
+    if (loaded === undefined) {
       throw new Error(`Sound not loaded: ${note.sound}`);
     }
 
     const handle = this.nextHandle++;
-    const voice = createElectricPiano(gain);
+    const voice = loaded.factory.create(loaded.gain);
     const end = seconds(note.time + note.duration);
 
     voice.triggerAttack(frequencyOf(note.pitch), note.time, velocityToGain(note.velocity));
     voice.triggerRelease(end);
-    this.active.set(handle, { voice, sound: note.sound, start: note.time, end, timer: undefined });
+    this.active.set(handle, {
+      voice,
+      releaseSeconds: loaded.factory.releaseSeconds,
+      sound: note.sound,
+      start: note.time,
+      end,
+      timer: undefined,
+    });
     this.scheduleDisposal(handle);
 
     const entry = { sound: note.sound, pitch: note.pitch, time: note.time, end, handle };
@@ -117,10 +133,10 @@ class SynthEngine implements SoundEngine {
     [...this.active.keys()].forEach((handle) => {
       this.disposeVoice(handle);
     });
-    this.gains.forEach((gain) => {
+    this.loaded.forEach(({ gain }) => {
       gain.dispose();
     });
-    this.gains.clear();
+    this.loaded.clear();
   }
 
   private releaseEarly(handle: number, at: Seconds): void {
@@ -149,7 +165,7 @@ class SynthEngine implements SoundEngine {
 
     clearTimeout(note.timer);
 
-    const wait = note.end + RELEASE_SECONDS - this.setup.context.currentTime;
+    const wait = note.end + note.releaseSeconds - this.setup.context.currentTime;
 
     note.timer = setTimeout(
       () => {

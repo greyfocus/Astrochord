@@ -1,11 +1,26 @@
 import type { Gain } from 'tone/build/esm/core/context/Gain.js';
 import { FMSynth } from 'tone/build/esm/instrument/FMSynth.js';
+import type { Monophonic, MonophonicOptions } from 'tone/build/esm/instrument/Monophonic.js';
+import { Synth } from 'tone/build/esm/instrument/Synth.js';
 import { SEMITONES_PER_OCTAVE, midi } from '$core/theory';
 import type { Midi } from '$core/theory';
-import type { Velocity } from '$core/sound';
+import type { SoundId, Velocity } from '$core/sound';
+import { ELECTRIC_PIANO, PLUCK, SOFT_PAD, SYNTH_CATALOGUE } from '$playback/synth-catalogue';
 
-/** Seconds a released note keeps ringing, so a voice may be disposed this long after its end. */
-export const RELEASE_SECONDS = 1.2;
+/** The voice of a note: Tone's monophonic base, which `Synth` and `FMSynth` share. */
+export type Voice = Monophonic<MonophonicOptions>;
+
+/** Makes a voice wired to the output, with the seconds its release keeps ringing. */
+export interface VoiceFactory {
+  readonly create: (output: Gain) => Voice;
+  readonly releaseSeconds: number;
+}
+
+const ELECTRIC_PIANO_RELEASE = 1.2;
+
+const SOFT_PAD_RELEASE = 1.5;
+
+const PLUCK_RELEASE = 0.15;
 
 /** The tuning reference: the A above middle C (A3 here, ADR 0011) sounds at 440 Hz. */
 const TUNING_NOTE = midi(69);
@@ -17,8 +32,8 @@ const VELOCITY_CURVE = 1.5;
 
 /**
  * A curve that makes quiet notes quieter than a straight line would (0.2 gives about 0.09).
- * Headroom for chords comes from the synth's carrier at -10 dB (about 0.23 per voice at velocity
- * 0.8) and from the engine's output gain.
+ * No voice sets a volume (Tone's default is 0 dB), so a note's level is this gain times the
+ * envelope; headroom for chords comes from the engine's output gain.
  */
 export function velocityToGain(velocity: Velocity): number {
   return velocity ** VELOCITY_CURVE;
@@ -29,13 +44,13 @@ export function frequencyOf(pitch: Midi): number {
 }
 
 /** A mellow, clean electric piano: a sine carrier with a gentle, quickly fading bell. */
-export function createElectricPiano(output: Gain): FMSynth {
+function createElectricPiano(output: Gain): Voice {
   const voice = new FMSynth({
     harmonicity: 3.01,
     modulationIndex: 1.6,
     oscillator: { type: 'sine' },
     modulation: { type: 'sine' },
-    envelope: { attack: 0.005, decay: 0.8, sustain: 0.35, release: RELEASE_SECONDS },
+    envelope: { attack: 0.005, decay: 0.8, sustain: 0.35, release: ELECTRIC_PIANO_RELEASE },
     modulationEnvelope: { attack: 0.002, decay: 0.3, sustain: 0.1, release: 0.5 },
   });
 
@@ -43,3 +58,54 @@ export function createElectricPiano(output: Gain): FMSynth {
 
   return voice;
 }
+
+/**
+ * A soft pad: a plain triangle wave that fades in slowly and out over a second and a half. Its
+ * sustain (0.35) matches the electric piano's held level, and neither sets a volume, so a pad
+ * chord, an arpeggio and a tapped preview together keep the headroom.
+ */
+function createSoftPad(output: Gain): Voice {
+  const voice = new Synth({
+    oscillator: { type: 'triangle' },
+    envelope: { attack: 0.6, decay: 0.4, sustain: 0.35, release: SOFT_PAD_RELEASE },
+  });
+
+  voice.connect(output);
+
+  return voice;
+}
+
+/** A pluck: a bright FM tone that starts at once, dies away quickly and never sustains. */
+function createPluck(output: Gain): Voice {
+  const voice = new FMSynth({
+    harmonicity: 2,
+    modulationIndex: 4,
+    oscillator: { type: 'sine' },
+    modulation: { type: 'triangle' },
+    envelope: { attack: 0.002, decay: 0.25, sustain: 0, release: PLUCK_RELEASE },
+    modulationEnvelope: { attack: 0.001, decay: 0.15, sustain: 0, release: PLUCK_RELEASE },
+  });
+
+  voice.connect(output);
+
+  return voice;
+}
+
+const FACTORIES = new Map<SoundId, VoiceFactory>([
+  [ELECTRIC_PIANO, { create: createElectricPiano, releaseSeconds: ELECTRIC_PIANO_RELEASE }],
+  [SOFT_PAD, { create: createSoftPad, releaseSeconds: SOFT_PAD_RELEASE }],
+  [PLUCK, { create: createPluck, releaseSeconds: PLUCK_RELEASE }],
+]);
+
+function factoryOf(id: SoundId): VoiceFactory {
+  const factory = FACTORIES.get(id);
+
+  if (factory === undefined) throw new Error(`No voice for catalogue sound: ${id}`);
+
+  return factory;
+}
+
+/** One voice factory per sound of the catalogue; building it fails when a sound has no voice. */
+export const VOICES: ReadonlyMap<SoundId, VoiceFactory> = new Map(
+  SYNTH_CATALOGUE.sounds.map((sound) => [sound.id, factoryOf(sound.id)]),
+);

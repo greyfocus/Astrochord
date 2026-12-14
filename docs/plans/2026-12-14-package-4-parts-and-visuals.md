@@ -362,17 +362,17 @@ Run: `npm run check`. Commit: `Report the position and change one sound at a tim
   - `$playback/synth-catalogue`: `ELECTRIC_PIANO`, `SOFT_PAD`, `PLUCK` (`SoundId`s `electric-piano`, `soft-pad`, `pluck`), `SYNTH_SOUNDS` in that order with names `Electric piano`, `Soft pad`, `Pluck` and ranges 36–96, 36–84, 48–96, and `SYNTH_CATALOGUE: SoundCatalogue` with defaults `chords: ELECTRIC_PIANO`, `arp: PLUCK` and `fallback: ELECTRIC_PIANO` (the engine's `defaultSound`). It imports nothing from Tone.js.
   - `$playback/synth-sounds`: the engine's `sounds()` returns `SYNTH_CATALOGUE.sounds` and its `defaultSound` is `SYNTH_CATALOGUE.fallback` (the electric piano), so the two can't disagree; `play` builds the voice for `note.sound` from a table of voice factories (electric piano as now; soft pad: a slow attack and a release of about 1.5 s; pluck: a fast attack, short decay, no sustain). Every voice shares `velocityToGain` and `frequencyOf`. Each factory has its own release time, and the engine disposes a voice once *that* voice's release has died away (not the electric piano's 1.2 s for all); `Active.voice` is typed as Tone's common monophonic base, which `Synth` and `FMSynth` share.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 `catalogue.test.ts`: the three ids, names and ranges; every sound has `'sustain'`, no pedal, 0 bytes and no credit; the part defaults and `fallback` are in the list; the module's source imports no `tone` path (read the file and check its imports, as `tests/config` tests do). The range check moves here and grows: for each of the three sounds, every palette chord of every key, scale and kind, voiced with `voiceProgression` in each style with and without voice leading, and `arpTones` over 3 octaves, fits the sound's range.
 
-- [ ] **Step 2: Run to verify they fail**
+- [x] **Step 2: Run to verify they fail**
 
 Run: `npx vitest run src/playback`. Expected: FAIL.
 
-- [ ] **Step 3: Implement.** Keep each synth's settings in `voices.ts` (the engine file is excluded from coverage by exact path, as now). Listen to each in `npm run dev` on a laptop: mellow and clean (design 5.8), the pluck clearly apart from the electric piano. Run `npm run build` and confirm Tone.js is still in its own chunk, loaded on the first tap.
+- [x] **Step 3: Implement.** Keep each synth's settings in `voices.ts` (the engine file is excluded from coverage by exact path, as now). Listen to each in `npm run dev` on a laptop: mellow and clean (design 5.8), the pluck clearly apart from the electric piano. Run `npm run build` and confirm Tone.js is still in its own chunk, loaded on the first tap.
 
-- [ ] **Step 4: Verify and commit**
+- [x] **Step 4: Verify and commit**
 
 Run: `npm run check && npm run test:e2e`. Commit: `Add a soft pad and a pluck`.
 

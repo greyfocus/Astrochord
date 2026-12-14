@@ -1,0 +1,117 @@
+import { describe, expect, it } from 'vitest';
+import type { SoundInfo } from '$core/sound';
+import { arpTones } from '$core/arpeggio';
+import { palette } from '$core/harmony';
+import { CHORD_KINDS, PITCH_CLASSES, SCALE_NAMES, tonicOf } from '$core/theory';
+import { VOICING_STYLES, voiceProgression } from '$core/voicing';
+import { ELECTRIC_PIANO, PLUCK, SOFT_PAD, SYNTH_CATALOGUE, SYNTH_SOUNDS } from '.';
+
+const ARP_OCTAVES_MOST = 3;
+
+/** The palette of each key, scale and chord kind, diatonic chords then borrowed ones. */
+function palettes() {
+  return SCALE_NAMES.flatMap((scale) =>
+    PITCH_CLASSES.flatMap((pc) =>
+      CHORD_KINDS.map((kind) => {
+        const { diatonic, borrowed } = palette({ tonic: tonicOf(pc, scale), scale }, kind);
+
+        return [...diatonic, ...borrowed];
+      }),
+    ),
+  );
+}
+
+function voicingOptions(range: SoundInfo['range']) {
+  return VOICING_STYLES.flatMap((style) =>
+    [true, false].map((voiceLeading) => ({ style, voiceLeading, range })),
+  );
+}
+
+function expectWithin(
+  voicings: ReturnType<typeof voiceProgression>,
+  count: number,
+  range: SoundInfo['range'],
+): void {
+  expect(voicings).toHaveLength(count);
+
+  for (const voiced of voicings) {
+    const notes = voiced.map((n) => n.pitch);
+
+    expect(notes.length).toBeGreaterThan(0);
+    expect(Math.min(...notes)).toBeGreaterThanOrEqual(range.low);
+    expect(Math.max(...notes)).toBeLessThanOrEqual(range.high);
+  }
+}
+
+const sources = import.meta.glob<string>(['./*.ts', '!./*.test.ts'], {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+});
+
+const TONE_SPECIFIER = /['"]tone(\/|['"])/;
+
+describe('SYNTH_SOUNDS', () => {
+  it('lists the electric piano, soft pad and pluck, in that order', () => {
+    expect(SYNTH_SOUNDS.map((s) => [s.id, s.name, s.range.low, s.range.high])).toEqual([
+      ['electric-piano', 'Electric piano', 36, 96],
+      ['soft-pad', 'Soft pad', 36, 84],
+      ['pluck', 'Pluck', 48, 96],
+    ]);
+    expect([ELECTRIC_PIANO, SOFT_PAD, PLUCK]).toEqual(SYNTH_SOUNDS.map((s) => s.id));
+  });
+
+  it('has no pedal, no download and no credit, and only sustains', () => {
+    for (const sound of SYNTH_SOUNDS) {
+      expect(sound.articulations).toEqual(['sustain']);
+      expect(sound.hasPedal).toBe(false);
+      expect(sound.downloadBytes).toBe(0);
+      expect(sound.credit).toBeNull();
+    }
+  });
+
+  it('has the electric piano for the chords, the pluck for the arpeggiator and a fallback', () => {
+    const ids = SYNTH_SOUNDS.map((s) => s.id);
+
+    expect(SYNTH_CATALOGUE.sounds).toBe(SYNTH_SOUNDS);
+    expect(SYNTH_CATALOGUE.defaults).toEqual({ chords: ELECTRIC_PIANO, arp: PLUCK });
+    expect(SYNTH_CATALOGUE.fallback).toBe(ELECTRIC_PIANO);
+    expect(ids).toContain(SYNTH_CATALOGUE.defaults.chords);
+    expect(ids).toContain(SYNTH_CATALOGUE.defaults.arp);
+    expect(ids).toContain(SYNTH_CATALOGUE.fallback);
+  });
+
+  it('imports nothing from Tone.js', () => {
+    expect(Object.keys(sources).length).toBeGreaterThan(1);
+
+    for (const [file, text] of Object.entries(sources)) {
+      expect(text, file).not.toMatch(TONE_SPECIFIER);
+    }
+  });
+
+  it.each(SYNTH_SOUNDS.map((s) => [s.id, s] as const))(
+    '%s fits every palette chord of every key and scale, arpeggiated',
+    (_id, sound) => {
+      for (const chord of palettes().flat()) {
+        const tones = arpTones(chord, ARP_OCTAVES_MOST, sound.range).map((n) => n.pitch);
+
+        expect(tones.length, chord.symbol).toBeGreaterThan(0);
+        expect(Math.min(...tones), chord.symbol).toBeGreaterThanOrEqual(sound.range.low);
+        expect(Math.max(...tones), chord.symbol).toBeLessThanOrEqual(sound.range.high);
+      }
+    },
+  );
+
+  it.each(SYNTH_SOUNDS.map((s) => [s.id, s] as const))(
+    '%s fits every palette voiced as a progression, forwards and reversed, with and without leading',
+    (_id, sound) => {
+      for (const chords of palettes()) {
+        for (const options of voicingOptions(sound.range)) {
+          for (const order of [chords, [...chords].reverse()]) {
+            expectWithin(voiceProgression(order, options), order.length, sound.range);
+          }
+        }
+      }
+    },
+  );
+});
