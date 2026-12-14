@@ -8,7 +8,9 @@ const MAJOR = 'C, D♭, D, E♭, E, F, F♯, G, A♭, A, B♭, B';
 const MINOR = 'C, C♯, D, E♭, E, F, F♯, G, G♯, A, B♭, B';
 
 function optionTexts(screen: Awaited<ReturnType<typeof render>>): string {
-  const select = screen.getByRole('combobox', { name: 'Key' }).element() as HTMLSelectElement;
+  const select = screen
+    .getByRole('combobox', { name: 'Key', exact: true })
+    .element() as HTMLSelectElement;
 
   return Array.from(select.options, (o) => o.text).join(', ');
 }
@@ -34,9 +36,9 @@ test('calls back with the chosen pitch class and scale', async () => {
   const onscale = vi.fn();
   const screen = await render(KeyControls, { tonic: C, scale: 'major', ontonic, onscale });
 
-  await screen.getByRole('combobox', { name: 'Key' }).selectOptions('B♭');
+  await screen.getByRole('combobox', { name: 'Key', exact: true }).selectOptions('B♭');
   expect(ontonic).toHaveBeenCalledWith(10);
-  await screen.getByRole('combobox', { name: 'Scale' }).selectOptions('Dorian');
+  await screen.getByRole('combobox', { name: 'Scale', exact: true }).selectOptions('Dorian');
   expect(onscale).toHaveBeenCalledWith('dorian');
 });
 
@@ -56,9 +58,11 @@ test('follows a key and scale set from outside', async () => {
   const screen = await render(KeyControls, { ...props, tonic: C, scale: 'major' });
 
   await screen.rerender({ ...props, tonic: pitchClass(noteName('G')), scale: 'lydian' });
-  await expect.element(screen.getByRole('combobox', { name: 'Key' })).toHaveDisplayValue('G');
   await expect
-    .element(screen.getByRole('combobox', { name: 'Scale' }))
+    .element(screen.getByRole('combobox', { name: 'Key', exact: true }))
+    .toHaveDisplayValue('G');
+  await expect
+    .element(screen.getByRole('combobox', { name: 'Scale', exact: true }))
     .toHaveDisplayValue('Lydian');
 });
 
@@ -68,7 +72,9 @@ test('keeps the current choice when nothing is selected', async () => {
   const screen = await render(KeyControls, { tonic: C, scale: 'major', ontonic, onscale });
 
   for (const name of ['Key', 'Scale']) {
-    const select = screen.getByRole('combobox', { name }).element() as HTMLSelectElement;
+    const select = screen
+      .getByRole('combobox', { name, exact: true })
+      .element() as HTMLSelectElement;
 
     select.selectedIndex = -1;
     select.dispatchEvent(new Event('change', { bubbles: true }));

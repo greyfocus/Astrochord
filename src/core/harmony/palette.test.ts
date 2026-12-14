@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
-import { noteName } from '$core/theory';
+import {
+  CHORD_KINDS,
+  PITCH_CLASSES,
+  SCALE_NAMES,
+  displayName,
+  noteName,
+  tonicOf,
+} from '$core/theory';
 import type { ScaleName } from '$core/theory';
 
 import { normaliseRef } from './borrowed';
@@ -90,5 +97,26 @@ describe('normaliseRef', () => {
     const own = ref(6, false);
 
     expect(normaliseRef('minor', own)).toBe(own);
+  });
+});
+
+function everyChord() {
+  return SCALE_NAMES.flatMap((scale) =>
+    PITCH_CLASSES.flatMap((pc) =>
+      CHORD_KINDS.flatMap((kind) => {
+        const { diatonic, borrowed } = palette({ tonic: tonicOf(pc, scale), scale }, kind);
+
+        return [...diatonic, ...borrowed];
+      }),
+    ),
+  );
+}
+
+describe('palette spelling', () => {
+  it('shows no plain b or # in any symbol or Roman numeral', () => {
+    for (const chord of everyChord()) {
+      expect(displayName(chord.symbol), chord.symbol).not.toMatch(/[b#]/);
+      expect(displayName(chord.roman), chord.roman).not.toMatch(/[b#]/);
+    }
   });
 });

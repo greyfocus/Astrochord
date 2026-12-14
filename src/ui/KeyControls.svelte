@@ -12,6 +12,7 @@
   }
 
   const { tonic, scale, ontonic, onscale }: Props = $props();
+  const id = $props.id();
 
   // Options carry no value: Svelte's generated branches for dynamic option values defeated the
   // branch-coverage threshold, so the chosen index maps to PITCH_CLASSES and SCALE_NAMES instead.
@@ -25,9 +26,10 @@
 </script>
 
 <div class="controls">
-  <label>
-    Key
+  <div class="field">
+    <label for="{id}-key">Key</label>
     <select
+      id="{id}-key"
       onchange={(event) => {
         ontonic(pitchOf(event.currentTarget.selectedIndex));
       }}
@@ -38,10 +40,11 @@
         </option>
       {/each}
     </select>
-  </label>
-  <label>
-    Scale
+  </div>
+  <div class="field">
+    <label for="{id}-scale">Scale</label>
     <select
+      id="{id}-scale"
       onchange={(event) => {
         onscale(scaleAt(event.currentTarget.selectedIndex));
       }}
@@ -50,7 +53,7 @@
         <option selected={name === scale}>{SCALE_LABELS[name]}</option>
       {/each}
     </select>
-  </label>
+  </div>
 </div>
 <p class="hint">Key: the home note the chords are built on.</p>
 <p class="hint">{SCALE_HINTS[scale]}</p>
@@ -62,7 +65,7 @@
     gap: var(--space-s) 1rem;
   }
 
-  label {
+  .field {
     display: flex;
     flex-direction: column;
     gap: var(--space-xs);

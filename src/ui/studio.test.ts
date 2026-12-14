@@ -77,3 +77,15 @@ test('reads the chords in the key and scale', () => {
   expect(studio.key.tonic).toBe('Bb');
   expect(studio.progression).toHaveLength(1);
 });
+
+test('says whether the saved state changed', () => {
+  const studio = new Studio(ONE, vi.fn());
+
+  expect(studio.setTempo(studio.settings.tempo)).toBe(false);
+  expect(studio.setMeter(studio.settings.meter)).toBe(false);
+  expect(studio.select(0)).toBe(false);
+  expect(studio.setMeter('3/4')).toBe(true);
+  expect(studio.setTempo(bpm(120))).toBe(true);
+  expect(studio.clear()).toBe(true);
+  expect(studio.clear()).toBe(false);
+});

@@ -42,6 +42,11 @@ export function modeOffset(scale: ScaleName): number {
 }
 
 /** The scale of the same tonic that is the other colour, used to break a spelling tie. */
-export function parallelScale(scale: ScaleName): ScaleName {
-  return MODES[scale].majorTonic ? 'minor' : 'major';
+export function parallelScale(scale: ScaleName): 'major' | 'minor' {
+  return hasMajorTonic(scale) ? 'minor' : 'major';
+}
+
+/** Whether the scale's tonic chord is major. */
+export function hasMajorTonic(scale: ScaleName): boolean {
+  return MODES[scale].majorTonic;
 }

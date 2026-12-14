@@ -19,6 +19,8 @@ export type Degree = 1 | 2 | 3 | 4 | 5 | 6 | 7;
 
 export type ChordKind = 'triad' | 'seventh';
 
+export const CHORD_KINDS: readonly ChordKind[] = ['triad', 'seventh'];
+
 export type ChordQuality =
   | 'major'
   | 'minor'

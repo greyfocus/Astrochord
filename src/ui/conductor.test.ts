@@ -1,27 +1,13 @@
 import { expect, test, vi } from 'vitest';
-import { arrangePreview } from '$core/arrangement';
-import type { Chord } from '$core/harmony';
-import type { Midi } from '$core/theory';
 import { noteName, pitchClass } from '$core/theory';
-import { DEFAULT_METER, DEFAULT_TEMPO, bpm, secondsPerStep, stepsPerBar } from '$core/time';
+import { bpm } from '$core/time';
 import { START_DELAY } from '$playback/player';
-import { TEST_SOUND } from '$playback/fake-engine';
 import { followMeter } from '$state/progression';
 import { DEFAULT_STATE } from '$state/saved';
-import { setup } from './app-fixtures';
+import { BAR, chordPitches, setup } from './app-fixtures';
 import { AudioLink } from './audio-link.svelte.js';
 import { Conductor } from './conductor.svelte.js';
 import { Studio } from './studio.svelte.js';
-
-const BAR = secondsPerStep(DEFAULT_TEMPO) * stepsPerBar(DEFAULT_METER);
-
-function chordPitches(chord: Chord | undefined): Midi[] {
-  if (chord === undefined) throw new Error('no chord');
-
-  return arrangePreview({ chord, sound: TEST_SOUND, meter: DEFAULT_METER })
-    .events.map((e) => e.pitch)
-    .sort((a, b) => a - b);
-}
 
 async function playing() {
   const s = setup();
@@ -72,11 +58,6 @@ test('a meter change while playing keeps the bar', async () => {
 
 test('a key change while playing sounds the new key from the next step', async () => {
   const { s, studio, conductor } = await playing();
-  const first = studio.chords[0];
-
-  if (first === undefined) throw new Error('no chord');
-
-  const before = chordPitches(first);
 
   s.tickThrough(0, 0.2);
   studio.setTonic(pitchClass(noteName('D')));
@@ -84,11 +65,9 @@ test('a key change while playing sounds the new key from the next step', async (
   s.tickThrough(0.2, 0.6);
 
   const after = chordPitches(studio.chords[0]);
-  const stuck = before.filter((pitch) => !after.includes(pitch));
 
   expect(s.player.isPlaying()).toBe(true);
   expect(s.sounding(0.5)).toEqual(after);
-  expect(s.sounding(0.5)).not.toEqual(expect.arrayContaining(stuck.slice(0, 1)));
 });
 
 test('a tap within the step of a tempo change previews at the new tempo', async () => {

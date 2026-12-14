@@ -5,7 +5,6 @@ export {
   METERS,
   MS_PER_SECOND,
   SLOWEST_TEMPO,
-  STEPS_PER_BEAT,
   TEMPO_STEP,
   bpm,
   seconds,

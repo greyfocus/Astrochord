@@ -484,7 +484,7 @@ Run: `npm run test:e2e`. Expected first: FAIL only where earlier tasks left gaps
 
 - [x] **Step 3: Update `README.md`** (what can be tried now: any key and scale, sevenths and borrowed chords, tempo and time signature, saved between visits) and commit: `Test the theory and key flows in browsers`.
 
-- [ ] **Step 4: Branch review** (controller)
+- [x] **Step 4: Branch review** (controller)
 
 Get a fresh reviewer (ADR 0014) to check the whole branch against this plan, the spec, ADRs 0012 and 0022 and the Review Focus, looking especially for pieces missing between tasks. Fix every finding (ADR 0017), and have the fixes re-reviewed. Tick this plan's remaining boxes in the last commit.
 

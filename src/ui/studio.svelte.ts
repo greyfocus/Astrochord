@@ -8,7 +8,8 @@ import { DEFAULT_STATE } from '$state/saved';
 import type { SavedState } from '$state/saved';
 import { keyOf } from '$state/settings';
 
-/** The session as runes: every change is applied, and saved when it changes the saved state. */
+/** The session as runes: every change is applied, and saved when it changes the saved state;
+ * each says whether the saved state changed. */
 export class Studio {
   session: Session = $state.raw(transitions.sessionFrom(DEFAULT_STATE));
   readonly settings = $derived(this.session.saved.settings);
@@ -24,51 +25,54 @@ export class Studio {
     this.save = save;
   }
 
-  setTonic(tonic: PitchClass): void {
-    this.apply(transitions.setTonic(this.session, tonic));
+  setTonic(tonic: PitchClass): boolean {
+    return this.apply(transitions.setTonic(this.session, tonic));
   }
 
-  setScale(scale: ScaleName): void {
-    this.apply(transitions.setScale(this.session, scale));
+  setScale(scale: ScaleName): boolean {
+    return this.apply(transitions.setScale(this.session, scale));
   }
 
-  setMeter(meter: Meter): void {
-    this.apply(transitions.setMeter(this.session, meter));
+  setMeter(meter: Meter): boolean {
+    return this.apply(transitions.setMeter(this.session, meter));
   }
 
-  setTempo(tempo: Bpm): void {
-    this.apply(transitions.setTempo(this.session, tempo));
+  setTempo(tempo: Bpm): boolean {
+    return this.apply(transitions.setTempo(this.session, tempo));
   }
 
-  setChordKind(kind: ChordKind): void {
-    this.apply(transitions.setChordKind(this.session, kind));
+  setChordKind(kind: ChordKind): boolean {
+    return this.apply(transitions.setChordKind(this.session, kind));
   }
 
-  add(ref: ChordRef): void {
-    this.apply(transitions.add(this.session, ref));
+  add(ref: ChordRef): boolean {
+    return this.apply(transitions.add(this.session, ref));
   }
 
-  remove(index: number): void {
-    this.apply(transitions.remove(this.session, index));
+  remove(index: number): boolean {
+    return this.apply(transitions.remove(this.session, index));
   }
 
-  move(from: number, to: number): void {
-    this.apply(transitions.move(this.session, from, to));
+  move(from: number, to: number): boolean {
+    return this.apply(transitions.move(this.session, from, to));
   }
 
-  clear(): void {
-    this.apply(transitions.clear(this.session));
+  clear(): boolean {
+    return this.apply(transitions.clear(this.session));
   }
 
-  select(index: number | null): void {
-    this.apply(transitions.select(this.session, index));
+  select(index: number | null): boolean {
+    return this.apply(transitions.select(this.session, index));
   }
 
-  private apply(next: Session): void {
+  /** Applies the next session and saves it when the saved state changed; says whether it did. */
+  private apply(next: Session): boolean {
     const changed = next.saved !== this.session.saved;
 
     this.session = next;
 
     if (changed) this.save(next.saved);
+
+    return changed;
   }
 }

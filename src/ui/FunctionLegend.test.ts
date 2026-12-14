@@ -12,10 +12,8 @@ test('explains the three harmonic functions', async () => {
     .toBeVisible();
 });
 
-test('each swatch is filled with its function colour', async () => {
-  document.documentElement.style.setProperty('--tonic', 'rgb(94, 201, 143)');
-  document.documentElement.style.setProperty('--subdominant', 'rgb(232, 194, 90)');
-  document.documentElement.style.setProperty('--dominant', 'rgb(240, 122, 122)');
+test('each swatch is filled with the --function colour', async () => {
+  document.documentElement.style.setProperty('--function', 'rgb(1, 2, 3)');
 
   const screen = await render(FunctionLegend);
   const swatches = [...screen.container.querySelectorAll('.swatch')];
@@ -26,8 +24,8 @@ test('each swatch is filled with its function colour', async () => {
     'dominant',
   ]);
   expect(swatches.map((s) => getComputedStyle(s).backgroundColor)).toEqual([
-    'rgb(94, 201, 143)',
-    'rgb(232, 194, 90)',
-    'rgb(240, 122, 122)',
+    'rgb(1, 2, 3)',
+    'rgb(1, 2, 3)',
+    'rgb(1, 2, 3)',
   ]);
 });

@@ -1,6 +1,7 @@
+import { hasMajorTonic } from '$core/theory';
 import type { Degree, ScaleName } from '$core/theory';
 
-import { hasMajorTonic, normaliseRef } from './borrowed';
+import { normaliseRef } from './borrowed';
 import type { ChordRef, HarmonicFunction } from './types';
 
 const FUNCTION_BY_DEGREE: Readonly<Record<Degree, HarmonicFunction>> = {

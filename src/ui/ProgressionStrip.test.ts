@@ -127,28 +127,26 @@ test('says when the progression is full', async () => {
   await expect.element(screen.getByText('Eight chords is the most.')).toBeVisible();
 });
 
-const COLOURS = { '--tonic': 'rgb(94, 201, 143)', '--subdominant': 'rgb(232, 194, 90)' };
+const FUNCTION_COLOUR = 'rgb(1, 2, 3)';
 
-function withFunctionColours(): void {
-  for (const [name, value] of Object.entries({ ...COLOURS, '--function-border': '4px' })) {
-    document.documentElement.style.setProperty(name, value);
-  }
+function withFunctionColour(): void {
+  document.documentElement.style.setProperty('--function', FUNCTION_COLOUR);
+  document.documentElement.style.setProperty('--function-border', '4px');
+  document.documentElement.style.setProperty('--border', 'rgb(58, 65, 96)');
 }
 
-test('a chip has a thick left border in its function colour, also when current or selected', async () => {
-  withFunctionColours();
+test('a chip has a thick left border in the --function colour, also when current or selected', async () => {
+  withFunctionColour();
 
   const screen = await render(ProgressionStrip, props({ current: 0, selected: 0 }));
   const chip = screen.getByRole('button', { name: 'C · I, chord 1', exact: true }).element();
-  const other = screen.getByRole('button', { name: 'F · IV, chord 2', exact: true }).element();
 
-  expect(getComputedStyle(chip).borderLeftColor).toBe(COLOURS['--tonic']);
+  expect(getComputedStyle(chip).borderLeftColor).toBe(FUNCTION_COLOUR);
   expect(getComputedStyle(chip).borderLeftWidth).toBe('4px');
-  expect(getComputedStyle(other).borderLeftColor).toBe(COLOURS['--subdominant']);
 });
 
 test('a borrowed chip has a dashed border', async () => {
-  withFunctionColours();
+  withFunctionColour();
 
   const screen = await render(ProgressionStrip, props({ chords: [one, flatSix] }));
   const chip = screen.getByRole('button', { name: 'A♭ · ♭VI, chord 2', exact: true }).element();

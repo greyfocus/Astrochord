@@ -95,7 +95,11 @@ test('relabels the rows as sevenths and marks the kind pressed', async () => {
   await expect.element(button(screen, 'Triads')).toHaveAttribute('aria-pressed', 'false');
   await expect.element(screen.getByRole('group', { name: 'Chords' })).toBeVisible();
   await expect
-    .element(screen.getByText('Seventh chords add a fourth note for a richer, jazzier sound.'))
+    .element(
+      screen.getByText(
+        'Triads are three-note chords; seventh chords add a fourth note for a richer, jazzier sound.',
+      ),
+    )
     .toBeVisible();
 });
 
@@ -137,39 +141,31 @@ test('disables every chord button but not the kind toggle', async () => {
   await expect.element(button(screen, 'Sevenths')).toBeEnabled();
 });
 
-const FUNCTION_COLOURS = {
-  '--tonic': 'rgb(94, 201, 143)',
-  '--subdominant': 'rgb(232, 194, 90)',
-  '--dominant': 'rgb(240, 122, 122)',
-  '--function-border': '4px',
-  '--border': 'rgb(58, 65, 96)',
-};
+const FUNCTION_COLOUR = 'rgb(1, 2, 3)';
 
-function withFunctionColours(): void {
-  for (const [name, value] of Object.entries(FUNCTION_COLOURS)) {
-    document.documentElement.style.setProperty(name, value);
-  }
+function withFunctionColour(): void {
+  document.documentElement.style.setProperty('--function', FUNCTION_COLOUR);
+  document.documentElement.style.setProperty('--function-border', '4px');
+  document.documentElement.style.setProperty('--border', 'rgb(58, 65, 96)');
 }
 
-test('a palette button has a thick left border in its function colour', async () => {
-  withFunctionColours();
+test('a palette button has a thick left border in the --function colour', async () => {
+  withFunctionColour();
 
   const screen = await render(ChordPalette, props());
   const one = button(screen, 'C · I').element();
-  const five = button(screen, 'G · V').element();
 
-  expect(getComputedStyle(one).borderLeftColor).toBe(FUNCTION_COLOURS['--tonic']);
+  expect(getComputedStyle(one).borderLeftColor).toBe(FUNCTION_COLOUR);
   expect(getComputedStyle(one).borderLeftWidth).toBe('4px');
-  expect(getComputedStyle(five).borderLeftColor).toBe(FUNCTION_COLOURS['--dominant']);
   expect(getComputedStyle(one).borderTopStyle).toBe('solid');
 });
 
 test('a borrowed palette button has a dashed border', async () => {
-  withFunctionColours();
+  withFunctionColour();
 
   const screen = await render(ChordPalette, props());
   const flatSix = button(screen, 'A♭ · ♭VI').element();
 
   expect(getComputedStyle(flatSix).borderTopStyle).toBe('dashed');
-  expect(getComputedStyle(flatSix).borderLeftColor).toBe(FUNCTION_COLOURS['--subdominant']);
+  expect(getComputedStyle(flatSix).borderLeftColor).toBe(FUNCTION_COLOUR);
 });
