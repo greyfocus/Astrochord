@@ -51,7 +51,7 @@ Asked in this plan's PR. Items 1 to 4 come from the package 2 PR.
 
 - Everything in package 1's and package 2's Global Constraints still holds: strict TypeScript, no `any`, runes only, the layers and their allowed imports, flat modules with an `index.ts` entry and `$layer/<module>` imports, pure `core`, coverage per file, browser tests in all six projects, lint limits, the commit rules of ADR 0009, 0010 and 0016, Tonal only in `src/core/theory`, Tone.js only by deep path in `src/playback/*-sounds`, one `AudioContext` created in `src/main.ts`.
 - **No new packages.** If a step seems to need one, stop and ask the owner (ADR 0013).
-- **No magic numbers.** Every number with a meaning gets a named constant next to the code that owns it (`MIN_TEMPO`, `MAX_TEMPO`, `STEPS_PER_BAR_BY_METER`, `BLOCK_VELOCITY`, `SAVE_VERSION`, …). Layers below don't reach up for a constant: the UI reads tempo limits from `$core/time`, the chord cap from `$state/progression`. If the owner's no-magic-numbers rule lands on `main` before this branch, its lint applies; nothing here conflicts with it.
+- **No magic numbers (ADR 0023, enforced by `astrochord/no-magic-numbers`).** Every number other than `-1`, `0`, `1` and `2` gets a name next to the code that owns it (`STEPS_PER_BAR_BY_METER`, `BLOCK_VELOCITY`, `SAVE_VERSION`, …), exported only when a second module needs it, from the lowest layer that owns the concept; no global constants file. Package 3 exports the existing `SLOWEST_TEMPO` and `FASTEST_TEMPO` from `$core/time`, since the tempo slider needs them, and reuses `SEMITONES_PER_OCTAVE` and `MIDDLE_C` from `$core/theory` (the modulo-12 comparisons in Task 1 use it). Layers below never reach up for a constant: the UI reads the chord cap from `$state/progression`. CSS uses the existing custom properties (`--touch-target` for the 44 px minimum, `--radius`, `--space-s`), and the function colours join them on the app's root. A new domain-type constructor, if any, is added to the rule's list in `scripts/lint/magic-numbers.ts`.
 - **Dependency inversion for the browser.** `state` never touches `localStorage` directly: it takes a `KeyValueStore`, and `src/main.ts` passes the real one.
 - Middle C is C3, MIDI 60 (ADR 0011). Standard terms with a one-line hint (ADR 0012); the exact copy is under Tasks 6 and 7.
 - Values: tempo `40`–`200` BPM, default `96`, slider step `1`; meters `4/4` (16 steps), `3/4` (12), `6/8` (12), default `4/4`; at most `8` chords; block velocity `0.8`; preview half a bar; storage key `'astrochord'`, `SAVE_VERSION = 1`.
@@ -215,7 +215,7 @@ Run: `npm run check`. Commit: `Add harmonic function and borrowed chords`.
 **Interfaces:**
 - Consumes: `ScaleChord`, `ChordNotes` from `$core/theory` (the arrangement and voicing need only `notes` and `symbol`, so they take `Pick<ScaleChord, 'notes' | 'symbol'>`).
 - Produces:
-  - `$core/time`: `type Meter = '4/4' | '3/4' | '6/8'`, `METERS: readonly Meter[]`, `DEFAULT_METER: Meter = '4/4'`, `stepsPerBar(meter: Meter): StepCount` (16, 12, 12), `MIN_TEMPO = 40`, `MAX_TEMPO = 200`, `TEMPO_STEP = 1` (`bpm` uses the limits). `STEPS_PER_BAR` is removed; `STEPS_PER_BEAT` stays 4 (a beat is a quarter note in every meter, see "Readings").
+  - `$core/time`: `type Meter = '4/4' | '3/4' | '6/8'`, `METERS: readonly Meter[]`, `DEFAULT_METER: Meter = '4/4'`, `stepsPerBar(meter: Meter): StepCount` (16, 12, 12), `SLOWEST_TEMPO = 40`, `FASTEST_TEMPO = 200`, `TEMPO_STEP = 1` (`SLOWEST_TEMPO` and `FASTEST_TEMPO` already exist, unexported; export them). `STEPS_PER_BAR` is removed; `STEPS_PER_BEAT` stays 4 (a beat is a quarter note in every meter, see "Readings").
   - `$core/rhythm`: `interface Pattern { readonly name: string; readonly meter: Meter; readonly hits: readonly Hit[] }`; `blockPattern(meter: Meter): Pattern`; `BLOCK_VELOCITY = velocity(0.8)`. `BLOCK_PATTERN` is removed.
   - `$core/voicing`: `closeVoicing(chord: Pick<ScaleChord, 'notes' | 'symbol'>, range: MidiRange): readonly Midi[]`, for three or four notes.
   - `$core/arrangement`: `arrangeProgression(input: { chords: readonly Pick<ScaleChord, 'notes' | 'symbol'>[]; sound: SoundInfo; pattern: Pattern }): Sequence`, with bars of `stepsPerBar(pattern.meter)`; `previewLength(meter: Meter): StepCount` (half a bar); `arrangePreview(input: { chord: Pick<ScaleChord, 'notes' | 'symbol'>; sound: SoundInfo; meter: Meter }): Sequence`. `PREVIEW_LENGTH` is removed.
@@ -223,7 +223,7 @@ Run: `npm run check`. Commit: `Add harmonic function and borrowed chords`.
 
 - [ ] **Step 1: Write the failing tests**
 
-- `time.test.ts`: `stepsPerBar` gives 16, 12, 12; `bpm(MIN_TEMPO)` and `bpm(MAX_TEMPO)` pass, one below and above throw; `METERS` is `['4/4','3/4','6/8']`.
+- `time.test.ts`: `stepsPerBar` gives 16, 12, 12; `bpm(SLOWEST_TEMPO)` and `bpm(FASTEST_TEMPO)` pass, one below and above throw; `METERS` is `['4/4','3/4','6/8']`.
 - `patterns.test.ts`: for each meter, `blockPattern` has one hit at step 0, of length `stepsPerBar(meter)`, velocity 0.8, and its `meter` is that meter.
 - `close.test.ts`: Cmaj7 in `{36, 96}` gives `[60,64,67,71]`; G7 in `{36, 66}` gives `[55,59,62,65]`; package 2's triad cases still pass.
 - `arrange.test.ts`:
@@ -297,7 +297,7 @@ Run: `npm run check`. Commit: `Let the player change tempo and follow a moved ba
 - Create: `src/state/settings/{index,settings}.ts` and `settings.test.ts`; `src/state/saved/{index,store,parse}.ts` and `{store,parse}.test.ts`; `src/state/session/{index,session}.ts` and `session.test.ts`
 
 **Interfaces:**
-- Consumes: `ChordRef`, `Key`, `normaliseRef` from `$core/harmony`; `PositionMap` from `$core/arrangement`; `ScaleName`, `SCALE_NAMES`, `ChordKind`, `PitchClass`, `Degree`, `tonicOf` from `$core/theory`; `Meter`, `METERS`, `Bpm`, `bpm`, `step`, `stepsPerBar`, `DEFAULT_TEMPO`, `DEFAULT_METER`, `MIN_TEMPO`, `MAX_TEMPO`, `TEMPO_STEP` from `$core/time`.
+- Consumes: `ChordRef`, `Key`, `normaliseRef` from `$core/harmony`; `PositionMap` from `$core/arrangement`; `ScaleName`, `SCALE_NAMES`, `ChordKind`, `PitchClass`, `Degree`, `tonicOf` from `$core/theory`; `Meter`, `METERS`, `Bpm`, `bpm`, `step`, `stepsPerBar`, `DEFAULT_TEMPO`, `DEFAULT_METER`, `SLOWEST_TEMPO`, `FASTEST_TEMPO`, `TEMPO_STEP` from `$core/time`.
 - Produces:
   - `$state/progression`:
     - `type Progression = readonly ChordRef[]`; `MAX_CHORDS = 8`; `addChord(p, ref: ChordRef)`, `removeChord(p, index)`, `isFull(p)` as before.
@@ -377,7 +377,7 @@ Copy, exactly:
   - `Lydian: major, with a dreamy raised fourth.`
   - `Phrygian: minor, with a dark, tense second.`
 - **Time signature:** a group labelled `Time signature`, three toggle buttons `4/4`, `3/4`, `6/8` with `aria-pressed`; hint `Time signature: how beats group in a bar. 4/4 counts four, 3/4 three, like a waltz, and 6/8 two groups of three.`
-- **Tempo:** a range input labelled `Tempo`, from `MIN_TEMPO` to `MAX_TEMPO`, step `TEMPO_STEP`, its value shown as `96 BPM`; hint `BPM is beats per minute: how fast the music goes.` The shown value follows `input`; the studio's tempo, the save and the player change on `change`.
+- **Tempo:** a range input labelled `Tempo`, from `SLOWEST_TEMPO` to `FASTEST_TEMPO`, step `TEMPO_STEP`, its value shown as `96 BPM`; hint `BPM is beats per minute: how fast the music goes.` The shown value follows `input`; the studio's tempo, the save and the player change on `change`.
 - The selects and the range input are at least 44 px tall, like the buttons.
 
 Behaviour:
