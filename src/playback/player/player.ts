@@ -1,5 +1,5 @@
 import type { NoteEvent, PositionMap, Sequence } from '$core/arrangement';
-import { seconds, secondsPerStep, step, stepCount } from '$core/time';
+import { duration, seconds, secondsPerStep, step } from '$core/time';
 import type { Bpm, Seconds, Step } from '$core/time';
 
 import type { Clock, SoundEngine, SoundNote, Ticker } from './engine';
@@ -241,7 +241,7 @@ export class Player {
     const time = stepTime(run.timeline, run.nextStep);
     const joined = coveringAt(run.sequence, loopStep)
       .filter((e) => e.step < loopStep && run.nextStep - (loopStep - e.step) >= since)
-      .map((e) => toNote(e, run.timeline, time, stepCount(e.step + e.length - loopStep)));
+      .map((e) => toNote(e, run.timeline, time, duration(e.step + e.length - loopStep)));
 
     joined.forEach((note) => {
       this.engine.play(note);

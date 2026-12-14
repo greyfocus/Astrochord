@@ -1,10 +1,11 @@
 import { arrangePreview, arrangeProgression } from '$core/arrangement';
 import type { Sequence } from '$core/arrangement';
-import { blockPattern } from '$core/rhythm';
 import { noteName, scaleChords } from '$core/theory';
 import type { Degree, Midi, ScaleChord } from '$core/theory';
 import { DEFAULT_METER, MS_PER_SECOND, seconds } from '$core/time';
 import type { Meter } from '$core/time';
+import { voiceProgression } from '$core/voicing';
+import type { VoicedNote } from '$core/voicing';
 import { Player, TICK_INTERVAL_MS } from '$playback/player';
 
 import { ManualClock, ManualTicker, TEST_SOUND } from './doubles';
@@ -18,12 +19,25 @@ function chordOf(degree: Degree): ScaleChord {
   return byDegree[degree];
 }
 
+/** The chords voiced as the page voices them for now: close, without voice leading. */
+function voiced(chords: readonly ScaleChord[]): readonly (readonly VoicedNote[])[] {
+  return voiceProgression(chords, {
+    style: 'close',
+    voiceLeading: false,
+    range: TEST_SOUND.range,
+  });
+}
+
 /** A loop of one block chord per bar, in the given meter. */
 export function loopIn(meter: Meter, ...degrees: Degree[]): Sequence {
+  const chords = degrees.map(chordOf);
+
   return arrangeProgression({
-    chords: degrees.map(chordOf),
-    sound: TEST_SOUND,
-    pattern: blockPattern(meter),
+    chords,
+    voicings: voiced(chords),
+    meter,
+    chordPart: { sound: TEST_SOUND, pattern: 'block' },
+    arp: null,
   });
 }
 
@@ -32,7 +46,11 @@ export function loop(...degrees: Degree[]): Sequence {
 }
 
 export function tap(degree: Degree): Sequence {
-  return arrangePreview({ chord: chordOf(degree), sound: TEST_SOUND, meter: DEFAULT_METER });
+  return arrangePreview({
+    notes: voiced([chordOf(degree)]).flat(),
+    sound: TEST_SOUND,
+    meter: DEFAULT_METER,
+  });
 }
 
 export function pitchesOf(degree: Degree): readonly Midi[] {

@@ -1,8 +1,9 @@
 import { arrangePreview, arrangeProgression } from '$core/arrangement';
 import type { PositionMap } from '$core/arrangement';
 import type { Chord } from '$core/harmony';
-import { blockPattern } from '$core/rhythm';
 import { stepsPerBar } from '$core/time';
+import { voiceProgression } from '$core/voicing';
+import type { VoicedChord, VoicedNote } from '$core/voicing';
 import { isFull } from '$state/progression';
 
 import type { AudioLink, AudioRig } from './audio-link.svelte.js';
@@ -41,7 +42,10 @@ export class Conductor {
       if (ticket === this.latestTap) {
         const { meter, tempo } = this.studio.settings;
 
-        rig.player.preview(arrangePreview({ chord, sound: rig.sound, meter }), tempo);
+        rig.player.preview(
+          arrangePreview({ notes: this.voicingOf(chord, rig), sound: rig.sound, meter }),
+          tempo,
+        );
       }
 
       this.refreshPlaying(rig.player.isPlaying());
@@ -104,11 +108,28 @@ export class Conductor {
     if (!playing) this.currentBar = null;
   }
 
+  /** The chord voiced as the loop voices it: close, without voice leading, until the parts have settings. */
+  private voicingOf(chord: VoicedChord, rig: AudioRig): readonly VoicedNote[] {
+    return this.voicings([chord], rig).flat();
+  }
+
+  private voicings(chords: readonly VoicedChord[], rig: AudioRig) {
+    return voiceProgression(chords, {
+      style: 'close',
+      voiceLeading: false,
+      range: rig.sound.range,
+    });
+  }
+
   private arrangement(rig: AudioRig) {
+    const { chords } = this.studio;
+
     return arrangeProgression({
-      chords: this.studio.chords,
-      sound: rig.sound,
-      pattern: blockPattern(this.studio.settings.meter),
+      chords,
+      voicings: this.voicings(chords, rig),
+      meter: this.studio.settings.meter,
+      chordPart: { sound: rig.sound, pattern: 'block' },
+      arp: null,
     });
   }
 }

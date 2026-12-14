@@ -1,165 +1,202 @@
 import { describe, expect, it } from 'vitest';
 
-import { blockPattern } from '$core/rhythm';
-import type { Pattern } from '$core/rhythm';
+import { DEFAULT_ARP } from '$core/arpeggio';
+import type { ArpSettings } from '$core/arpeggio';
+import type { PatternId } from '$core/rhythm';
+import { soundId } from '$core/sound';
+import type { SoundInfo } from '$core/sound';
 import { midi, noteName, scaleChords } from '$core/theory';
 import type { Degree, ScaleChord } from '$core/theory';
-import { soundId, velocity } from '$core/sound';
-import type { SoundInfo } from '$core/sound';
-import { step, stepCount } from '$core/time';
+import { voiceProgression } from '$core/voicing';
 
 import { arrangePreview, arrangeProgression, previewLength } from '.';
+import type { Sequence } from '.';
 
 const triads = scaleChords(noteName('C'), 'major', 'triad');
 
-function chordAt(list: readonly ScaleChord[], n: Degree): ScaleChord {
-  const found = list.find((t) => t.degree === n);
+function degree(n: Degree): ScaleChord {
+  const found = triads.find((t) => t.degree === n);
 
   if (found === undefined) throw new Error(`No chord on degree ${String(n)}`);
 
   return found;
 }
 
-function degree(n: Degree): ScaleChord {
-  return chordAt(triads, n);
-}
+const wide: SoundInfo = {
+  id: soundId('test'),
+  name: 'Test',
+  range: { low: midi(36), high: midi(96) },
+  articulations: ['sustain'],
+  hasPedal: false,
+  downloadBytes: 0,
+  credit: null,
+};
 
-function testSound(low: number, high: number): SoundInfo {
-  return {
-    id: soundId('test'),
-    name: 'Test',
-    range: { low: midi(low), high: midi(high) },
-    articulations: ['sustain'],
-    hasPedal: false,
-    downloadBytes: 0,
-    credit: null,
-  };
-}
+const other: SoundInfo = { ...wide, id: soundId('other') };
 
-const wide = testSound(36, 96);
-const BLOCK = blockPattern('4/4');
-const sevenths = scaleChords(noteName('C'), 'major', 'seventh');
-const chords = [degree(1), degree(4), degree(5), degree(1)];
+const narrow: SoundInfo = { ...other, range: { low: midi(66), high: midi(84) } };
 
-describe('arrangeProgression', () => {
-  const sequence = arrangeProgression({ chords, sound: wide, pattern: BLOCK });
-
-  it('gives one bar per chord, sorted by step then pitch', () => {
-    expect(sequence.length).toBe(64);
-    expect(sequence.events).toHaveLength(12);
-    expect(sequence.events.map((e) => e.step)).toEqual([
-      0, 0, 0, 16, 16, 16, 32, 32, 32, 48, 48, 48,
-    ]);
-    expect(sequence.events.slice(3, 6).map((e) => e.pitch)).toEqual([65, 69, 72]);
+function arranged(
+  degrees: readonly Degree[],
+  options: {
+    pattern?: PatternId;
+    meter?: '4/4' | '3/4';
+    arp?: ArpSettings;
+    arpSound?: SoundInfo;
+  } = {},
+): Sequence {
+  const chords = degrees.map(degree);
+  const voicings = voiceProgression(chords, {
+    style: 'close',
+    voiceLeading: true,
+    range: wide.range,
   });
 
-  it('fills in length, velocity, articulation and sound', () => {
+  return arrangeProgression({
+    chords,
+    voicings,
+    meter: options.meter ?? '4/4',
+    chordPart: { sound: wide, pattern: options.pattern ?? 'block' },
+    arp:
+      options.arp === undefined
+        ? null
+        : { sound: options.arpSound ?? other, settings: options.arp },
+  });
+}
+
+function namesAt(sequence: Sequence, at: number, part: 'chords' | 'arp' = 'chords'): string[] {
+  return sequence.events.filter((e) => e.step === at && e.part === part).map((e) => e.name);
+}
+
+describe('arrangeProgression with the chord part', () => {
+  const sequence = arranged([1, 4, 5]);
+
+  it('plays each voicing in its bar, as block chords', () => {
+    expect(sequence.length).toBe(48);
+    expect(sequence.events).toHaveLength(9);
+    expect(sequence.events.map((e) => e.pitch)).toEqual([60, 64, 67, 60, 65, 69, 59, 62, 67]);
+    expect(namesAt(sequence, 32)).toEqual(['B2', 'D3', 'G3']);
+  });
+
+  it('marks every event as the chord part, a whole bar long', () => {
     for (const event of sequence.events) {
+      expect(event.part).toBe('chords');
       expect(event.length).toBe(16);
+      expect(event.sound).toBe('test');
       expect(event.velocity).toBe(0.8);
       expect(event.articulation).toBe('sustain');
-      expect(event.sound).toBe('test');
     }
-  });
-
-  it('ends no event after the loop', () => {
-    for (const event of sequence.events) {
-      expect(event.step + event.length).toBeLessThanOrEqual(sequence.length);
-    }
-  });
-
-  it('passes the sound range to the voicing', () => {
-    const narrow = arrangeProgression({
-      chords: [degree(4)],
-      sound: testSound(36, 66),
-      pattern: BLOCK,
-    });
-
-    expect(narrow.events.map((e) => e.pitch)).toEqual([53, 57, 60]);
   });
 
   it('gives nothing for an empty progression', () => {
-    expect(arrangeProgression({ chords: [], sound: wide, pattern: BLOCK })).toEqual({
-      events: [],
-      length: 0,
+    expect(arranged([])).toEqual({ events: [], length: 0 });
+  });
+
+  it('applies which notes each hit plays', () => {
+    const boomChick = arranged([1], { pattern: 'boom-chick', meter: '3/4' });
+
+    expect(namesAt(boomChick, 0)).toEqual(['C3']);
+    expect(namesAt(boomChick, 4)).toEqual(['E3', 'G3']);
+    expect(namesAt(boomChick, 8)).toEqual(['E3', 'G3']);
+  });
+
+  it('plays one note a hit for a broken chord, counting from the bottom and wrapping', () => {
+    const broken = arranged([1], { pattern: 'broken' });
+    const lowToHigh = [60, 64, 67];
+
+    expect(broken.events.every((e) => lowToHigh.includes(e.pitch))).toBe(true);
+    expect(new Set(broken.events.map((e) => e.step)).size).toBe(broken.events.length);
+    expect(broken.events.slice(0, 4).map((e) => e.pitch)).toEqual([60, 64, 67, 60]);
+  });
+
+  it('plays nothing for a chord with no notes', () => {
+    const sequence = arrangeProgression({
+      chords: [degree(1)],
+      voicings: [[]],
+      meter: '4/4',
+      chordPart: { sound: wide, pattern: 'broken' },
+      arp: null,
     });
+
+    expect(sequence.events).toEqual([]);
+  });
+
+  it('throws when the lists differ in length', () => {
+    expect(() =>
+      arrangeProgression({
+        chords: [degree(1)],
+        voicings: [],
+        meter: '4/4',
+        chordPart: { sound: wide, pattern: 'block' },
+        arp: null,
+      }),
+    ).toThrow(RangeError);
   });
 });
 
-describe('event order', () => {
-  it('sorts events by step, then pitch, whatever the order of the hits', () => {
-    const pattern: Pattern = {
-      id: 'block',
-      name: 'Backwards',
-      meter: '4/4',
-      hits: [
-        { step: step(8), length: stepCount(4), velocity: velocity(0.8), voices: 'all' },
-        { step: step(0), length: stepCount(4), velocity: velocity(0.8), voices: 'all' },
-      ],
-    };
-    const { events } = arrangeProgression({ chords: [degree(1)], sound: wide, pattern });
+describe('arrangeProgression with the arpeggiator', () => {
+  it('adds a bar of arpeggio notes per chord, in the arpeggiator part and sound', () => {
+    const sequence = arranged([1, 4], { arp: DEFAULT_ARP });
+    const arp = sequence.events.filter((e) => e.part === 'arp');
 
-    expect(events.map((e) => [e.step, e.pitch])).toEqual([
-      [0, 60],
-      [0, 64],
-      [0, 67],
-      [8, 60],
-      [8, 64],
-      [8, 67],
+    expect(arp).toHaveLength(16);
+    expect(arp.every((e) => e.length === 1 && e.sound === 'other')).toBe(true);
+    expect(arp[0]?.pitch).toBe(72);
+    expect(arp[0]?.name).toBe('C4');
+  });
+
+  it('keeps the arpeggio within the arpeggiator sound, not the chord sound', () => {
+    const settings: ArpSettings = { ...DEFAULT_ARP, octaves: 3 };
+    const sequence = arranged([1], { arp: settings, arpSound: narrow });
+    const arp = sequence.events.filter((e) => e.part === 'arp');
+    const chords = sequence.events.filter((e) => e.part === 'chords');
+
+    expect(arp.length).toBeGreaterThan(0);
+    expect(arp.every((e) => e.pitch >= 66 && e.pitch <= 84)).toBe(true);
+    expect(chords.some((e) => e.pitch < 66)).toBe(true);
+  });
+
+  it('sorts the chord part before the arpeggiator on one step', () => {
+    const sequence = arranged([1], { arp: DEFAULT_ARP });
+
+    expect(sequence.events.slice(0, 4).map((e) => e.part)).toEqual([
+      'chords',
+      'chords',
+      'chords',
+      'arp',
     ]);
+  });
+
+  it('repeats a random arpeggio exactly, and differs from bar to bar', () => {
+    const settings: ArpSettings = { ...DEFAULT_ARP, mode: 'random', rate: '1/16' };
+    const first = arranged([1, 1], { arp: settings });
+    const again = arranged([1, 1], { arp: settings });
+    const pitches = (from: number, to: number): number[] =>
+      first.events
+        .filter((e) => e.part === 'arp' && e.step >= from && e.step < to)
+        .map((e) => e.pitch);
+
+    expect(first).toEqual(again);
+    expect(pitches(0, 16)).not.toEqual(pitches(16, 32));
   });
 });
 
 describe('arrangePreview', () => {
-  it('plays the chord once for half a bar', () => {
-    const sequence = arrangePreview({ chord: degree(6), sound: wide, meter: '4/4' });
-
-    expect(previewLength('4/4')).toBe(8);
-    expect(sequence.length).toBe(8);
-    expect(sequence.events).toHaveLength(3);
-    expect(sequence.events.map((e) => e.step)).toEqual([0, 0, 0]);
-    expect(sequence.events.map((e) => e.length)).toEqual([8, 8, 8]);
-    expect(sequence.events.map((e) => e.pitch)).toEqual([69, 72, 76]);
-    expect(sequence.events.every((e) => e.velocity === 0.8)).toBe(true);
-    expect(sequence.events.map((e) => e.articulation)).toEqual(['sustain', 'sustain', 'sustain']);
-    expect(sequence.events.map((e) => e.sound)).toEqual(['test', 'test', 'test']);
-  });
-
-  it('voices the chord inside the sound range', () => {
-    const sequence = arrangePreview({ chord: degree(4), sound: testSound(48, 64), meter: '4/4' });
-
-    expect(sequence.events.map((e) => e.pitch)).toEqual([53, 57, 60]);
-  });
-});
-
-describe('meters', () => {
-  const progression = [degree(1), degree(4), degree(5)];
-
-  it.each(['3/4', '6/8'] as const)('gives bars of 12 steps in %s', (meter) => {
-    const sequence = arrangeProgression({
-      chords: progression,
-      sound: wide,
-      pattern: blockPattern(meter),
+  it('strikes the notes together for half a bar', () => {
+    const [notes] = voiceProgression([degree(1)], {
+      style: 'close',
+      voiceLeading: false,
+      range: wide.range,
     });
+    const sequence = arrangePreview({ notes: notes ?? [], sound: wide, meter: '3/4' });
 
-    expect(sequence.length).toBe(36);
-    expect([...new Set(sequence.events.map((e) => e.step))]).toEqual([0, 12, 24]);
-    expect(sequence.events.every((e) => e.length === 12)).toBe(true);
-  });
-
-  it('arranges sevenths, four events a bar', () => {
-    const chords7 = [chordAt(sevenths, 1), chordAt(sevenths, 5)];
-    const sequence = arrangeProgression({ chords: chords7, sound: wide, pattern: BLOCK });
-
-    expect(sequence.events).toHaveLength(8);
-    expect(sequence.events.filter((e) => e.step === 16)).toHaveLength(4);
-    expect(sequence.events.filter((e) => e.step === 16).map((e) => e.pitch)).toEqual([
-      67, 71, 74, 77,
-    ]);
-  });
-
-  it('previews half a bar of the meter', () => {
     expect(previewLength('3/4')).toBe(6);
-    expect(arrangePreview({ chord: degree(1), sound: wide, meter: '3/4' }).length).toBe(6);
+    expect(sequence.length).toBe(6);
+    expect(sequence.events.map((e) => [e.step, e.length, e.pitch, e.name, e.part])).toEqual([
+      [0, 6, 60, 'C3', 'chords'],
+      [0, 6, 64, 'E3', 'chords'],
+      [0, 6, 67, 'G3', 'chords'],
+    ]);
+    expect(sequence.events.every((e) => e.velocity === 0.8)).toBe(true);
   });
 });

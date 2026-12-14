@@ -34,8 +34,3 @@ export function pattern(id: PatternId, meter: Meter): Pattern {
 
   return { id, name: row.name, meter, hits: row.hits[meter] };
 }
-
-/** One held chord per bar: struck on the first step, held for the whole bar. */
-export function blockPattern(meter: Meter): Pattern {
-  return pattern('block', meter);
-}

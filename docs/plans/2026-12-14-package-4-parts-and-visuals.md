@@ -285,7 +285,7 @@ Run: `npm run check`. Commit: `Add the arpeggiator`.
     - `pitchSpan(sequence: Sequence): MidiRange | null`: lowest and highest pitch; `null` when empty.
     - `keyboardSpan(span: MidiRange | null): MidiRange`: from the C at or below `low` to the B at or above `high`, at least two octaves (adding an octave above), C3–B4 when `null`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 Test sound `{36, 96}` for both parts; bars and steps count from 0.
 - `arrange.test.ts`:
@@ -300,13 +300,13 @@ Test sound `{36, 96}` for both parts; bars and steps count from 0.
 - `notes.test.ts`: the C–F–G sequence gives `[['C3','E3','G3'],['C3','F3','A3'],['B2','D3','G3']]` for `chords`; boom-chick gives the same notes as block.
 - `spans.test.ts`, on a hand-built sequence of arp events only, 0.25 long at steps 0, 1, 2, …: `soundingAt` at 0.5 is empty, at 0.1 holds one note. `pitchSpan` of C–F–G is `{59, 69}`; `keyboardSpan({59, 69})` is `{48, 71}`; `keyboardSpan({60, 64})` is `{60, 83}`; `keyboardSpan(null)` is `{60, 83}`.
 
-- [ ] **Step 2: Run to verify they fail**
+- [x] **Step 2: Run to verify they fail**
 
 Run: `npx vitest run src/core src/playback`. Expected: FAIL.
 
-- [ ] **Step 3: Implement**, and update the callers so the page plays exactly what it plays now: until Task 10, the conductor computes `voiceProgression(studio.chords, { style: 'close', voiceLeading: false, range: rig.sound.range })`, arranges with `pattern: 'block'` and `arp: null`, and previews the last of those voicings. The fake engine's fixtures (`loopIn`, `tap`, `pitchesOf`) voice with `voiceLeading: false` too, so the existing player and UI pins hold unchanged.
+- [x] **Step 3: Implement**, and update the callers so the page plays exactly what it plays now: until Task 10, the conductor computes `voiceProgression(studio.chords, { style: 'close', voiceLeading: false, range: rig.sound.range })`, arranges with `pattern: 'block'` and `arp: null`, and previews the last of those voicings. The fake engine's fixtures (`loopIn`, `tap`, `pitchesOf`) voice with `voiceLeading: false` too, so the existing player and UI pins hold unchanged.
 
-- [ ] **Step 4: Verify and commit**
+- [x] **Step 4: Verify and commit**
 
 Run: `npm run check && npm run test:e2e`. Commit: `Arrange two parts and read out what they play`.
 
