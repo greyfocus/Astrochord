@@ -259,7 +259,7 @@ Run: `npm run check`. Commit: `Arrange bars in three meters and voice sevenths`.
   - The bar comparison counts what is left of each sounding event: two bars match only if the same pitches, velocities and sounds cover the playhead **and end at the same step**. Otherwise they are released and rejoined, so a meter change never leaves a chord ringing into the next bar or stopping short.
   - `setTempo(tempo: Bpm): void`: while playing, the next step keeps its time and every step after it follows the new tempo. Notes already handed over that start at or after now are cancelled and handed over again; the notes sounding now are released at the next step, and their remainder joins there with the new length. Stopped, it does nothing.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 At 96 BPM a step is 0.15625 s; at 120 BPM, 0.125 s. Use the C–G–Am sequence of package 2's tests, `play` at `t = 10` (step 0 at 10.05). "Tick through a to b" means: set the clock every 0.025 s from a to b and `tick()` at each, as package 2's tests do.
 
@@ -276,15 +276,15 @@ At 96 BPM a step is 0.15625 s; at 120 BPM, 0.125 s. Use the C–G–Am sequence 
 - **Changing meter under a sounding chord:** C–G in 4/4, tick through 10 to 10.4 (step 2), then `setSequence(C–G in 3/4, 2 → 2)` and tick through to 12.0: `soundingAt(11.95)` is G only (C ended with the shorter bar at 11.925). In reverse, C–G in 3/4 to 4/4 at step 2: `soundingAt(12.2)` is still C.
 - **`follow` returns null:** package 2's removal behaviour is unchanged.
 
-- [ ] **Step 2: Run to verify they fail**
+- [x] **Step 2: Run to verify they fail**
 
 Run: `npx vitest run src/playback/player`. Expected: the new tests FAIL.
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 The timeline needs an anchor that can lie before the clock's zero once the tempo slows or a bar moves, so let `Timeline` hold an anchor step and its time (or a start that may be negative, with its own type: `Seconds` stays non-negative). Keep each function within the lint limits; `schedule.ts` takes the pure time helpers.
 
-- [ ] **Step 4: Verify and commit**
+- [x] **Step 4: Verify and commit**
 
 Run: `npm run check`. Commit: `Let the player change tempo and follow a moved bar`.
 
