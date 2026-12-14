@@ -1,7 +1,7 @@
 # 0023. No magic numbers
 
 - **Date:** 2026-12-13
-- **Status:** Proposed
+- **Status:** Accepted
 - **Amends:** ADR 0006 (adds a clean-code rule) and ADR 0008 (adds it to
   the ESLint gate)
 
