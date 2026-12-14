@@ -237,7 +237,7 @@ Run: `npm run check`. Commit: `Add six rhythm patterns in each meter`.
   - `arpeggiate(input: { chord: VoicedChord; meter: Meter; settings: ArpSettings; range: MidiRange; random: Random }): readonly ArpNote[]`: one bar.
   - `ARP_SEED = 1`: the seed the arrangement combines with each bar's index.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 C major triad, range `{48, 96}`, 4/4, unless stated.
 - `tones.test.ts`: 1 octave `[72,76,79]`; 2 octaves `[72,76,79,84,88,91]`; 3 octaves of C `[60,64,67,72,76,79,84,88,91]` (moved down an octave to fit); 3 octaves of Cmaj7 run from 60 to 95; names are kept (`E#` stays `E#` in F♯ major).
@@ -248,13 +248,13 @@ C major triad, range `{48, 96}`, 4/4, unless stated.
   - 6/8 at 1/4: notes at 0, 4 and 8, only step 0 accented; 6/8 at 1/8: accents at 0 and 6.
   - Random with `seededRandom(5)` twice gives the same notes; every pitch is one of the tones; a fixed generator returning 0 always picks the lowest tone.
 
-- [ ] **Step 2: Run to verify they fail**
+- [x] **Step 2: Run to verify they fail**
 
 Run: `npx vitest run src/core/arpeggio`. Expected: FAIL.
 
-- [ ] **Step 3: Implement.** Tones start from `closeVoicing` moved up an octave (`ARP_OCTAVE_ABOVE`), add whole octaves, then move down by octaves while the top is above the range; if the bottom then falls below it, the top octaves are dropped until it fits. Each mode is a function from (tone count, slot) to a tone index, in a named table.
+- [x] **Step 3: Implement.** Tones start from `closeVoicing` moved up an octave (`ARP_OCTAVE_ABOVE`), add whole octaves, then move down by octaves while the top is above the range; if the bottom then falls below it, the top octaves are dropped until it fits. Each mode is a function from (tone count, slot) to a tone index, in a named table.
 
-- [ ] **Step 4: Verify and commit**
+- [x] **Step 4: Verify and commit**
 
 Run: `npm run check`. Commit: `Add the arpeggiator`.
 
