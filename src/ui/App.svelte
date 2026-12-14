@@ -1,9 +1,9 @@
 <script lang="ts">
   import type { Chord } from '$core/harmony';
   import { displayName } from '$core/theory';
-  import type { PitchClass, ScaleName } from '$core/theory';
+  import type { ChordKind, PitchClass, ScaleName } from '$core/theory';
   import type { Bpm, Meter } from '$core/time';
-  import { followMeter, isFull } from '$state/progression';
+  import { followMeter, followMove, followRemoval, isFull } from '$state/progression';
   import { loadState, saveState } from '$state/saved';
   import type { KeyValueStore } from '$state/saved';
 
@@ -11,6 +11,7 @@
   import type { AudioStatus, ConnectAudio } from './audio-link.svelte.js';
   import ChordPalette from './ChordPalette.svelte';
   import { Conductor } from './conductor.svelte.js';
+  import FunctionLegend from './FunctionLegend.svelte';
   import KeyControls from './KeyControls.svelte';
   import MeterControl from './MeterControl.svelte';
   import ProgressionStrip from './ProgressionStrip.svelte';
@@ -80,7 +81,20 @@
 
   function remove(index: number): void {
     studio.remove(index);
-    conductor.arrangementChanged();
+    conductor.arrangementChanged(followRemoval(index, settings.meter));
+  }
+
+  function move(from: number, to: number): void {
+    studio.move(from, to);
+    conductor.arrangementChanged(followMove(from, to, settings.meter));
+  }
+
+  function select(index: number | null): void {
+    studio.select(index);
+  }
+
+  function changeKind(kind: ChordKind): void {
+    studio.setChordKind(kind);
   }
 
   $effect(() => {
@@ -109,15 +123,23 @@
   <MeterControl meter={settings.meter} onchange={changeMeter} />
   <TempoControl tempo={settings.tempo} onchange={changeTempo} />
   <ChordPalette
-    chords={studio.palette.diatonic}
+    diatonic={studio.palette.diatonic}
+    borrowed={studio.palette.borrowed}
+    scale={settings.scale}
+    chordKind={settings.chordKind}
     disabled={isFull(studio.progression)}
     onpick={tap}
+    onkind={changeKind}
   />
+  <FunctionLegend />
   <ProgressionStrip
     chords={studio.chords}
     current={conductor.currentBar}
+    selected={studio.selected}
     full={isFull(studio.progression)}
+    onselect={select}
     onremove={remove}
+    onmove={move}
     onclear={clear}
   />
   <Transport
@@ -136,10 +158,17 @@
     --muted: #aab0c0;
     --accent: #8ab4ff;
     --accent-bg: #2a3a66;
+    --tonic: #5ec98f;
+    --subdominant: #e8c25a;
+    --dominant: #f07a7a;
     --touch-target: 44px;
     --radius: 0.5rem;
     --small-text: 0.9rem;
+    --space-xs: 0.25rem;
     --space-s: 0.5rem;
+    --space-m: 0.75rem;
+    --function-border: 4px;
+    --heading-size: 1.1rem;
     --disabled-opacity: 0.5;
   }
 
@@ -182,6 +211,11 @@
     margin: var(--space-s) 0 0;
     font-size: var(--small-text);
     color: var(--muted);
+  }
+
+  :global(h2) {
+    margin: 0 0 var(--space-s);
+    font-size: var(--heading-size);
   }
 
   .status {
