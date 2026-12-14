@@ -1,13 +1,39 @@
 import { render } from 'vitest-browser-svelte';
+import type { ComponentProps } from 'svelte';
 import { expect, test, vi } from 'vitest';
 import { palette } from '$core/harmony';
+import type { Key } from '$core/harmony';
+import type { ChordKind } from '$core/theory';
 import { noteName } from '$core/theory';
 import ChordPalette from './ChordPalette.svelte';
 
-const triads = palette({ tonic: noteName('C'), scale: 'major' }, 'triad').diatonic;
+function props(
+  overrides: { key?: Partial<Key>; kind?: ChordKind } & Partial<
+    ComponentProps<typeof ChordPalette>
+  > = {},
+): ComponentProps<typeof ChordPalette> {
+  const { key, kind = 'triad', ...rest } = overrides;
+  const full: Key = { tonic: noteName('C'), scale: 'major', ...key };
+  const { diatonic, borrowed } = palette(full, kind);
 
-test('shows a button per chord, the hint and the instruction', async () => {
-  const screen = await render(ChordPalette, { chords: triads, disabled: false, onpick: vi.fn() });
+  return {
+    diatonic,
+    borrowed,
+    scale: full.scale,
+    chordKind: kind,
+    disabled: false,
+    onpick: vi.fn(),
+    onkind: vi.fn(),
+    ...rest,
+  };
+}
+
+const KEY: Key = { tonic: noteName('C'), scale: 'major' };
+const button = (screen: Awaited<ReturnType<typeof render>>, name: string) =>
+  screen.getByRole('button', { name, exact: true });
+
+test('shows the diatonic row, the hints and the instruction', async () => {
+  const screen = await render(ChordPalette, props());
 
   for (const label of [
     'C · I',
@@ -18,13 +44,13 @@ test('shows a button per chord, the hint and the instruction', async () => {
     'Am · vi',
     'Bdim · vii°',
   ]) {
-    await expect.element(screen.getByRole('button', { name: label, exact: true })).toBeVisible();
+    await expect.element(button(screen, label)).toBeVisible();
   }
 
   await expect
     .element(
       screen.getByText(
-        "Roman numerals count the chord's step in the key: I is home; capitals are major, small letters minor, ° diminished.",
+        "Roman numerals count the chord's step in the key: I is home; capitals are major, small letters minor, ° diminished, ø half-diminished; ♭ or ♯ means a half step lower or higher than in the major scale.",
       ),
     )
     .toBeVisible();
@@ -33,28 +59,117 @@ test('shows a button per chord, the hint and the instruction', async () => {
     .toBeVisible();
 });
 
-test('calls back with the tapped chord', async () => {
-  const onpick = vi.fn();
-  const screen = await render(ChordPalette, { chords: triads, disabled: false, onpick });
+test('shows the borrowed row with its heading and hint', async () => {
+  const screen = await render(ChordPalette, props());
 
-  await screen.getByRole('button', { name: 'Am · vi', exact: true }).click();
+  await expect.element(screen.getByRole('heading', { name: 'Borrowed chords' })).toBeVisible();
 
-  expect(onpick).toHaveBeenCalledWith(triads[5]);
-});
+  for (const label of ['E♭ · ♭III', 'Fm · iv', 'A♭ · ♭VI', 'B♭ · ♭VII']) {
+    await expect.element(button(screen, label)).toHaveAttribute('data-borrowed');
+  }
 
-test('disables every button when asked', async () => {
-  const screen = await render(ChordPalette, { chords: triads, disabled: true, onpick: vi.fn() });
-
-  await expect.element(screen.getByRole('button', { name: 'C · I', exact: true })).toBeDisabled();
-});
-
-test('follows a changed list of chords', async () => {
-  const screen = await render(ChordPalette, { chords: triads, disabled: false, onpick: vi.fn() });
-
-  await screen.rerender({ chords: triads.slice(0, 2), disabled: false, onpick: vi.fn() });
+  await expect.element(button(screen, 'C · I')).not.toHaveAttribute('data-borrowed');
   await expect
-    .element(screen.getByRole('button', { name: 'F · IV', exact: true }))
-    .not.toBeInTheDocument();
-  await screen.rerender({ chords: [], disabled: false, onpick: vi.fn() });
-  await expect.element(screen.getByRole('button')).not.toBeInTheDocument();
+    .element(
+      screen.getByText(
+        'Borrowed: taken from the parallel minor key, the minor key on the same home note, for a change of colour.',
+      ),
+    )
+    .toBeVisible();
+});
+
+test('names the parallel major for a minor-tonic scale', async () => {
+  const screen = await render(ChordPalette, props({ key: { scale: 'dorian' } }));
+
+  await expect
+    .element(screen.getByText(/parallel major key, the major key on the same home note/))
+    .toBeVisible();
+});
+
+test('relabels the rows as sevenths and marks the kind pressed', async () => {
+  const screen = await render(ChordPalette, props({ kind: 'seventh' }));
+
+  await expect.element(button(screen, 'Cmaj7 · Imaj7')).toBeVisible();
+  await expect.element(button(screen, 'Bm7♭5 · viiø7')).toBeVisible();
+  await expect.element(button(screen, 'Sevenths')).toHaveAttribute('aria-pressed', 'true');
+  await expect.element(button(screen, 'Triads')).toHaveAttribute('aria-pressed', 'false');
+  await expect.element(screen.getByRole('group', { name: 'Chords' })).toBeVisible();
+  await expect
+    .element(screen.getByText('Seventh chords add a fourth note for a richer, jazzier sound.'))
+    .toBeVisible();
+});
+
+test('reports the chosen kind', async () => {
+  const onkind = vi.fn();
+  const screen = await render(ChordPalette, props({ onkind }));
+
+  await button(screen, 'Sevenths').click();
+
+  expect(onkind).toHaveBeenCalledWith('seventh');
+});
+
+test('marks each button with its harmonic function', async () => {
+  const screen = await render(ChordPalette, props());
+
+  await expect.element(button(screen, 'C · I')).toHaveAttribute('data-function', 'tonic');
+  await expect.element(button(screen, 'Dm · ii')).toHaveAttribute('data-function', 'subdominant');
+  await expect.element(button(screen, 'G · V')).toHaveAttribute('data-function', 'dominant');
+  await expect.element(button(screen, 'A♭ · ♭VI')).toHaveAttribute('data-function', 'subdominant');
+});
+
+test('calls back with the tapped chord, borrowed or not', async () => {
+  const onpick = vi.fn();
+  const { diatonic, borrowed } = palette(KEY, 'triad');
+  const screen = await render(ChordPalette, props({ onpick }));
+
+  await button(screen, 'Am · vi').click();
+  await button(screen, 'Fm · iv').click();
+
+  expect(onpick).toHaveBeenNthCalledWith(1, diatonic[5]);
+  expect(onpick).toHaveBeenNthCalledWith(2, borrowed[1]);
+});
+
+test('disables every chord button but not the kind toggle', async () => {
+  const screen = await render(ChordPalette, props({ disabled: true }));
+
+  await expect.element(button(screen, 'C · I')).toBeDisabled();
+  await expect.element(button(screen, 'Fm · iv')).toBeDisabled();
+  await expect.element(button(screen, 'Sevenths')).toBeEnabled();
+});
+
+const FUNCTION_COLOURS = {
+  '--tonic': 'rgb(94, 201, 143)',
+  '--subdominant': 'rgb(232, 194, 90)',
+  '--dominant': 'rgb(240, 122, 122)',
+  '--function-border': '4px',
+  '--border': 'rgb(58, 65, 96)',
+};
+
+function withFunctionColours(): void {
+  for (const [name, value] of Object.entries(FUNCTION_COLOURS)) {
+    document.documentElement.style.setProperty(name, value);
+  }
+}
+
+test('a palette button has a thick left border in its function colour', async () => {
+  withFunctionColours();
+
+  const screen = await render(ChordPalette, props());
+  const one = button(screen, 'C · I').element();
+  const five = button(screen, 'G · V').element();
+
+  expect(getComputedStyle(one).borderLeftColor).toBe(FUNCTION_COLOURS['--tonic']);
+  expect(getComputedStyle(one).borderLeftWidth).toBe('4px');
+  expect(getComputedStyle(five).borderLeftColor).toBe(FUNCTION_COLOURS['--dominant']);
+  expect(getComputedStyle(one).borderTopStyle).toBe('solid');
+});
+
+test('a borrowed palette button has a dashed border', async () => {
+  withFunctionColours();
+
+  const screen = await render(ChordPalette, props());
+  const flatSix = button(screen, 'A♭ · ♭VI').element();
+
+  expect(getComputedStyle(flatSix).borderTopStyle).toBe('dashed');
+  expect(getComputedStyle(flatSix).borderLeftColor).toBe(FUNCTION_COLOURS['--subdominant']);
 });

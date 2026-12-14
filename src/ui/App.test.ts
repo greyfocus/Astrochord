@@ -19,7 +19,7 @@ test('shows the name, the key and every chord', async () => {
   await expect
     .element(
       screen.getByText(
-        "Roman numerals count the chord's step in the key: I is home; capitals are major, small letters minor, ° diminished.",
+        "Roman numerals count the chord's step in the key: I is home; capitals are major, small letters minor, ° diminished, ø half-diminished; ♭ or ♯ means a half step lower or higher than in the major scale.",
       ),
     )
     .toBeVisible();
@@ -51,7 +51,7 @@ test('tapping a chord adds it, plays it and turns the sound on', async () => {
   await tapChord(screen, 'Am · vi');
 
   await expect.element(screen.getByText('Sound on.')).toBeVisible();
-  await expect.element(screen.getByRole('listitem')).toHaveTextContent('Am · vi ×');
+  await expect.element(screen.getByRole('listitem')).toHaveTextContent('Am · vi');
   expect(s.engine.played.map((n) => n.pitch).sort((a, b) => a - b)).toEqual(pitchesOf(Am));
 });
 
@@ -87,8 +87,9 @@ test('Remove deletes the right chip and Clear stops and empties', async () => {
   await tapChord(screen, 'C · I');
   await tapChord(screen, 'F · IV');
   await tapChord(screen, 'G · V');
-  await screen.getByRole('button', { name: 'Remove F, chord 2' }).click();
-  await expect.element(screen.getByRole('listitem').nth(1)).toHaveTextContent('G · V ×');
+  await screen.getByRole('button', { name: 'F · IV, chord 2', exact: true }).click();
+  await screen.getByRole('button', { name: 'Remove F · IV, chord 2' }).click();
+  await expect.element(screen.getByRole('listitem').nth(1)).toHaveTextContent('G · V');
   await screen.getByRole('button', { name: 'Play' }).click();
   await expect.element(screen.getByRole('button', { name: 'Stop' })).toBeVisible();
   await screen.getByRole('button', { name: 'Clear' }).click();
@@ -107,7 +108,7 @@ test('a failing connect still lets the progression grow', async () => {
   await expect
     .element(screen.getByText("Sound couldn't start. You can still build a progression."))
     .toBeVisible();
-  await expect.element(screen.getByRole('listitem')).toHaveTextContent('C · I ×');
+  await expect.element(screen.getByRole('listitem')).toHaveTextContent('C · I');
   await expect.element(screen.getByRole('button', { name: 'Play' })).toBeVisible();
 });
 
@@ -166,7 +167,8 @@ test('removing the last chord while playing puts the button back on Play', async
   await tapChord(screen, 'C · I');
   await screen.getByRole('button', { name: 'Play' }).click();
   await expect.element(screen.getByRole('button', { name: 'Stop' })).toBeVisible();
-  await screen.getByRole('button', { name: 'Remove C, chord 1' }).click();
+  await screen.getByRole('button', { name: 'C · I, chord 1', exact: true }).click();
+  await screen.getByRole('button', { name: 'Remove C · I, chord 1' }).click();
   await expect.element(screen.getByRole('button', { name: 'Play' })).toBeVisible();
   expect(s.player.isPlaying()).toBe(false);
 });
@@ -243,7 +245,8 @@ test('a Play pressed before audio connects does not start after the last chord i
 
   await tapChord(screen, 'C · I');
   await screen.getByRole('button', { name: 'Play' }).click();
-  await screen.getByRole('button', { name: 'Remove C, chord 1' }).click();
+  await screen.getByRole('button', { name: 'C · I, chord 1', exact: true }).click();
+  await screen.getByRole('button', { name: 'Remove C · I, chord 1' }).click();
   await tapChord(screen, 'G · V');
   open(rigOf(s.player, s.wake));
   await expect.element(screen.getByText('Sound on.')).toBeVisible();

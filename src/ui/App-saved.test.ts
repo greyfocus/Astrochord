@@ -23,7 +23,7 @@ test('opens with the saved key, tempo, meter and chords', async () => {
 
   await expect.element(screen.getByText('B♭ natural minor · 120 BPM · 3/4')).toBeVisible();
   await expect.element(screen.getByRole('listitem')).toHaveLength(2);
-  await expect.element(screen.getByRole('listitem').nth(0)).toHaveTextContent('B♭m · i ×');
+  await expect.element(screen.getByRole('listitem').nth(0)).toHaveTextContent('B♭m · i');
 });
 
 test('changing the tempo writes the store', async () => {

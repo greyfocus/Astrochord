@@ -65,7 +65,7 @@
   label {
     display: flex;
     flex-direction: column;
-    gap: 0.25rem;
+    gap: var(--space-xs);
     font-size: var(--small-text);
     color: var(--muted);
   }

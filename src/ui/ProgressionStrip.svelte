@@ -7,12 +7,17 @@
     chords: readonly Chord[];
     /** The index of the chord sounding now, or null. */
     current: number | null;
+    /** The index of the chord chosen for moving or removing, or null. */
+    selected: number | null;
     full: boolean;
+    onselect: (index: number | null) => void;
     onremove: (index: number) => void;
+    onmove: (from: number, to: number) => void;
     onclear: () => void;
   }
 
-  const { chords, current, full, onremove, onclear }: Props = $props();
+  const { chords, current, selected, full, onselect, onremove, onmove, onclear }: Props = $props();
+  const chosen = $derived(selected === null ? undefined : chords[selected]);
 </script>
 
 <section aria-labelledby="progression-title">
@@ -22,21 +27,58 @@
   {:else}
     <ol>
       {#each chords as chord, index (index)}
-        <li class:current={current === index} aria-current={current === index ? 'true' : undefined}>
-          <span>{chordLabel(chord)}</span>
+        <li aria-current={current === index ? 'true' : undefined}>
           <button
             type="button"
-            class="remove"
-            aria-label="Remove {chord.symbol}, chord {index + 1}"
+            class="chip"
+            class:current={current === index}
+            aria-label="{chordLabel(chord)}, chord {index + 1}"
+            aria-pressed={selected === index}
+            data-function={chord.harmonicFunction}
+            data-borrowed={chord.ref.borrowed ? '' : undefined}
             onclick={() => {
-              onremove(index);
+              onselect(selected === index ? null : index);
             }}
           >
-            ×
+            {chordLabel(chord)}
           </button>
         </li>
       {/each}
     </ol>
+    <p class="hint">Tap a chord in your progression to move or remove it.</p>
+    {#if selected !== null && chosen !== undefined}
+      <div class="actions">
+        <button
+          type="button"
+          aria-label="Move {chordLabel(chosen)} earlier"
+          disabled={selected === 0}
+          onclick={() => {
+            onmove(selected, selected - 1);
+          }}
+        >
+          Move earlier
+        </button>
+        <button
+          type="button"
+          aria-label="Move {chordLabel(chosen)} later"
+          disabled={selected === chords.length - 1}
+          onclick={() => {
+            onmove(selected, selected + 1);
+          }}
+        >
+          Move later
+        </button>
+        <button
+          type="button"
+          aria-label="Remove {chordLabel(chosen)}, chord {selected + 1}"
+          onclick={() => {
+            onremove(selected);
+          }}
+        >
+          Remove
+        </button>
+      </div>
+    {/if}
     <button type="button" class="clear" onclick={onclear}>Clear</button>
   {/if}
   {#if full}
@@ -45,44 +87,26 @@
 </section>
 
 <style>
-  h2 {
-    margin: 0 0 var(--space-s);
-    font-size: 1.1rem;
-  }
-
   .note {
     margin: var(--space-s) 0;
     font-size: var(--small-text);
     color: var(--muted);
   }
 
-  ol {
+  ol,
+  .actions {
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-s);
-    margin: 0 0 0.75rem;
+    margin: 0 0 var(--space-m);
     padding: 0;
     list-style: none;
-  }
-
-  li {
-    display: flex;
-    align-items: center;
-    gap: 0.25rem;
-    padding-left: 0.75rem;
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    background: var(--surface);
-  }
-
-  li.current {
-    border-color: var(--accent);
-    background: var(--accent-bg);
   }
 
   button {
     min-width: var(--touch-target);
     min-height: var(--touch-target);
+    padding: var(--space-s) var(--space-m);
     border: 1px solid var(--border);
     border-radius: var(--radius);
     background: var(--surface);
@@ -90,8 +114,38 @@
     font: inherit;
   }
 
-  .remove {
-    border: 0;
-    background: transparent;
+  button:disabled {
+    opacity: var(--disabled-opacity);
+  }
+
+  .chip.current {
+    border-top-color: var(--accent);
+    border-right-color: var(--accent);
+    border-bottom-color: var(--accent);
+    background: var(--accent-bg);
+  }
+
+  .chip[aria-pressed='true'] {
+    outline: 2px solid var(--accent);
+  }
+
+  button[data-function='tonic'] {
+    --function: var(--tonic);
+  }
+
+  button[data-function='subdominant'] {
+    --function: var(--subdominant);
+  }
+
+  button[data-function='dominant'] {
+    --function: var(--dominant);
+  }
+
+  button[data-function] {
+    border-left: var(--function-border) solid var(--function);
+  }
+
+  button[data-borrowed] {
+    border-style: dashed;
   }
 </style>

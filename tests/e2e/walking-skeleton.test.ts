@@ -2,7 +2,6 @@ import { expect, test, type Page } from '@playwright/test';
 import { collectErrors, horizontalOverflow } from './helpers.ts';
 
 const MAX_CHORDS = 8; // the state module's cap; a unit test pins it
-const CHORD = /^[A-G][a-z]* · [IViv°]+$/;
 
 async function countAudioContexts(page: Page): Promise<void> {
   await page.addInitScript(() => {
@@ -73,7 +72,9 @@ test('taps chords, then loops and stops them', async ({ page }) => {
 });
 
 test('fills, removes and clears the progression', async ({ page }) => {
-  const palette = page.getByRole('button', { name: CHORD });
+  // The diatonic row only: the borrowed buttons are dashed, and [aria-pressed]
+  // excludes the progression chips and the Triads/Sevenths toggle.
+  const palette = page.locator('button[data-function]:not([data-borrowed], [aria-pressed])');
 
   await addChords(page, MAX_CHORDS);
   await expect(page.getByText('Eight chords is the most.')).toBeVisible();
@@ -81,10 +82,8 @@ test('fills, removes and clears the progression', async ({ page }) => {
   await expect(palette).toHaveCount(7);
 
   for (const button of await palette.all()) await expect(button).toBeDisabled();
-  await page
-    .getByRole('button', { name: /^Remove / })
-    .first()
-    .click();
+  await page.getByRole('button', { name: 'C · I, chord 1', exact: true }).click();
+  await page.getByRole('button', { name: 'Remove C · I, chord 1', exact: true }).click();
   await expect(page.getByRole('listitem')).toHaveCount(MAX_CHORDS - 1);
   await expect(page.getByText('Eight chords is the most.')).toHaveCount(0);
 
@@ -115,10 +114,8 @@ test('edits the progression while it plays', async ({ page }) => {
   await tap(page, 'Am · vi');
   await expect(chips).toHaveCount(4);
   await expect(page.getByRole('button', { name: 'Stop', exact: true })).toBeVisible();
-  await chips
-    .and(page.locator('[aria-current="true"]'))
-    .getByRole('button', { name: /^Remove/ })
-    .click();
+  await chips.and(page.locator('[aria-current="true"]')).getByRole('button').click();
+  await page.getByRole('button', { name: /^Remove / }).click();
   await expect(chips).toHaveCount(3);
   await expect(page.locator('[aria-current="true"]')).toHaveCount(1);
   await tap(page, 'Clear');

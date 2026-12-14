@@ -435,7 +435,7 @@ Behaviour:
 - Tapping a palette chord adds `chord.ref` (so `seventh` and `borrowed` come from the button).
 - Remove and move while playing call `arrangementChanged(followRemoval(index, meter))` or `arrangementChanged(followMove(from, to, meter))`: the sounding chord carries on, and the highlight follows it.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 - `ChordPalette.test.ts`: in C major, the borrowed row shows `E♭ · ♭III`, `Fm · iv`, `A♭ · ♭VI`, `B♭ · ♭VII` under the heading; `Sevenths` relabels the diatonic row `Cmaj7 · Imaj7` … `Bm7♭5 · viiø7`; each button's `data-function` matches its degree; in C dorian the hint says "parallel major key".
 - `ProgressionStrip.test.ts`: a borrowed chip has `data-borrowed`; chips are named `C · I, chord 1` and so on; tapping a chip selects it (`aria-pressed`); the action row appears; `Move … earlier` is disabled on the first chip and `Move … later` on the last; the callbacks receive the index.
@@ -446,13 +446,13 @@ Behaviour:
   - Tapping `Fm · iv` adds a borrowed chip with the dashed style, and `Sevenths` then `G7 · V7` adds a four-note chord (fake `played`).
   - While C–G plays, pressing `Sevenths` hands no new notes to the engine beyond the loop's own, and the chips are unchanged.
 
-- [ ] **Step 2: Run to verify they fail**
+- [x] **Step 2: Run to verify they fail**
 
 Run: `npx vitest run --project component`. Expected: FAIL.
 
-- [ ] **Step 3: Implement.**
+- [x] **Step 3: Implement.**
 
-- [ ] **Step 4: Verify and commit**
+- [x] **Step 4: Verify and commit**
 
 Run: `npm run check && npm run test:e2e`. Commit: `Colour chords by function and reorder the progression`.
 
