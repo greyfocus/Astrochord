@@ -561,6 +561,6 @@ Run: `npm run test:e2e`. Expected first: FAIL only where earlier tasks left gaps
 
 Get a fresh reviewer (ADR 0014) to check the whole branch against this plan, the spec, ADRs 0006, 0011, 0012, 0022, 0023 and 0024 and the Review Focus, looking especially for pieces missing between tasks. Fix every finding (ADR 0017), and have the fixes re-reviewed. Tick this plan's remaining boxes in the last commit.
 
-- [ ] **Step 5: Push and open the PR** (controller)
+- [x] **Step 5: Push and open the PR** (controller)
 
 Run `git push -u origin v1-parts-and-visuals`, and confirm that both CI jobs pass. Open the PR to `main` with the merge method **merge commit**. Its description asks the owner to try on an iPhone: each voicing and pattern while the loop plays; the arpeggiator at 1/16 over 3 octaves with a spread voicing and *Pulse* (listening for gaps); the three sounds; reading a bar from the step grid into a step sequencer; and the page at 320 px.
