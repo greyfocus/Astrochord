@@ -1,8 +1,8 @@
 <script lang="ts">
   import { arrangePreview, arrangeProgression } from '$core/arrangement';
   import { BLOCK_PATTERN } from '$core/rhythm';
-  import { majorTriads, noteName } from '$core/theory';
-  import type { Triad } from '$core/theory';
+  import { noteName, scaleChords } from '$core/theory';
+  import type { ScaleChord } from '$core/theory';
   import { DEFAULT_TEMPO, STEPS_PER_BAR } from '$core/time';
   import { addChord, isFull, removeChord } from '$state/progression';
   import type { Progression } from '$state/progression';
@@ -19,7 +19,7 @@
   // svelte-ignore state_referenced_locally
   const link = new AudioLink(connectAudio);
   const TONIC = noteName('C');
-  const triads = majorTriads(TONIC);
+  const triads = scaleChords(TONIC, 'major', 'triad');
   const STATUS_TEXT: Record<AudioStatus, string> = {
     off: 'Sound starts with your first tap.',
     starting: 'Starting sound…',
@@ -36,7 +36,7 @@
 
   const chords = $derived(progression.map((degree) => triadOf(degree)));
 
-  function triadOf(degree: Triad['degree']): Triad {
+  function triadOf(degree: ScaleChord['degree']): ScaleChord {
     const found = triads.find((t) => t.degree === degree);
 
     if (found === undefined) throw new RangeError(`No chord for degree ${String(degree)}`);
@@ -48,7 +48,7 @@
     return arrangeProgression({ chords, sound: rig.sound, pattern: BLOCK_PATTERN });
   }
 
-  function pick(triad: Triad): void {
+  function pick(triad: ScaleChord): void {
     const pending = link.get();
 
     if (isFull(progression)) return;

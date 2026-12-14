@@ -2,7 +2,7 @@ import type { Pattern } from '$core/rhythm';
 import { BLOCK_PATTERN } from '$core/rhythm';
 import type { Articulation, SoundId, SoundInfo, Velocity } from '$core/sound';
 import { closeVoicing } from '$core/voicing';
-import type { Midi, Triad } from '$core/theory';
+import type { Midi, ScaleChord } from '$core/theory';
 import { step, stepCount, STEPS_PER_BAR } from '$core/time';
 import type { Step, StepCount } from '$core/time';
 
@@ -38,7 +38,7 @@ function byStepThenPitch(a: NoteEvent, b: NoteEvent): number {
 }
 
 function barEvents(
-  chord: Triad,
+  chord: ScaleChord,
   bar: number,
   sound: SoundInfo,
   pattern: Pattern,
@@ -59,7 +59,7 @@ function barEvents(
 
 /** One bar per chord, played with the pattern. */
 export function arrangeProgression(input: {
-  chords: readonly Triad[];
+  chords: readonly ScaleChord[];
   sound: SoundInfo;
   pattern: Pattern;
 }): Sequence {
@@ -73,7 +73,7 @@ export function arrangeProgression(input: {
 }
 
 /** The chord once, from step 0, for half a bar. */
-export function arrangePreview(input: { chord: Triad; sound: SoundInfo }): Sequence {
+export function arrangePreview(input: { chord: ScaleChord; sound: SoundInfo }): Sequence {
   const { chord, sound } = input;
 
   return { events: barEvents(chord, 0, sound, PREVIEW_PATTERN), length: PREVIEW_LENGTH };

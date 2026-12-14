@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
-import { majorTriads, midi, noteName, pitchClass } from '$core/theory';
-import type { Degree, Midi, Triad } from '$core/theory';
+import { midi, noteName, pitchClass, scaleChords } from '$core/theory';
+import type { Degree, Midi, ScaleChord } from '$core/theory';
 
 import { closeVoicing } from '.';
 
-const triads = majorTriads(noteName('C'));
+const triads = scaleChords(noteName('C'), 'major', 'triad');
 
-function degree(n: Degree): Triad {
+function degree(n: Degree): ScaleChord {
   const triad = triads.find((t) => t.degree === n);
 
   if (triad === undefined) throw new Error(`No triad ${String(n)}`);

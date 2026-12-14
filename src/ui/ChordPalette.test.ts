@@ -1,9 +1,9 @@
 import { render } from 'vitest-browser-svelte';
 import { expect, test, vi } from 'vitest';
-import { majorTriads, noteName } from '$core/theory';
+import { noteName, scaleChords } from '$core/theory';
 import ChordPalette from './ChordPalette.svelte';
 
-const triads = majorTriads(noteName('C'));
+const triads = scaleChords(noteName('C'), 'major', 'triad');
 
 test('shows a button per chord, the hint and the instruction', async () => {
   const screen = await render(ChordPalette, { triads, disabled: false, onpick: vi.fn() });

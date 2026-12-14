@@ -1,5 +1,5 @@
 import { MIDDLE_C, SEMITONES_PER_OCTAVE, midi, pitchClass } from '$core/theory';
-import type { Midi, MidiRange, Triad } from '$core/theory';
+import type { Midi, MidiRange, ScaleChord } from '$core/theory';
 
 /** Semitones up from `from` to the nearest pitch of class `pc`, 0 to 11. */
 function semitonesUp(from: number, pc: number): number {
@@ -10,8 +10,8 @@ function nextAbove(previous: number, pc: number): number {
   return previous + 1 + semitonesUp(previous + 1, pc);
 }
 
-function stack(triad: Triad): number[] {
-  const [root, ...rest] = triad.notes;
+function stack(chord: ScaleChord): number[] {
+  const [root, ...rest] = chord.notes;
   let previous = MIDDLE_C + pitchClass(root);
   const notes = [previous];
 
@@ -27,9 +27,9 @@ function shifted(notes: readonly number[], octaves: number): number[] {
   return notes.map((n) => n + octaves * SEMITONES_PER_OCTAVE);
 }
 
-/** The triad in close position, root first, kept within the sound's range. */
-export function closeVoicing(triad: Triad, range: MidiRange): readonly Midi[] {
-  const stacked = stack(triad);
+/** The chord in close position, root first, kept within the sound's range. */
+export function closeVoicing(chord: ScaleChord, range: MidiRange): readonly Midi[] {
+  const stacked = stack(chord);
   const down = Math.max(0, Math.ceil((Math.max(...stacked) - range.high) / SEMITONES_PER_OCTAVE));
   const lowered = shifted(stacked, -down);
   const up = Math.max(0, Math.ceil((range.low - Math.min(...lowered)) / SEMITONES_PER_OCTAVE));
@@ -37,7 +37,7 @@ export function closeVoicing(triad: Triad, range: MidiRange): readonly Midi[] {
 
   if (Math.max(...notes) > range.high) {
     throw new RangeError(
-      `No octave of ${triad.symbol} fits ${String(range.low)} to ${String(range.high)}`,
+      `No octave of ${chord.symbol} fits ${String(range.low)} to ${String(range.high)}`,
     );
   }
 
