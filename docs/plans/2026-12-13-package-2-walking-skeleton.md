@@ -646,7 +646,7 @@ Commit: `Wire the sound engine into the page`.
 
 Get a fresh reviewer (ADR 0014) to check the whole branch against this plan, the spec and ADRs 0021 and 0022, looking especially for pieces missing between tasks. Fix every finding, and have the fixes re-reviewed. Tick this plan's remaining boxes in the last commit.
 
-- [ ] **Step 7: Push and open the PR** (controller)
+- [x] **Step 7: Push and open the PR** (controller)
 
 Run `git push -u origin v1-walking-skeleton`, and confirm that both CI jobs pass. Open the PR to `main` with the merge method **merge commit**. Its description asks the owner to open the Cloudflare preview on an iPhone and check three things:
 - tapping a chord plays it;
