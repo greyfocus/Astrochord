@@ -1,0 +1,62 @@
+import type { Random } from '$core/random';
+import { velocity } from '$core/sound';
+import { beatLength, duration, step, stepCount, stepsPerBar } from '$core/time';
+import type { Meter, StepCount } from '$core/time';
+import type { MidiRange } from '$core/theory';
+import type { VoicedChord } from '$core/voicing';
+
+import { toneIndex } from './modes';
+import { arpTones } from './tones';
+import type { ArpGate, ArpNote, ArpRate, ArpSettings } from './types';
+
+/** The seed the arrangement combines with each bar's index. */
+export const ARP_SEED = 1;
+
+const ARP_VELOCITY = velocity(0.7);
+const ARP_ACCENT_VELOCITY = velocity(0.8);
+
+/** Steps between notes. */
+const RATE_STEPS: Record<ArpRate, StepCount> = {
+  '1/4': stepCount(4),
+  '1/8': stepCount(2),
+  '1/16': stepCount(1),
+};
+
+/** The part of the time between notes that a note sounds. */
+const GATE_FRACTION: Record<ArpGate, number> = { short: 0.25, normal: 0.5, long: 1 };
+
+export interface ArpeggiateInput {
+  readonly chord: VoicedChord;
+  readonly meter: Meter;
+  readonly settings: ArpSettings;
+  readonly range: MidiRange;
+  readonly random: Random;
+}
+
+/** One bar of arpeggio notes for a chord. */
+export function arpeggiate(input: ArpeggiateInput): readonly ArpNote[] {
+  const { chord, meter, settings, range, random } = input;
+  const tones = arpTones(chord, settings.octaves, range);
+  const gap = RATE_STEPS[settings.rate];
+  const length = duration(gap * GATE_FRACTION[settings.gate]);
+  const slots = Math.floor(stepsPerBar(meter) / gap);
+
+  return Array.from({ length: slots }, (_, slot) => {
+    const at = slot * gap;
+    const index = toneIndex(settings.mode, tones.length, slot, random);
+    const note = tones[index];
+
+    if (note === undefined) {
+      throw new RangeError(
+        `No tone ${String(index)} among ${String(tones.length)} (${settings.mode})`,
+      );
+    }
+
+    return {
+      step: step(at),
+      length,
+      note,
+      velocity: at % beatLength(meter) === 0 ? ARP_ACCENT_VELOCITY : ARP_VELOCITY,
+    };
+  });
+}
