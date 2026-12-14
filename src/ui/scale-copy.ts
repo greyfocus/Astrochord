@@ -1,0 +1,19 @@
+import type { ScaleName } from '$core/theory';
+
+export const SCALE_LABELS: Readonly<Record<ScaleName, string>> = {
+  major: 'Major',
+  minor: 'Natural minor',
+  dorian: 'Dorian',
+  mixolydian: 'Mixolydian',
+  lydian: 'Lydian',
+  phrygian: 'Phrygian',
+};
+
+export const SCALE_HINTS: Readonly<Record<ScaleName, string>> = {
+  major: 'Major: bright and settled.',
+  minor: 'Natural minor: darker and more serious.',
+  dorian: 'Dorian: minor, with a brighter sixth note.',
+  mixolydian: 'Mixolydian: major, with a relaxed, bluesy seventh.',
+  lydian: 'Lydian: major, with a dreamy raised fourth.',
+  phrygian: 'Phrygian: minor, with a dark, tense second.',
+};

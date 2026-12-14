@@ -3,14 +3,14 @@ import { expect, test, vi } from 'vitest';
 import { DEFAULT_METER, DEFAULT_TEMPO, secondsPerStep, stepsPerBar } from '$core/time';
 import { START_DELAY } from '$playback/player';
 import { G, C, pitchesOf } from '$playback/fake-engine';
-import { setup, tapChord } from './app-fixtures';
+import { memoryStore, setup, tapChord } from './app-fixtures';
 import App from './App.svelte';
 
 const BAR = secondsPerStep(DEFAULT_TEMPO) * stepsPerBar(DEFAULT_METER);
 
 test('while playing, a tapped chord joins the loop in the next bar', async () => {
   const s = setup();
-  const screen = await render(App, { connectAudio: s.connectAudio });
+  const screen = await render(App, { connectAudio: s.connectAudio, store: memoryStore() });
 
   await tapChord(screen, 'C · I');
   await screen.getByRole('button', { name: 'Play' }).click();
@@ -32,7 +32,7 @@ test('while playing, a tapped chord joins the loop in the next bar', async () =>
 
 test('removing the sounding chord while playing lets the next take its place', async () => {
   const s = setup();
-  const screen = await render(App, { connectAudio: s.connectAudio });
+  const screen = await render(App, { connectAudio: s.connectAudio, store: memoryStore() });
 
   await tapChord(screen, 'C · I');
   await tapChord(screen, 'F · IV');

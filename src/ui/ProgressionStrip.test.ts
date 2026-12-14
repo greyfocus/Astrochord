@@ -1,10 +1,11 @@
 import { render } from 'vitest-browser-svelte';
 import type { ComponentProps } from 'svelte';
 import { expect, test, vi } from 'vitest';
-import { noteName, scaleChords } from '$core/theory';
+import { palette } from '$core/harmony';
+import { noteName } from '$core/theory';
 import ProgressionStrip from './ProgressionStrip.svelte';
 
-const triads = scaleChords(noteName('C'), 'major', 'triad');
+const triads = palette({ tonic: noteName('C'), scale: 'major' }, 'triad').diatonic;
 
 function triad(degree: number) {
   const found = triads.find((t) => t.degree === degree);

@@ -1,10 +1,10 @@
 <script lang="ts">
-  import type { ScaleChord } from '$core/theory';
+  import type { Chord } from '$core/harmony';
 
   import { chordLabel } from './chord-label.js';
 
   interface Props {
-    chords: readonly ScaleChord[];
+    chords: readonly Chord[];
     /** The index of the chord sounding now, or null. */
     current: number | null;
     full: boolean;
