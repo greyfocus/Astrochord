@@ -80,6 +80,13 @@
     border: 1px solid var(--border);
   }
 
+  /* An edge in the roll's own colour parts notes that follow on at one pitch. */
+  rect {
+    stroke: var(--surface);
+    stroke-width: 1;
+    vector-effect: non-scaling-stroke;
+  }
+
   rect[data-part='chords'] {
     fill: var(--chord-part);
   }
