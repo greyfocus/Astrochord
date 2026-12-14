@@ -89,11 +89,12 @@ describe('arrangeProgression', () => {
 describe('event order', () => {
   it('sorts events by step, then pitch, whatever the order of the hits', () => {
     const pattern: Pattern = {
+      id: 'block',
       name: 'Backwards',
       meter: '4/4',
       hits: [
-        { step: step(8), length: stepCount(4), velocity: velocity(0.8) },
-        { step: step(0), length: stepCount(4), velocity: velocity(0.8) },
+        { step: step(8), length: stepCount(4), velocity: velocity(0.8), voices: 'all' },
+        { step: step(0), length: stepCount(4), velocity: velocity(0.8), voices: 'all' },
       ],
     };
     const { events } = arrangeProgression({ chords: [degree(1)], sound: wide, pattern });
