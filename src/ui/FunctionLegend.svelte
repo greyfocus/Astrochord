@@ -29,17 +29,6 @@
     width: 1rem;
     height: 1rem;
     border-radius: var(--space-xs);
-  }
-
-  .swatch[data-function='tonic'] {
-    background: var(--tonic);
-  }
-
-  .swatch[data-function='subdominant'] {
-    background: var(--subdominant);
-  }
-
-  .swatch[data-function='dominant'] {
-    background: var(--dominant);
+    background: var(--function);
   }
 </style>

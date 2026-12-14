@@ -44,26 +44,35 @@
     `${displayName(studio.key.tonic)} ${SCALE_LABELS[settings.scale].toLowerCase()} · ${String(settings.tempo)} BPM · ${settings.meter}`,
   );
 
+  /** The player hears about a change only when it changed the saved state. */
+  function whenChanged(changed: boolean, notify: () => void): void {
+    if (changed) notify();
+  }
+
   function changeTonic(tonic: PitchClass): void {
-    studio.setTonic(tonic);
-    conductor.arrangementChanged();
+    whenChanged(studio.setTonic(tonic), () => {
+      conductor.arrangementChanged();
+    });
   }
 
   function changeScale(scale: ScaleName): void {
-    studio.setScale(scale);
-    conductor.arrangementChanged();
+    whenChanged(studio.setScale(scale), () => {
+      conductor.arrangementChanged();
+    });
   }
 
   function changeMeter(meter: Meter): void {
     const before = settings.meter;
 
-    studio.setMeter(meter);
-    conductor.arrangementChanged(followMeter(before, meter));
+    whenChanged(studio.setMeter(meter), () => {
+      conductor.arrangementChanged(followMeter(before, meter));
+    });
   }
 
   function changeTempo(tempo: Bpm): void {
-    studio.setTempo(tempo);
-    conductor.tempoChanged();
+    whenChanged(studio.setTempo(tempo), () => {
+      conductor.tempoChanged();
+    });
   }
 
   function tap(chord: Chord): void {
@@ -75,18 +84,21 @@
   }
 
   function clear(): void {
-    studio.clear();
-    conductor.arrangementChanged();
+    whenChanged(studio.clear(), () => {
+      conductor.arrangementChanged();
+    });
   }
 
   function remove(index: number): void {
-    studio.remove(index);
-    conductor.arrangementChanged(followRemoval(index, settings.meter));
+    whenChanged(studio.remove(index), () => {
+      conductor.arrangementChanged(followRemoval(index, settings.meter));
+    });
   }
 
   function move(from: number, to: number): void {
-    studio.move(from, to);
-    conductor.arrangementChanged(followMove(from, to, settings.meter));
+    whenChanged(studio.move(from, to), () => {
+      conductor.arrangementChanged(followMove(from, to, settings.meter));
+    });
   }
 
   function select(index: number | null): void {
@@ -170,6 +182,18 @@
     --function-border: 4px;
     --heading-size: 1.1rem;
     --disabled-opacity: 0.5;
+  }
+
+  :global([data-function='tonic']) {
+    --function: var(--tonic);
+  }
+
+  :global([data-function='subdominant']) {
+    --function: var(--subdominant);
+  }
+
+  :global([data-function='dominant']) {
+    --function: var(--dominant);
   }
 
   :global(html),

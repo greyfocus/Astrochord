@@ -129,18 +129,6 @@
     outline: 2px solid var(--accent);
   }
 
-  button[data-function='tonic'] {
-    --function: var(--tonic);
-  }
-
-  button[data-function='subdominant'] {
-    --function: var(--subdominant);
-  }
-
-  button[data-function='dominant'] {
-    --function: var(--dominant);
-  }
-
   button[data-function] {
     border-left: var(--function-border) solid var(--function);
   }

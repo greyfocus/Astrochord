@@ -1,6 +1,7 @@
 <script lang="ts">
   import { parallelScale } from '$core/harmony';
   import type { Chord } from '$core/harmony';
+  import { CHORD_KINDS } from '$core/theory';
   import type { ChordKind, ScaleName } from '$core/theory';
 
   import { chordLabel } from './chord-label.js';
@@ -16,10 +17,10 @@
   }
 
   const { diatonic, borrowed, scale, chordKind, disabled, onpick, onkind }: Props = $props();
-  const KINDS = [
-    { kind: 'triad', label: 'Triads' },
-    { kind: 'seventh', label: 'Sevenths' },
-  ] as const;
+  const KIND_LABELS: Readonly<Record<ChordKind, string>> = {
+    triad: 'Triads',
+    seventh: 'Sevenths',
+  };
   const parallel = $derived(
     parallelScale(scale) === 'minor'
       ? 'parallel minor key, the minor key on the same home note'
@@ -29,7 +30,7 @@
 
 <section aria-labelledby="palette-hint">
   <div class="kinds" role="group" aria-label="Chords">
-    {#each KINDS as { kind, label } (kind)}
+    {#each CHORD_KINDS as kind (kind)}
       <button
         type="button"
         aria-pressed={chordKind === kind}
@@ -37,11 +38,13 @@
           onkind(kind);
         }}
       >
-        {label}
+        {KIND_LABELS[kind]}
       </button>
     {/each}
   </div>
-  <p class="hint">Seventh chords add a fourth note for a richer, jazzier sound.</p>
+  <p class="hint">
+    Triads are three-note chords; seventh chords add a fourth note for a richer, jazzier sound.
+  </p>
   <p class="hint">
     Roman numerals count the chord's step in the key: I is home; capitals are major, small letters
     minor, ° diminished, ø half-diminished; ♭ or ♯ means a half step lower or higher than in the
@@ -105,18 +108,6 @@
 
   button:disabled {
     opacity: var(--disabled-opacity);
-  }
-
-  button[data-function='tonic'] {
-    --function: var(--tonic);
-  }
-
-  button[data-function='subdominant'] {
-    --function: var(--subdominant);
-  }
-
-  button[data-function='dominant'] {
-    --function: var(--dominant);
   }
 
   button[data-function] {

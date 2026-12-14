@@ -1,7 +1,7 @@
-import { scaleChords } from '$core/theory';
+import { parallelScale, scaleChords } from '$core/theory';
 import type { ChordKind } from '$core/theory';
 
-import { borrowedDegrees, normaliseRef, parallelScale } from './borrowed';
+import { borrowedDegrees, normaliseRef } from './borrowed';
 import { functionOf } from './function';
 import type { Chord, ChordRef, Key } from './types';
 

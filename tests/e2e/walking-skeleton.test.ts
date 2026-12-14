@@ -4,10 +4,9 @@ import {
   contextCount,
   countAudioContexts,
   horizontalOverflow,
+  MAX_CHORDS,
   tap,
 } from './helpers.ts';
-
-const MAX_CHORDS = 8; // the state module's cap; a unit test pins it
 
 async function addChords(page: Page, count: number): Promise<void> {
   for (let i = 0; i < count; i += 1) await tap(page, 'C · I');

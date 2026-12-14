@@ -7,7 +7,6 @@ import {
   METERS,
   SLOWEST_TEMPO,
   TEMPO_STEP,
-  STEPS_PER_BEAT,
   bpm,
   seconds,
   secondsPerStep,
@@ -24,8 +23,7 @@ describe('secondsPerStep', () => {
 });
 
 describe('constants', () => {
-  it('has the beat length, tempo step, default meter and default tempo', () => {
-    expect(STEPS_PER_BEAT).toBe(4);
+  it('has the tempo step, default meter and default tempo', () => {
     expect(TEMPO_STEP).toBe(1);
     expect(DEFAULT_METER).toBe('4/4');
     expect(DEFAULT_TEMPO).toBe(96);

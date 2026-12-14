@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { noteName } from '$core/theory';
 import type { ChordKind, ScaleName } from '$core/theory';
 
-import { borrowedDegrees, parallelScale } from './borrowed';
+import { borrowedDegrees } from './borrowed';
 import { palette } from './palette';
 
 const row = (tonic: string, scale: ScaleName, kind: ChordKind) =>
@@ -63,14 +63,9 @@ describe('borrowed refs', () => {
   );
 });
 
-describe('borrowedDegrees and parallelScale', () => {
+describe('borrowedDegrees', () => {
   it('lists the degrees of each scale', () => {
     expect(borrowedDegrees('dorian')).toEqual([1, 5]);
     expect(borrowedDegrees('mixolydian')).toEqual([3, 4, 6]);
-  });
-
-  it('names the parallel scale', () => {
-    expect(parallelScale('lydian')).toBe('minor');
-    expect(parallelScale('phrygian')).toBe('major');
   });
 });

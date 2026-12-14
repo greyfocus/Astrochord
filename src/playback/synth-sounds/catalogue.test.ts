@@ -1,7 +1,20 @@
 import { describe, expect, it } from 'vitest';
-import { noteName, scaleChords } from '$core/theory';
+import { palette } from '$core/harmony';
+import { CHORD_KINDS, PITCH_CLASSES, SCALE_NAMES, tonicOf } from '$core/theory';
 import { closeVoicing } from '$core/voicing';
 import { SYNTH_SOUNDS } from '.';
+
+function everyChord() {
+  return SCALE_NAMES.flatMap((scale) =>
+    PITCH_CLASSES.flatMap((pc) =>
+      CHORD_KINDS.flatMap((kind) => {
+        const { diatonic, borrowed } = palette({ tonic: tonicOf(pc, scale), scale }, kind);
+
+        return [...diatonic, ...borrowed];
+      }),
+    ),
+  );
+}
 
 describe('SYNTH_SOUNDS', () => {
   it('has unique ids', () => {
@@ -19,13 +32,13 @@ describe('SYNTH_SOUNDS', () => {
   });
 
   it.each(SYNTH_SOUNDS.map((s) => [s.id, s] as const))(
-    '%s voices every C-major triad within its range',
+    '%s voices every palette chord of every key and scale within its range',
     (_id, sound) => {
-      for (const triad of scaleChords(noteName('C'), 'major', 'triad')) {
-        const notes = closeVoicing(triad, sound.range);
+      for (const chord of everyChord()) {
+        const notes = closeVoicing(chord, sound.range);
 
-        expect(Math.min(...notes)).toBeGreaterThanOrEqual(sound.range.low);
-        expect(Math.max(...notes)).toBeLessThanOrEqual(sound.range.high);
+        expect(Math.min(...notes), chord.symbol).toBeGreaterThanOrEqual(sound.range.low);
+        expect(Math.max(...notes), chord.symbol).toBeLessThanOrEqual(sound.range.high);
       }
     },
   );

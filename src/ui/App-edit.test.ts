@@ -1,19 +1,13 @@
 import { render } from 'vitest-browser-svelte';
 import { expect, test, vi } from 'vitest';
-import { arrangePreview } from '$core/arrangement';
 import { noteName, scaleChords } from '$core/theory';
-import { DEFAULT_METER, DEFAULT_TEMPO, secondsPerStep, stepsPerBar } from '$core/time';
 import { START_DELAY } from '$playback/player';
-import { G, C, Am, TEST_SOUND, pitchesOf } from '$playback/fake-engine';
-import { memoryStore, setup, tapChord } from './app-fixtures';
+import { G, C, Am, pitchesOf } from '$playback/fake-engine';
+import { BAR, IN_BAR_2, chip, chordPitches, memoryStore, setup, tapChord } from './app-fixtures';
+import type { Screen } from './app-fixtures';
 import App from './App.svelte';
 
-const BAR = secondsPerStep(DEFAULT_TEMPO) * stepsPerBar(DEFAULT_METER);
-const IN_BAR_2 = START_DELAY + BAR + 0.05;
 const IN_BAR_3 = START_DELAY + 2 * BAR + 0.05;
-const chip = (screen: Screen, name: string) => screen.getByRole('button', { name, exact: true });
-
-type Screen = Awaited<ReturnType<typeof render>>;
 
 /** Plays C, G, Am and ticks into the bar of the chord at `sounding`. */
 async function playThree(screen: Screen, s: ReturnType<typeof setup>, sounding: 1 | 2) {
@@ -121,9 +115,7 @@ test('a seventh chord adds four notes', async () => {
 
   if (seventh === undefined) throw new RangeError('No G7 in C major');
 
-  const voiced = arrangePreview({ chord: seventh, sound: TEST_SOUND, meter: DEFAULT_METER })
-    .events.map((e) => e.pitch)
-    .sort((a, b) => a - b);
+  const voiced = chordPitches(seventh);
 
   await vi.waitFor(() => {
     expect(s.engine.played.map((n) => n.pitch).sort((a, b) => a - b)).toEqual(voiced);

@@ -1,7 +1,7 @@
 import { normaliseRef } from '$core/harmony';
 import type { ChordRef } from '$core/harmony';
-import { PITCH_CLASSES, SCALE_NAMES } from '$core/theory';
-import type { ChordKind, Degree, ScaleName } from '$core/theory';
+import { CHORD_KINDS, PITCH_CLASSES, SCALE_NAMES } from '$core/theory';
+import type { Degree, ScaleName } from '$core/theory';
 import { bpm, FASTEST_TEMPO, METERS, SLOWEST_TEMPO, TEMPO_STEP, type Bpm } from '$core/time';
 import { MAX_CHORDS } from '$state/progression';
 import type { Progression } from '$state/progression';
@@ -20,7 +20,6 @@ export const SAVE_VERSION = 1;
 
 export const DEFAULT_STATE: SavedState = { settings: DEFAULT_SETTINGS, progression: [] };
 
-const CHORD_KINDS: readonly ChordKind[] = ['triad', 'seventh'];
 const DEGREES: Readonly<Record<Degree, true>> = {
   1: true,
   2: true,

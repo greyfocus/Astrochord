@@ -1,9 +1,7 @@
-import { noteName, scaleChords } from '$core/theory';
+import { hasMajorTonic, noteName, parallelScale, scaleChords } from '$core/theory';
 import type { Degree, ScaleName } from '$core/theory';
 
 import type { ChordRef } from './types';
-
-const MAJOR_TONIC_SCALES: readonly ScaleName[] = ['major', 'lydian', 'mixolydian'];
 
 const CANDIDATES_FROM_MINOR: Readonly<Record<Degree, boolean>> = {
   1: false,
@@ -25,17 +23,8 @@ const CANDIDATES_FROM_MAJOR: Readonly<Record<Degree, boolean>> = {
   7: false,
 };
 
-// Triad qualities per degree do not depend on the tonic; C avoids double accidentals in the comparison.
+// A degree's chord, root and quality relative to the tonic, is the same in every key; C avoids double accidentals in the comparison.
 const REFERENCE_TONIC = noteName('C');
-
-export function hasMajorTonic(scale: ScaleName): boolean {
-  return MAJOR_TONIC_SCALES.includes(scale);
-}
-
-/** The scale a scale borrows from: the parallel natural minor, or the parallel major. */
-export function parallelScale(scale: ScaleName): 'major' | 'minor' {
-  return hasMajorTonic(scale) ? 'minor' : 'major';
-}
 
 /** The degrees of the borrowed row: the same for triads and sevenths. */
 export function borrowedDegrees(scale: ScaleName): readonly Degree[] {

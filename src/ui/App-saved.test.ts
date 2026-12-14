@@ -41,8 +41,8 @@ test('changing the tempo writes the store', async () => {
 test('changing key, scale and meter updates the header', async () => {
   const screen = await render(App, { connectAudio: setup().connectAudio, store: null });
 
-  await screen.getByRole('combobox', { name: 'Key' }).selectOptions('E♭');
-  await screen.getByRole('combobox', { name: 'Scale' }).selectOptions('Lydian');
+  await screen.getByRole('combobox', { name: 'Key', exact: true }).selectOptions('E♭');
+  await screen.getByRole('combobox', { name: 'Scale', exact: true }).selectOptions('Lydian');
   await screen.getByRole('button', { name: '6/8' }).click();
   await expect.element(screen.getByText('E♭ lydian · 96 BPM · 6/8')).toBeVisible();
 });

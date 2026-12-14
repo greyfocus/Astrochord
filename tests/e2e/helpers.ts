@@ -44,7 +44,15 @@ export function contextCount(page: Page): Promise<number> {
   return page.evaluate(() => (window as unknown as { __contexts: number }).__contexts);
 }
 
+/** The most chords a progression holds; the state module's cap, pinned by a unit test. */
+export const MAX_CHORDS = 8;
+
+/** The button with exactly this accessible name. */
+export function button(page: Page, name: string) {
+  return page.getByRole('button', { name, exact: true });
+}
+
 /** Presses the button with exactly this accessible name. */
 export async function tap(page: Page, name: string): Promise<void> {
-  await page.getByRole('button', { name, exact: true }).click();
+  await button(page, name).click();
 }
