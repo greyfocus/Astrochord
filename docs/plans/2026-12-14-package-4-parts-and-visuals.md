@@ -473,20 +473,20 @@ Copy, exactly (in `part-copy.ts`):
 - **Missing sound:** `Your saved sound isn't available, so the ${part} uses ${name}.` (`chord part` or `arpeggiator`), one line per part, in its own `<p class="notice">` below the status line (never inside the `role="status"` paragraph), until the user changes any setting of that part, which saves the replacement sound in its place.
 - Transport: `position: sticky; bottom: 0` with the surface colour behind it.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 - `ChordPartControls.test.ts` and `ArpControls.test.ts`: each control shows the given value (`aria-pressed`, the select's value), calls back with the change, shows the copy above, and the summary line follows the settings; the arpeggiator's controls are disabled while it is off.
 - `studio.test.ts`: `sequence` changes when a part setting changes and saves it; an unknown saved sound gives the default and the notice, two unknown sounds give two notices, and changing any setting of a part (voicing, rhythm or sound) clears that part's and saves the replacement sound; `voicings` and the sequence's chord-part pitches agree.
 - `conductor.test.ts`, with the fakes: `partsChanged` while playing swaps the loop at the same position; a new sound is loaded before the swap; a `load` that rejects leaves the player stopped; `tap` previews the voice-led voicing (after C, tapping F previews `[60,65,69]`).
 - `App-parts.test.ts`: turning the arpeggiator on while C–G plays hands arp notes to the fake engine from the next step, in `TEST_SOUND_2`, the arpeggiator's default; choosing `Spread` adds the bass note to what the engine receives; reloading with the same store keeps the parts; with a saved sound `'harpsichord'` the notice shows and the chord part plays `TEST_SOUND`.
 
-- [ ] **Step 2: Run to verify they fail**
+- [x] **Step 2: Run to verify they fail**
 
 Run: `npx vitest run --project component`. Expected: FAIL.
 
-- [ ] **Step 3: Implement.** Keep every file within 250 lines.
+- [x] **Step 3: Implement.** Keep every file within 250 lines.
 
-- [ ] **Step 4: Verify and commit**
+- [x] **Step 4: Verify and commit**
 
 Run: `npm run check && npm run test:e2e`. `src/ui` meets 80% lines and 70% branches; the earlier flows still pass. Commit: `Add the chord part and arpeggiator controls`.
 

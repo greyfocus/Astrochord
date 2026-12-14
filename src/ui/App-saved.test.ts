@@ -1,8 +1,6 @@
-import { render } from 'vitest-browser-svelte';
 import { expect, test } from 'vitest';
 import { SAVE_VERSION, STORAGE_KEY } from '$state/saved';
-import { memoryStore, setup } from './app-fixtures';
-import App from './App.svelte';
+import { memoryStore, renderApp, setup } from './app-fixtures';
 
 const RECORD = {
   version: SAVE_VERSION,
@@ -19,7 +17,7 @@ const RECORD = {
 
 test('opens with the saved key, tempo, meter and chords', async () => {
   const store = memoryStore(RECORD);
-  const screen = await render(App, { connectAudio: setup().connectAudio, store });
+  const screen = await renderApp({ connectAudio: setup().connectAudio, store });
 
   await expect.element(screen.getByText('B♭ natural minor · 120 BPM · 3/4')).toBeVisible();
   await expect.element(screen.getByRole('listitem')).toHaveLength(2);
@@ -28,7 +26,7 @@ test('opens with the saved key, tempo, meter and chords', async () => {
 
 test('changing the tempo writes the store', async () => {
   const store = memoryStore(RECORD);
-  const screen = await render(App, { connectAudio: setup().connectAudio, store });
+  const screen = await renderApp({ connectAudio: setup().connectAudio, store });
   const slider = screen.getByRole('slider', { name: 'Tempo' }).element() as HTMLInputElement;
 
   slider.value = '100';
@@ -39,7 +37,7 @@ test('changing the tempo writes the store', async () => {
 });
 
 test('changing key, scale and meter updates the header', async () => {
-  const screen = await render(App, { connectAudio: setup().connectAudio, store: null });
+  const screen = await renderApp({ connectAudio: setup().connectAudio, store: null });
 
   await screen.getByRole('combobox', { name: 'Key', exact: true }).selectOptions('E♭');
   await screen.getByRole('combobox', { name: 'Scale', exact: true }).selectOptions('Lydian');
@@ -48,7 +46,7 @@ test('changing key, scale and meter updates the header', async () => {
 });
 
 test('works without a store', async () => {
-  const screen = await render(App, { connectAudio: setup().connectAudio, store: null });
+  const screen = await renderApp({ connectAudio: setup().connectAudio, store: null });
 
   await expect.element(screen.getByText('C major · 96 BPM · 4/4')).toBeVisible();
 });

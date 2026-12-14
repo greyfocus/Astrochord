@@ -1,15 +1,20 @@
 import { expect, test, vi } from 'vitest';
-import { TEST_SOUND, rig as playbackRig } from '$playback/fake-engine';
+import { rig as playbackRig } from '$playback/fake-engine';
 import { AudioLink } from './audio-link.svelte.js';
 import type { AudioRig } from './audio-link.svelte.js';
+
+function playbackRigParts() {
+  const { player, engine } = playbackRig();
+
+  return { player, engine };
+}
 
 function makeRig() {
   const wake = vi.fn();
   let running = true;
   let listener: (running: boolean) => void = () => undefined;
   const rig: AudioRig = {
-    player: playbackRig().player,
-    sound: TEST_SOUND,
+    ...playbackRigParts(),
     wake,
     running: () => running,
     onRunningChange: (next) => {
