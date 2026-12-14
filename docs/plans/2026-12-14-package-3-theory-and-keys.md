@@ -467,7 +467,7 @@ Run: `npm run check && npm run test:e2e`. Commit: `Colour chords by function and
 **Interfaces:**
 - Consumes: the page's copy and accessible names from Tasks 6 and 7.
 
-- [ ] **Step 1: Write the failing browser tests**
+- [x] **Step 1: Write the failing browser tests**
 
 Move the error collection and `AudioContext` counting of `walking-skeleton.test.ts` to `helpers.ts`. Every new test asserts no console or page errors. Only the tests that tap a chord or Play also assert `Sound on.` and exactly one `AudioContext`; "Keys and scales" (until it taps), "Broken save" and "Narrow phone" (if it adds chords, it taps) check what they touch.
 - **Keys and scales:** choose key `B♭`: the palette shows `B♭ · I` and `E♭ · IV`. Choose `Natural minor`: the key list now has `G♯`, the palette shows `B♭m · i`, and the borrowed row shows `B♭ · I`.
@@ -478,11 +478,11 @@ Move the error collection and `AudioContext` counting of `walking-skeleton.test.
 - **Broken save:** with `localStorage['astrochord'] = '{oops'` set before load, the page opens on C major with no errors.
 - **Narrow phone:** at 320 × 640, with `Sevenths`, eight chords and the borrowed row, no horizontal overflow; every button, select and range input is at least 44 px tall, and every button at least 44 px wide.
 
-- [ ] **Step 2: Run to verify they fail, then fix until they pass**
+- [x] **Step 2: Run to verify they fail, then fix until they pass**
 
 Run: `npm run test:e2e`. Expected first: FAIL only where earlier tasks left gaps; then fix the code, not the assertions. Then `npm run check && npm run test:e2e`: all pass in all six projects.
 
-- [ ] **Step 3: Update `README.md`** (what can be tried now: any key and scale, sevenths and borrowed chords, tempo and time signature, saved between visits) and commit: `Test the theory and key flows in browsers`.
+- [x] **Step 3: Update `README.md`** (what can be tried now: any key and scale, sevenths and borrowed chords, tempo and time signature, saved between visits) and commit: `Test the theory and key flows in browsers`.
 
 - [ ] **Step 4: Branch review** (controller)
 

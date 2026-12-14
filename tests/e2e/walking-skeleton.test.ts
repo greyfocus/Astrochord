@@ -1,35 +1,13 @@
 import { expect, test, type Page } from '@playwright/test';
-import { collectErrors, horizontalOverflow } from './helpers.ts';
+import {
+  collectErrors,
+  contextCount,
+  countAudioContexts,
+  horizontalOverflow,
+  tap,
+} from './helpers.ts';
 
 const MAX_CHORDS = 8; // the state module's cap; a unit test pins it
-
-async function countAudioContexts(page: Page): Promise<void> {
-  await page.addInitScript(() => {
-    const w = window as unknown as {
-      __contexts: number;
-      __context: AudioContext;
-      AudioContext: typeof AudioContext;
-    };
-    const Original = w.AudioContext;
-
-    w.__contexts = 0;
-    w.AudioContext = class extends Original {
-      constructor(options?: AudioContextOptions) {
-        super(options);
-        w.__contexts += 1;
-        w.__context = this;
-      }
-    };
-  });
-}
-
-function contextCount(page: Page): Promise<number> {
-  return page.evaluate(() => (window as unknown as { __contexts: number }).__contexts);
-}
-
-async function tap(page: Page, name: string): Promise<void> {
-  await page.getByRole('button', { name, exact: true }).click();
-}
 
 async function addChords(page: Page, count: number): Promise<void> {
   for (let i = 0; i < count; i += 1) await tap(page, 'C · I');
