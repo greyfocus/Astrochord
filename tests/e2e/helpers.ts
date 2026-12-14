@@ -18,3 +18,33 @@ export function horizontalOverflow(page: Page): Promise<number> {
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
   );
 }
+
+/** Counts the `AudioContext`s the page creates and keeps the latest as `window.__context`. */
+export async function countAudioContexts(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const w = window as unknown as {
+      __contexts: number;
+      __context: AudioContext;
+      AudioContext: typeof AudioContext;
+    };
+    const Original = w.AudioContext;
+
+    w.__contexts = 0;
+    w.AudioContext = class extends Original {
+      constructor(options?: AudioContextOptions) {
+        super(options);
+        w.__contexts += 1;
+        w.__context = this;
+      }
+    };
+  });
+}
+
+export function contextCount(page: Page): Promise<number> {
+  return page.evaluate(() => (window as unknown as { __contexts: number }).__contexts);
+}
+
+/** Presses the button with exactly this accessible name. */
+export async function tap(page: Page, name: string): Promise<void> {
+  await page.getByRole('button', { name, exact: true }).click();
+}
