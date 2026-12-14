@@ -1,6 +1,7 @@
 import type { Sequence, NoteEvent } from '$core/arrangement';
-import { seconds, step } from '$core/time';
-import type { Duration, Seconds, Step } from '$core/time';
+import type { SoundId } from '$core/sound';
+import { position, seconds, step } from '$core/time';
+import type { Duration, Position, Seconds, Step } from '$core/time';
 
 import type { SoundNote } from './engine';
 
@@ -44,6 +45,17 @@ export function stepAt(timeline: Timeline, time: Seconds): Step | null {
 }
 
 /**
+ * The absolute position at `time`, in steps with their fraction (its floor
+ * is `stepAt`'s step); null before the first step.
+ */
+export function positionAt(timeline: Timeline, time: Seconds): Position | null {
+  const steps =
+    timeline.anchorStep + (time - timeline.anchorTime + TOLERANCE) / timeline.stepLength;
+
+  return steps < 0 ? null : position(steps);
+}
+
+/**
  * The same beat with `absoluteStep` renumbered as `renumbered`, so that its
  * place in a loop of another length is the one asked for. Its start stays,
  * so anchor on a step whose start is exact: the step at or after the clock.
@@ -84,7 +96,7 @@ export function coveringAt(sequence: Sequence, loopStep: Step): readonly NoteEve
  * What the ear hears of these events from `loopStep` on, to tell whether two
  * bars sound alike: the same notes, ending at the same step.
  */
-export function signatureOf(events: readonly NoteEvent[], loopStep: Step): string {
+function signatureOf(events: readonly NoteEvent[], loopStep: Step): string {
   return events
     .map((e) => {
       const left = e.step + e.length - loopStep;
@@ -110,4 +122,28 @@ export function toNote(
     duration: seconds(steps * timeline.stepLength),
     articulation: event.articulation,
   };
+}
+
+/**
+ * The sounds whose notes under the playhead differ between two bars: what
+ * covers `before` at `from`, and `after` at `to`, sound by sound.
+ */
+export function changedSounds(
+  before: readonly NoteEvent[],
+  after: readonly NoteEvent[],
+  steps: { readonly from: Step; readonly to: Step },
+): ReadonlySet<SoundId> {
+  const sounds = new Set([...before, ...after].map((e) => e.sound));
+
+  return new Set(
+    [...sounds].filter((sound) => {
+      const of = (events: readonly NoteEvent[], at: Step) =>
+        signatureOf(
+          events.filter((e) => e.sound === sound),
+          at,
+        );
+
+      return of(before, steps.from) !== of(after, steps.to);
+    }),
+  );
 }

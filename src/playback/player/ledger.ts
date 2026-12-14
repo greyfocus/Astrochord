@@ -63,12 +63,14 @@ export class NoteLedger<H> {
   }
 
   /**
-   * Returns the notes sounding at `time` and ends them there. They stay on
-   * record until `prune` passes their new end, so a release ahead of the
-   * clock can still be brought forward by an earlier one.
+   * Returns the notes sounding at `time`, of one sound if given, and ends them
+   * there. They stay on record until `prune` passes their new end, so a
+   * release ahead of the clock can still be brought forward by an earlier one.
    */
-  releaseAll(time: Seconds): readonly H[] {
-    const sounding = this.entries.filter((e) => e.time < time && time < e.end);
+  releaseAll(time: Seconds, sound?: SoundId): readonly H[] {
+    const sounding = this.entries.filter(
+      (e) => e.time < time && time < e.end && (sound === undefined || e.sound === sound),
+    );
 
     for (const entry of sounding) entry.end = time;
 

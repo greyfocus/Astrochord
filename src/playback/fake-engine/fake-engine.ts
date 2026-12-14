@@ -92,8 +92,8 @@ export class FakeSoundEngine implements SoundEngine {
     }
   }
 
-  releaseAll(time: Seconds): void {
-    for (const handle of this.ledger.releaseAll(time)) {
+  releaseAll(time: Seconds, sound?: SoundId): void {
+    for (const handle of this.ledger.releaseAll(time, sound)) {
       this.endAt(handle, time);
     }
   }

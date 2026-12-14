@@ -36,9 +36,9 @@ export interface SoundEngine {
   /**
    * Releases the notes sounding at `time`, as if they ended then. A note starting exactly at
    * `time` is left to `cancelFrom`, so stopping calls both: together they end every note still
-   * sounding after `time`.
+   * sounding after `time`. With a sound, only that sound's notes are released (ADR 0024).
    */
-  releaseAll(time: Seconds): void;
+  releaseAll(time: Seconds, sound?: SoundId): void;
   dispose(): void;
 }
 

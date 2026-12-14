@@ -141,6 +141,19 @@ describe('NoteLedger.releaseAll', () => {
   });
 });
 
+describe('NoteLedger.releaseAll with a sound', () => {
+  it("returns and ends only that sound's notes", () => {
+    const ledger = new NoteLedger<string>();
+
+    ledger.add(entry('piano', 1, 4, { sound: piano }));
+    ledger.add(entry('organ', 1, 4, { sound: organ }));
+
+    expect(ledger.releaseAll(at(2), organ)).toEqual(['organ']);
+    expect(ledger.releaseAll(at(2), organ)).toEqual([]);
+    expect(ledger.releaseAll(at(3))).toEqual(['piano']);
+  });
+});
+
 describe('NoteLedger.releaseAll ahead of the clock', () => {
   it('keeps a note released in the future, so an earlier release still finds it', () => {
     const ledger = new NoteLedger<string>();
