@@ -1,15 +1,19 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
+  ALIVE_PROBE_MS,
   controlContext,
   isRunning,
   observeRunning,
   setPlaybackSession,
+  wakeAndProbe,
   wakeAudio,
   watchRunning,
 } from './start-audio';
 
+const instantly = () => Promise.resolve();
+
 function contextIn(state: string, resume = vi.fn(() => Promise.resolve())) {
-  return { context: { state, resume }, resume };
+  return { context: { state, currentTime: 0, resume }, resume };
 }
 
 describe('setPlaybackSession', () => {
@@ -166,7 +170,9 @@ describe('controlContext', () => {
   function suspendedContext(resume: () => Promise<void>) {
     return {
       state: 'suspended',
+      currentTime: 0,
       resume: vi.fn(resume),
+      close: vi.fn(() => Promise.resolve()),
       addEventListener: vi.fn(),
     };
   }
@@ -179,12 +185,51 @@ describe('controlContext', () => {
     expect(context.resume).toHaveBeenCalledTimes(1);
   });
 
-  it('wake resumes a context that is still not running', () => {
+  it('wake resumes a context that is still not running, inside the call', () => {
     const context = suspendedContext(() => Promise.resolve());
 
-    controlContext(context).wake();
+    void controlContext(context, instantly).wake();
 
     expect(context.resume).toHaveBeenCalledTimes(2);
+  });
+
+  it('wake resolves to whether the context came alive', async () => {
+    const context = suspendedContext(() => Promise.resolve());
+    const controls = controlContext(context, instantly);
+
+    await expect(controls.wake()).resolves.toBe(false);
+
+    context.resume.mockImplementation(() => {
+      context.state = 'running';
+      context.currentTime = 1;
+
+      return Promise.resolve();
+    });
+    await expect(controls.wake()).resolves.toBe(true);
+  });
+
+  it('close closes the context', () => {
+    const context = suspendedContext(() => Promise.resolve());
+
+    controlContext(context).close();
+
+    expect(context.close).toHaveBeenCalledOnce();
+  });
+
+  it('close swallows a rejection and a throw', async () => {
+    const context = suspendedContext(() => Promise.resolve());
+
+    context.close.mockImplementation(() => Promise.reject(new Error('already closed')));
+    expect(() => {
+      controlContext(context).close();
+    }).not.toThrow();
+    context.close.mockImplementation(() => {
+      throw new Error('gone');
+    });
+    expect(() => {
+      controlContext(context).close();
+    }).not.toThrow();
+    await new Promise((done) => setTimeout(done, 0));
   });
 
   it('reports not running to a late listener after a rejected first resume', async () => {
@@ -198,5 +243,81 @@ describe('controlContext', () => {
 
     expect(controls.running()).toBe(false);
     expect(listener.mock.calls).toEqual([[false]]);
+  });
+});
+
+describe('wakeAndProbe', () => {
+  function clocked(state: string, resume = vi.fn(() => Promise.resolve())) {
+    return { state, currentTime: 5, resume };
+  }
+
+  it('waits the probe window', async () => {
+    const wait = vi.fn(instantly);
+
+    await wakeAndProbe(clocked('running'), wait);
+
+    expect(wait).toHaveBeenCalledWith(ALIVE_PROBE_MS);
+  });
+
+  it('is alive when running and the clock moved', async () => {
+    const context = clocked('running');
+
+    await expect(
+      wakeAndProbe(context, () => {
+        context.currentTime += 1;
+
+        return Promise.resolve();
+      }),
+    ).resolves.toBe(true);
+  });
+
+  it('is not alive when the clock is frozen though the state says running', async () => {
+    await expect(wakeAndProbe(clocked('running'), instantly)).resolves.toBe(false);
+  });
+
+  it('is not alive when the resume never settles and the state stays interrupted', async () => {
+    const context = clocked(
+      'interrupted',
+      vi.fn(() => new Promise<void>(() => undefined)),
+    );
+
+    await expect(wakeAndProbe(context, instantly)).resolves.toBe(false);
+  });
+
+  it('is not alive when the clock moved but the state is not running', async () => {
+    const context = clocked('suspended');
+
+    await expect(
+      wakeAndProbe(context, () => {
+        context.currentTime += 1;
+
+        return Promise.resolve();
+      }),
+    ).resolves.toBe(false);
+  });
+
+  it('never rejects, even when the wait fails', async () => {
+    await expect(
+      wakeAndProbe(clocked('running'), () => Promise.reject(new Error('no timer'))),
+    ).resolves.toBe(false);
+  });
+
+  it('calls resume synchronously, inside the tap', () => {
+    const context = clocked('suspended');
+
+    void wakeAndProbe(context, instantly);
+
+    expect(context.resume).toHaveBeenCalledTimes(1);
+  });
+
+  it('uses a real timer by default', async () => {
+    vi.useFakeTimers();
+
+    const result = wakeAndProbe(clocked('running'));
+
+    await vi.advanceTimersByTimeAsync(ALIVE_PROBE_MS);
+    vi.useRealTimers();
+
+    await expect(result).resolves.toBe(false);
   });
 });

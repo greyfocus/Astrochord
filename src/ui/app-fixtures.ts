@@ -23,11 +23,17 @@ export const TEST_CATALOGUE: SoundCatalogue = {
   fallback: TEST_SOUND.id,
 };
 
-export function rigOf(fake: Pick<AudioRig, 'player' | 'engine'>, wake = vi.fn()): AudioRig {
+/** A wake that reports an alive context. */
+export function aliveWake() {
+  return vi.fn(() => Promise.resolve(true));
+}
+
+export function rigOf(fake: Pick<AudioRig, 'player' | 'engine'>, wake = aliveWake()): AudioRig {
   return {
     player: fake.player,
     engine: fake.engine,
     wake,
+    close: vi.fn(),
     running: () => true,
     onRunningChange: () => undefined,
   };
@@ -35,7 +41,7 @@ export function rigOf(fake: Pick<AudioRig, 'player' | 'engine'>, wake = vi.fn())
 
 export function setup() {
   const fake = playbackRig();
-  const wake = vi.fn();
+  const wake = aliveWake();
   const rig = rigOf(fake, wake);
   const connectAudio = vi.fn(() => Promise.resolve(rig));
 

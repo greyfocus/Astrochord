@@ -60,7 +60,11 @@ export class Conductor {
     void pending.then(async (rig) => {
       if (rig === null) return;
 
-      if (!(await this.loaded(rig, preview?.sound))) {
+      const ready = await this.loaded(rig, preview?.sound);
+
+      if (rig !== this.link.rig) return;
+
+      if (!ready) {
         this.stopPlayer(rig);
 
         return;
@@ -91,7 +95,12 @@ export class Conductor {
     }
 
     void pending.then(async (rig) => {
-      if (rig === null || !(await this.loaded(rig)) || ticket !== this.latestPlay) return;
+      if (rig === null) return;
+
+      const ready = await this.loaded(rig);
+
+      // A rig dropped as dead while its sounds loaded must not start playing.
+      if (!ready || ticket !== this.latestPlay || rig !== this.link.rig) return;
 
       rig.player.play(this.studio.sequence, this.studio.settings.tempo);
       this.refreshPlaying(rig.player.isPlaying());
