@@ -175,7 +175,7 @@ Commit: `Spell the chords of six scales in any key`.
   - `normaliseRef(scale: ScaleName, ref: ChordRef): ChordRef`: a borrowed ref whose degree isn't in `borrowedDegrees(scale)` becomes `{ ...ref, borrowed: false }`; otherwise the same object.
   - `palette(key: Key, kind: ChordKind): { readonly diatonic: readonly Chord[]; readonly borrowed: readonly Chord[] }`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 - `function.test.ts`: diatonic refs of degrees 1–7 in C major give `tonic, subdominant, tonic, subdominant, dominant, tonic, dominant`; borrowed into C major, `♭III, iv, ♭VI, ♭VII` give `tonic, subdominant, subdominant, subdominant`; borrowed into C minor, `I, ii, IV, V` give `tonic, subdominant, subdominant, dominant`.
 - `borrowed.test.ts`, tonic C, triads, symbols of the borrowed row:
@@ -192,16 +192,16 @@ Commit: `Spell the chords of six scales in any key`.
   - `normaliseRef('minor', { degree: 6, borrowed: true, seventh: false })` is `{ degree: 6, borrowed: false, seventh: false }`; `normaliseRef('minor', { degree: 5, borrowed: true, … })` returns the same object.
   - `resolveChord` of `{ degree: 6, borrowed: false, seventh: false }` in B♭ major gives `Gm`; in B♭ minor, `Gb`.
 
-- [ ] **Step 2: Run to verify they fail**
+- [x] **Step 2: Run to verify they fail**
 
 Run: `npx vitest run src/core/harmony`. Expected: FAIL.
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 - Named tables: `FUNCTION_BY_DEGREE`, `BORROWED_FROM_MINOR_FUNCTION` (the ♭VI and ♭VII overrides), `CANDIDATE_DEGREES` (`[3, 4, 6, 7]` from minor, `[1, 2, 4, 5]` from major), and which scales have a major tonic (`major`, `lydian`, `mixolydian`).
 - `borrowedDegrees` keeps the candidate degrees whose parallel **triad** differs from the scale's own triad, in degree order.
 
-- [ ] **Step 4: Verify and commit**
+- [x] **Step 4: Verify and commit**
 
 Run: `npm run check`. Commit: `Add harmonic function and borrowed chords`.
 
