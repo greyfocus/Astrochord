@@ -11,7 +11,6 @@ function props(overrides: Partial<typeof SETTINGS> = {}, onchange = vi.fn()) {
     settings: { ...SETTINGS, ...overrides },
     sound: TEST_SOUND,
     sounds: [TEST_SOUND, TEST_SOUND_2],
-    meter: '4/4' as const,
     onchange,
   };
 }

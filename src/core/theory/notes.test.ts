@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { midi, noteName, pitchClass, pitchName } from './notes';
+import { MIDI_RANGE, midi, noteName, pitchClass, pitchName } from './notes';
 
 describe('noteName', () => {
   it.each(['C', 'Bb', 'F#', 'E#', 'F##'])('accepts %s', (text) => {
@@ -51,5 +51,12 @@ describe('pitchName', () => {
 
   it('throws when the name is not the pitch', () => {
     expect(() => pitchName(noteName('C'), midi(61))).toThrow(RangeError);
+  });
+});
+
+describe('MIDI_RANGE', () => {
+  it('spans every MIDI key', () => {
+    expect(MIDI_RANGE).toEqual({ low: 0, high: 127 });
+    expect(() => midi(MIDI_RANGE.high + 1)).toThrow(RangeError);
   });
 });

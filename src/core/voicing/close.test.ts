@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { midi, noteName, pitchClass, scaleChords } from '$core/theory';
 import type { Degree, Midi, MidiRange, ScaleChord } from '$core/theory';
 
-import { closeVoicing } from '.';
+import { closeVoicing, transposed } from '.';
 
 const triads = scaleChords(noteName('C'), 'major', 'triad');
 const sevenths = scaleChords(noteName('C'), 'major', 'seventh');
@@ -74,5 +74,14 @@ describe('closeVoicing of sevenths', () => {
     expect(close(chordAt(sevenths, 5), { low: midi(36), high: midi(66) })).toEqual([
       55, 59, 62, 65,
     ]);
+  });
+});
+
+describe('transposed', () => {
+  it('moves the notes by whole octaves, keeping their names', () => {
+    const notes = [{ name: noteName('C'), pitch: midi(60) }];
+
+    expect(transposed(notes, 1)).toEqual([{ name: 'C', pitch: 72 }]);
+    expect(transposed(notes, -2)).toEqual([{ name: 'C', pitch: 36 }]);
   });
 });

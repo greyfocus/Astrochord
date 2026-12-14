@@ -1,6 +1,6 @@
 <script lang="ts">
   import { ARP_GATES, ARP_MODES, ARP_OCTAVES, ARP_RATES } from '$core/arpeggio';
-  import type { SoundInfo } from '$core/sound';
+  import type { SoundId, SoundInfo } from '$core/sound';
   import type { ArpPartSettings } from '$state/parts';
 
   import { pick } from './pick.js';
@@ -9,12 +9,14 @@
     ARP_GATE_HINT,
     ARP_GATE_LABELS,
     ARP_HINT,
+    ARP_OCTAVES_HINT,
     ARP_MODE_HINTS,
     ARP_MODE_LABELS,
     ARP_RATE_HINT,
     octavesLabel,
   } from './part-copy.js';
   import SelectField from './SelectField.svelte';
+  import SoundField from './SoundField.svelte';
   import Switch from './Switch.svelte';
   import ToggleGroup from './ToggleGroup.svelte';
 
@@ -50,8 +52,8 @@
     onchange({ gate: pick(ARP_GATES, index, settings.gate) });
   }
 
-  function chooseSound(index: number): void {
-    onchange({ sound: pick(sounds, index, sound).id });
+  function chooseSound(id: SoundId): void {
+    onchange({ sound: id });
   }
 </script>
 
@@ -87,6 +89,7 @@
       selected={ARP_OCTAVES.indexOf(settings.octaves)}
       onchange={chooseOctaves}
     />
+    <p class="hint">{ARP_OCTAVES_HINT}</p>
     <ToggleGroup
       label="Gate"
       options={ARP_GATES.map((gate) => ARP_GATE_LABELS[gate])}
@@ -94,12 +97,7 @@
       onchange={chooseGate}
     />
     <p class="hint">{ARP_GATE_HINT}</p>
-    <SelectField
-      label="Sound"
-      options={sounds.map((s) => s.name)}
-      selected={sounds.findIndex((s) => s.id === sound.id)}
-      onchange={chooseSound}
-    />
+    <SoundField {sound} {sounds} onchange={chooseSound} />
   </fieldset>
 </PartSection>
 

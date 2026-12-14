@@ -69,6 +69,11 @@ export function toVoiced(notes: readonly RawNote[]): readonly VoicedNote[] {
   return notes.map((n) => ({ name: n.name, pitch: midi(n.pitch) }));
 }
 
+/** The notes moved by whole octaves (up for a positive count, down for a negative one). */
+export function transposed(notes: readonly VoicedNote[], octaves: number): readonly VoicedNote[] {
+  return toVoiced(shifted(notes, octaves));
+}
+
 /** The fewest whole octaves that bring the notes into the range; throws if none does. */
 export function octavesIntoRange(
   notes: readonly RawNote[],

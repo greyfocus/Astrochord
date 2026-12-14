@@ -1,7 +1,6 @@
 <script lang="ts">
-  import { PATTERN_IDS, pattern } from '$core/rhythm';
-  import type { SoundInfo } from '$core/sound';
-  import type { Meter } from '$core/time';
+  import { PATTERN_IDS, patternName } from '$core/rhythm';
+  import type { SoundId, SoundInfo } from '$core/sound';
   import { VOICING_STYLES } from '$core/voicing';
   import type { ChordPartSettings } from '$state/parts';
 
@@ -9,6 +8,7 @@
   import { PATTERN_HINTS, VOICE_LEADING_HINT, VOICING_HINT, VOICING_LABELS } from './part-copy.js';
   import { pick } from './pick.js';
   import SelectField from './SelectField.svelte';
+  import SoundField from './SoundField.svelte';
   import Switch from './Switch.svelte';
   import ToggleGroup from './ToggleGroup.svelte';
 
@@ -17,15 +17,14 @@
     /** The sound the part plays: the saved one, or the one that replaces it. */
     sound: SoundInfo;
     sounds: readonly SoundInfo[];
-    meter: Meter;
     onchange: (change: Partial<ChordPartSettings>) => void;
   }
 
-  const { settings, sound, sounds, meter, onchange }: Props = $props();
+  const { settings, sound, sounds, onchange }: Props = $props();
 
-  const patternNames = $derived(PATTERN_IDS.map((id) => pattern(id, meter).name));
+  const patternNames = PATTERN_IDS.map((id) => patternName(id));
   const summary = $derived(
-    `Chord part: ${VOICING_LABELS[settings.voicing]}, ${pattern(settings.pattern, meter).name}, ${sound.name}${settings.voiceLeading ? ', voice leading' : ''}`,
+    `Chord part: ${VOICING_LABELS[settings.voicing]}, ${patternName(settings.pattern)}, ${sound.name}${settings.voiceLeading ? ', voice leading' : ''}`,
   );
 
   function chooseVoicing(index: number): void {
@@ -36,8 +35,8 @@
     onchange({ pattern: pick(PATTERN_IDS, index, settings.pattern) });
   }
 
-  function chooseSound(index: number): void {
-    onchange({ sound: pick(sounds, index, sound).id });
+  function chooseSound(id: SoundId): void {
+    onchange({ sound: id });
   }
 </script>
 
@@ -64,10 +63,5 @@
     onchange={choosePattern}
   />
   <p class="hint">{PATTERN_HINTS[settings.pattern]}</p>
-  <SelectField
-    label="Sound"
-    options={sounds.map((s) => s.name)}
-    selected={sounds.findIndex((s) => s.id === sound.id)}
-    onchange={chooseSound}
-  />
+  <SoundField {sound} {sounds} onchange={chooseSound} />
 </PartSection>

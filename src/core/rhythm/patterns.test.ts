@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { METERS, stepsPerBar } from '$core/time';
 import type { Meter } from '$core/time';
 
-import { DEFAULT_PATTERN, PATTERN_IDS, pattern } from '.';
+import { DEFAULT_PATTERN, PATTERN_IDS, pattern, patternName } from '.';
 import type { HitVoices, PatternId } from '.';
 
 type Row = readonly [number, HitVoices, number, number];
@@ -24,6 +24,13 @@ describe('pattern table', () => {
   it('lists the six ids in order, block by default', () => {
     expect(PATTERN_IDS).toEqual(['block', 'pulse', 'stabs', 'boom-chick', 'broken', 'ballad']);
     expect(DEFAULT_PATTERN).toBe('block');
+  });
+
+  it('names a pattern the same whatever the meter', () => {
+    for (const id of PATTERN_IDS) {
+      expect(patternName(id)).toBe(pattern(id, '3/4').name);
+      expect(patternName(id)).toBe(pattern(id, '6/8').name);
+    }
   });
 
   it('names the patterns', () => {

@@ -75,7 +75,7 @@ export const IN_BAR_2 = START_DELAY + BAR + INTO_BAR;
 export const chip = (screen: Screen, name: string) =>
   screen.getByRole('button', { name, exact: true });
 
-/** The sorted pitches of a chord voiced close, without voice leading, as the page plays it. */
+/** The sorted pitches of a chord voiced close on its own: a loop's first chord as the page plays it (a first voicing never depends on voice leading). */
 export function chordPitches(chord: VoicedChord | undefined): Midi[] {
   if (chord === undefined) throw new Error('no chord');
 

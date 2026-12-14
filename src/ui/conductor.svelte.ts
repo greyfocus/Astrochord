@@ -126,10 +126,12 @@ export class Conductor {
   /** Reads the playhead; called every frame while playing. */
   poll(): void {
     const player = this.link.rig?.player;
-    const at = player?.currentStep() ?? null;
+    const position = player?.currentPosition() ?? null;
 
-    this.currentBar = at === null ? null : Math.floor(at / stepsPerBar(this.studio.settings.meter));
-    this.position = player?.currentPosition() ?? null;
+    // One clock read, so the bar and the position cannot fall either side of a bar line.
+    this.currentBar =
+      position === null ? null : Math.floor(position / stepsPerBar(this.studio.settings.meter));
+    this.position = position;
     this.refreshPlaying(player?.isPlaying() ?? false);
   }
 
