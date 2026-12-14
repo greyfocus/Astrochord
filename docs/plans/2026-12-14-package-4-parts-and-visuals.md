@@ -204,18 +204,18 @@ The patterns (step: voices, length, velocity; `n` counts from 0):
 
 Display names: `Block`, `Pulse`, `Offbeat stabs`, `Boom-chick`, `Broken chord`, `Ballad`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 - `table.test.ts`, for every pattern and meter: every hit starts within the bar and ends at or before its end; hits are sorted by step; the `id`, `meter` and `name` are right.
 - `patterns.test.ts`: the table's rows above, one assertion per cell (for example Boom-chick in 3/4 has three hits, at 0, 4 and 8, voices bass, upper, upper); `blockPattern('4/4')` equals `pattern('block', '4/4')`.
 
-- [ ] **Step 2: Run to verify they fail**
+- [x] **Step 2: Run to verify they fail**
 
 Run: `npx vitest run src/core/rhythm`. Expected: FAIL.
 
-- [ ] **Step 3: Implement.** The table is data in `table.ts`, built with the domain constructors; helpers generate the repeated rows (every second step) so the file stays readable.
+- [x] **Step 3: Implement.** The table is data in `table.ts`, built with the domain constructors; helpers generate the repeated rows (every second step) so the file stays readable.
 
-- [ ] **Step 4: Verify and commit**
+- [x] **Step 4: Verify and commit**
 
 Run: `npm run check`. Commit: `Add six rhythm patterns in each meter`.
 

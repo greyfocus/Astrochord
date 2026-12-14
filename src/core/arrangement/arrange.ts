@@ -1,4 +1,4 @@
-import { blockPattern } from '$core/rhythm';
+import { BLOCK_VELOCITY } from '$core/rhythm';
 import type { Pattern } from '$core/rhythm';
 import type { Articulation, SoundId, SoundInfo, Velocity } from '$core/sound';
 import { closeVoicing } from '$core/voicing';
@@ -34,15 +34,6 @@ export function previewLength(meter: Meter): StepCount {
 }
 
 const ARTICULATION: Articulation = 'sustain';
-
-/** The preview strikes like the block pattern, but holds for half a bar. */
-function previewPattern(meter: Meter): Pattern {
-  return {
-    name: 'Preview',
-    meter,
-    hits: blockPattern(meter).hits.map((hit) => ({ ...hit, length: previewLength(meter) })),
-  };
-}
 
 function byStepThenPitch(a: NoteEvent, b: NoteEvent): number {
   return a.step - b.step || a.pitch - b.pitch;
@@ -91,8 +82,15 @@ export function arrangePreview(input: {
 }): Sequence {
   const { chord, sound, meter } = input;
 
-  return {
-    events: barEvents(chord, 0, sound, previewPattern(meter)),
-    length: previewLength(meter),
-  };
+  const length = previewLength(meter);
+  const events = closeVoicing(chord, sound.range).map((note) => ({
+    step: step(0),
+    length,
+    pitch: note.pitch,
+    velocity: BLOCK_VELOCITY,
+    articulation: ARTICULATION,
+    sound: sound.id,
+  }));
+
+  return { events, length };
 }
