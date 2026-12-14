@@ -2,6 +2,7 @@ import { normaliseRef } from '$core/harmony';
 import type { ChordRef } from '$core/harmony';
 import type { ChordKind, PitchClass, ScaleName } from '$core/theory';
 import type { Bpm, Meter } from '$core/time';
+import type { ArpPartSettings, ChordPartSettings, Parts } from '$state/parts';
 import {
   addChord,
   barAfterMove,
@@ -24,16 +25,25 @@ export function sessionFrom(saved: SavedState): Session {
   return { saved, selected: null };
 }
 
-function withSettings(session: Session, change: Partial<Settings>): Session {
-  const { settings } = session.saved;
-  const keys = Object.keys(change) as (keyof Settings)[];
+function differs<T extends object>(current: T, change: Partial<T>): boolean {
+  const keys = Object.keys(change) as (keyof T)[];
 
-  if (keys.every((key) => settings[key] === change[key])) return session;
+  return keys.some((key) => current[key] !== change[key]);
+}
+
+function withSettings(session: Session, change: Partial<Settings>): Session {
+  if (!differs(session.saved.settings, change)) return session;
 
   return {
     ...session,
     saved: { ...session.saved, settings: { ...session.saved.settings, ...change } },
   };
+}
+
+function withParts(session: Session, change: Partial<Parts>): Session {
+  const { parts } = session.saved;
+
+  return { ...session, saved: { ...session.saved, parts: { ...parts, ...change } } };
 }
 
 function withProgression(
@@ -68,6 +78,20 @@ export function setTempo(session: Session, tempo: Bpm): Session {
 
 export function setChordKind(session: Session, chordKind: ChordKind): Session {
   return withSettings(session, { chordKind });
+}
+
+export function setChordPart(session: Session, change: Partial<ChordPartSettings>): Session {
+  const { chords } = session.saved.parts;
+
+  return differs(chords, change)
+    ? withParts(session, { chords: { ...chords, ...change } })
+    : session;
+}
+
+export function setArp(session: Session, change: Partial<ArpPartSettings>): Session {
+  const { arp } = session.saved.parts;
+
+  return differs(arp, change) ? withParts(session, { arp: { ...arp, ...change } }) : session;
 }
 
 export function add(session: Session, ref: ChordRef): Session {

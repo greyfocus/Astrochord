@@ -394,18 +394,18 @@ Run: `npm run check && npm run test:e2e`. Commit: `Add a soft pad and a pluck`.
   - `$state/saved`: `SavedState` gains `parts: Parts` (Task 9 parses and saves it).
   - `$state/session`: transitions `setChordPart(s, change: Partial<ChordPartSettings>)` and `setArp(s, change: Partial<ArpPartSettings>)`, each returning the same session when nothing changes.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 - `parts.test.ts`: `DEFAULT_PARTS` as above.
 - `session.test.ts`: `setChordPart(s, { voicing: 'open' })` changes only that field; `setChordPart(s, { voicing: 'close' })` on the default returns `s`; `setArp(s, { on: true, rate: '1/16' })` changes both; neither touches the progression or `selected`.
 
-- [ ] **Step 2: Run to verify they fail**
+- [x] **Step 2: Run to verify they fail**
 
 Run: `npx vitest run src/state`. Expected: FAIL.
 
-- [ ] **Step 3: Implement.**
+- [x] **Step 3: Implement.**
 
-- [ ] **Step 4: Verify and commit**
+- [x] **Step 4: Verify and commit**
 
 Run: `npm run check`. Commit: `Keep the part settings in state`.
 
