@@ -56,3 +56,8 @@ export function button(page: Page, name: string) {
 export async function tap(page: Page, name: string): Promise<void> {
   await button(page, name).click();
 }
+
+/** The chips of the progression, apart from the lists of the views below it. */
+export function progressionChips(page: Page) {
+  return page.getByLabel('Your progression').getByRole('listitem');
+}

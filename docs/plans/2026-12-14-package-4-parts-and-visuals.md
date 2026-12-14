@@ -515,7 +515,7 @@ Behaviour:
 - The views read only `studio.sequence` and the position; the keyboard lights `soundingAt(sequence, position)`; when stopped it outlines `barNotes(sequence, 'chords', meter)[shownBar]`.
 - Redraw cost: the roll's rectangles and the keyboard's keys are keyed and derived from the sequence; only the playhead, the lit keys and the current square change per frame.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 - `StepGrid.test.ts`: block in 4/4 shows 16 squares in 4 beats, square 0 `start` labelled `C`, squares 1–15 `held`; boom-chick shows `C3` then `E3 G3`; in 6/8, 2 beats of 6; the square at the position has `aria-current`.
 - `NoteList.test.ts`: C–F–G voice-led reads `C · I: C3 E3 G3`, `F · IV: C3 F3 A3`, `G · V: B2 D3 G3`; B♭ major's I alone reads `B♭ · I: B♭3 D4 F4`.
@@ -523,13 +523,13 @@ Behaviour:
 - `Keyboard.test.ts`: the span C2–B4 has 36 keys; at a position with C3 E3 G3 (chords) and C4 (arp) sounding, those four keys are lit with their parts; stopped, the outline shows the shown bar's notes and nothing is lit.
 - `App-views.test.ts`, with the fakes: for C–F–G with spread, boom-chick and the arpeggiator at 1/8 over 2 octaves, the set of (pitch, step) pairs in the piano roll equals the fake engine's notes over one loop; the note list equals the chord part's pitches; selecting the second chip (`selected` 1) while stopped captions the grid `Chord part, bar 2 of 3`; an empty progression shows only the hint; with the arpeggiator set to the chord part's sound, the piano roll's (pitch, step, length) triples still equal the fake engine's notes over one loop (the damper rule shortens the same notes in both).
 
-- [ ] **Step 2: Run to verify they fail**
+- [x] **Step 2: Run to verify they fail**
 
 Run: `npx vitest run --project component`. Expected: FAIL.
 
-- [ ] **Step 3: Implement.**
+- [x] **Step 3: Implement.**
 
-- [ ] **Step 4: Verify and commit**
+- [x] **Step 4: Verify and commit**
 
 Run: `npm run check && npm run test:e2e`. Commit: `Show the steps, notes, piano roll and keyboard`.
 

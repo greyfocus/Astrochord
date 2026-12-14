@@ -9,6 +9,7 @@ import {
   IN_BAR_2,
   ledPitches,
   memoryStore,
+  progression,
   renderApp,
   setup,
   tapChord,
@@ -233,10 +234,10 @@ test('changing the arpeggiator rate while playing keeps the beat on the same cho
   const { s, screen } = await playing();
 
   s.tickThrough(0, IN_BAR_2);
-  await expect.element(screen.getByRole('listitem').nth(1)).toHaveAttribute('aria-current', 'true');
+  await expect.element(progression(screen).nth(1)).toHaveAttribute('aria-current', 'true');
   await openArp(screen);
   await screen.getByRole('button', { name: 'Arpeggiator', exact: true }).click();
   await screen.getByRole('button', { name: '1/16', exact: true }).click();
   s.tickThrough(IN_BAR_2, IN_BAR_2 + 0.2);
-  await expect.element(screen.getByRole('listitem').nth(1)).toHaveAttribute('aria-current', 'true');
+  await expect.element(progression(screen).nth(1)).toHaveAttribute('aria-current', 'true');
 });

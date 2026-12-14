@@ -1,10 +1,17 @@
 import { expect, test, vi } from 'vitest';
 import { MAX_CHORDS } from '$state/progression';
-import { DEFAULT_METER, DEFAULT_TEMPO, secondsPerStep, stepsPerBar } from '$core/time';
-import { START_DELAY } from '$playback/player';
 import { Am, C, G, pitchesOf, rig as playbackRig } from '$playback/fake-engine';
 import type { AudioRig } from './audio-link.svelte.js';
-import { ledPitches, memoryStore, renderApp, rigOf, setup, tapChord, triads } from './app-fixtures';
+import {
+  ledPitches,
+  memoryStore,
+  progression,
+  renderApp,
+  rigOf,
+  setup,
+  tapChord,
+  triads,
+} from './app-fixtures';
 
 const FOUR = 4;
 
@@ -51,7 +58,7 @@ test('tapping a chord adds it, plays it and turns the sound on', async () => {
   await tapChord(screen, 'Am · vi');
 
   await expect.element(screen.getByText('Sound on.')).toBeVisible();
-  await expect.element(screen.getByRole('listitem')).toHaveTextContent('Am · vi');
+  await expect.element(progression(screen)).toHaveTextContent('Am · vi');
   expect(s.engine.played.map((n) => n.pitch).sort((a, b) => a - b)).toEqual(pitchesOf(Am));
 });
 
@@ -89,7 +96,7 @@ test('Remove deletes the right chip and Clear stops and empties', async () => {
   await tapChord(screen, 'G · V');
   await screen.getByRole('button', { name: 'F · IV, chord 2', exact: true }).click();
   await screen.getByRole('button', { name: 'Remove F · IV, chord 2' }).click();
-  await expect.element(screen.getByRole('listitem').nth(1)).toHaveTextContent('G · V');
+  await expect.element(progression(screen).nth(1)).toHaveTextContent('G · V');
   await screen.getByRole('button', { name: 'Play' }).click();
   await expect.element(screen.getByRole('button', { name: 'Stop' })).toBeVisible();
   await screen.getByRole('button', { name: 'Clear' }).click();
@@ -108,7 +115,7 @@ test('a failing connect still lets the progression grow', async () => {
   await expect
     .element(screen.getByText("Sound couldn't start. You can still build a progression."))
     .toBeVisible();
-  await expect.element(screen.getByRole('listitem')).toHaveTextContent('C · I');
+  await expect.element(progression(screen)).toHaveTextContent('C · I');
   await expect.element(screen.getByRole('button', { name: 'Play' })).toBeVisible();
 });
 
@@ -150,7 +157,7 @@ test('taps before the rig resolves add chords but preview only the last', async 
   await tapChord(screen, 'C · I');
   await tapChord(screen, 'F · IV');
   await tapChord(screen, 'G · V');
-  await expect.element(screen.getByRole('listitem')).toHaveLength(3);
+  await expect.element(progression(screen)).toHaveLength(3);
   expect(s.engine.played).toHaveLength(0);
   await expect.element(screen.getByText('Starting sound…')).toBeVisible();
   open(rig);
@@ -173,31 +180,6 @@ test('removing the last chord while playing puts the button back on Play', async
   await screen.getByRole('button', { name: 'Remove C · I, chord 1' }).click();
   await expect.element(screen.getByRole('button', { name: 'Play' })).toBeVisible();
   expect(s.player.isPlaying()).toBe(false);
-});
-
-test('the chip under the playhead is marked while playing', async () => {
-  const s = setup();
-  const screen = await renderApp({ connectAudio: s.connectAudio, store: memoryStore() });
-
-  await tapChord(screen, 'C · I');
-  await tapChord(screen, 'F · IV');
-  await screen.getByRole('button', { name: 'Play' }).click();
-  s.at(0.2);
-  await expect.element(screen.getByRole('listitem').nth(0)).toHaveAttribute('aria-current', 'true');
-  s.at(START_DELAY + secondsPerStep(DEFAULT_TEMPO) * stepsPerBar(DEFAULT_METER) + 0.01);
-  await expect.element(screen.getByRole('listitem').nth(1)).toHaveAttribute('aria-current', 'true');
-});
-
-test('Stop removes the highlight', async () => {
-  const s = setup();
-  const screen = await renderApp({ connectAudio: s.connectAudio, store: memoryStore() });
-
-  await tapChord(screen, 'C · I');
-  await screen.getByRole('button', { name: 'Play' }).click();
-  s.at(0.2);
-  await expect.element(screen.getByRole('listitem')).toHaveAttribute('aria-current', 'true');
-  await screen.getByRole('button', { name: 'Stop' }).click();
-  await expect.element(screen.getByRole('listitem')).not.toHaveAttribute('aria-current');
 });
 
 test('Play stays on Play when loading the sound fails', async () => {

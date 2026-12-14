@@ -9,6 +9,7 @@ import {
   chordPitches,
   ledPitches,
   memoryStore,
+  progression,
   renderApp,
   setup,
   tapChord,
@@ -26,9 +27,7 @@ async function playThree(screen: Screen, s: ReturnType<typeof setup>, sounding: 
   await screen.getByRole('button', { name: 'Play' }).click();
   await expect.element(screen.getByRole('button', { name: 'Stop' })).toBeVisible();
   s.tickThrough(0, sounding === 1 ? IN_BAR_2 : IN_BAR_3);
-  await expect
-    .element(screen.getByRole('listitem').nth(sounding))
-    .toHaveAttribute('aria-current', 'true');
+  await expect.element(progression(screen).nth(sounding)).toHaveAttribute('aria-current', 'true');
 }
 
 test('removing a chord before the sounding one keeps it sounding and highlighted', async () => {
@@ -40,8 +39,8 @@ test('removing a chord before the sounding one keeps it sounding and highlighted
   await screen.getByRole('button', { name: 'Remove C · I, chord 1' }).click();
   s.tickThrough(IN_BAR_3, IN_BAR_3 + 0.2);
   expect(s.sounding(IN_BAR_3 + 0.2)).toEqual(expect.arrayContaining(ledPitches(triads(G, Am), 1)));
-  await expect.element(screen.getByRole('listitem')).toHaveLength(2);
-  await expect.element(screen.getByRole('listitem').nth(1)).toHaveAttribute('aria-current', 'true');
+  await expect.element(progression(screen)).toHaveLength(2);
+  await expect.element(progression(screen).nth(1)).toHaveAttribute('aria-current', 'true');
   await expect.element(chip(screen, 'Am · vi, chord 2')).toBeVisible();
 });
 
@@ -57,7 +56,7 @@ test('moving the sounding chord to the front keeps it sounding and moves the hig
     expect.arrayContaining(ledPitches(triads(C, Am, G), 1)),
   );
   expect(s.sounding(IN_BAR_3 + 0.2)).not.toEqual(expect.arrayContaining([...pitchesOf(C)]));
-  await expect.element(screen.getByRole('listitem').nth(1)).toHaveAttribute('aria-current', 'true');
+  await expect.element(progression(screen).nth(1)).toHaveAttribute('aria-current', 'true');
   await expect.element(chip(screen, 'Am · vi, chord 2')).toHaveAttribute('aria-pressed', 'true');
 });
 
@@ -73,7 +72,7 @@ test('moving the sounding chord to the end keeps it sounding and moves the highl
     expect.arrayContaining(ledPitches(triads(C, Am, G), 2)),
   );
   expect(s.sounding(IN_BAR_2 + 0.2)).not.toEqual(expect.arrayContaining([...pitchesOf(Am)]));
-  await expect.element(screen.getByRole('listitem').nth(2)).toHaveAttribute('aria-current', 'true');
+  await expect.element(progression(screen).nth(2)).toHaveAttribute('aria-current', 'true');
   await expect.element(chip(screen, 'G · V, chord 3')).toHaveAttribute('aria-pressed', 'true');
 });
 
@@ -86,11 +85,11 @@ test('while playing, a tapped chord joins the loop in the next bar', async () =>
   await expect.element(screen.getByRole('button', { name: 'Stop' })).toBeVisible();
   s.tickThrough(0, 0.2);
   await tapChord(screen, 'G · V');
-  await expect.element(screen.getByRole('listitem')).toHaveLength(2);
+  await expect.element(progression(screen)).toHaveLength(2);
   s.tickThrough(0.2, IN_BAR_2 + 0.05);
   expect(s.sounding(IN_BAR_2)).toEqual(expect.arrayContaining(ledPitches(triads(C, G), 1)));
   expect(s.sounding(IN_BAR_2)).not.toEqual(expect.arrayContaining([...pitchesOf(C)]));
-  await expect.element(screen.getByRole('listitem').nth(1)).toHaveAttribute('aria-current', 'true');
+  await expect.element(progression(screen).nth(1)).toHaveAttribute('aria-current', 'true');
 });
 
 test('removing the sounding chord while playing lets the next take its place', async () => {
@@ -102,8 +101,8 @@ test('removing the sounding chord while playing lets the next take its place', a
   await screen.getByRole('button', { name: 'Remove G · V, chord 2' }).click();
   s.tickThrough(IN_BAR_2, IN_BAR_2 + 0.2);
   expect(s.sounding(IN_BAR_2 + 0.2)).toEqual(expect.arrayContaining(ledPitches(triads(C, Am), 1)));
-  await expect.element(screen.getByRole('listitem')).toHaveLength(2);
-  await expect.element(screen.getByRole('listitem').nth(1)).toHaveAttribute('aria-current', 'true');
+  await expect.element(progression(screen)).toHaveLength(2);
+  await expect.element(progression(screen).nth(1)).toHaveAttribute('aria-current', 'true');
   await expect.element(chip(screen, 'Am · vi, chord 2')).toBeVisible();
 });
 

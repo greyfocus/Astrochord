@@ -6,6 +6,7 @@ import {
   chip,
   chordPitches,
   memoryStore,
+  progression,
   renderApp,
   setup,
   tapChord,
@@ -30,13 +31,13 @@ test('moving a chord past the sounding one keeps it sounding, highlight on chip 
   const { s, screen } = await mount(['C · I', 'G · V', 'Am · vi']);
 
   s.tickThrough(0, IN_BAR_2);
-  await expect.element(screen.getByRole('listitem').nth(1)).toHaveAttribute('aria-current', 'true');
+  await expect.element(progression(screen).nth(1)).toHaveAttribute('aria-current', 'true');
   await chip(screen, 'C · I, chord 1').click();
   await screen.getByRole('button', { name: 'Move C · I later' }).click();
   s.tickThrough(IN_BAR_2, IN_BAR_2 + 0.2);
   expect(s.sounding(IN_BAR_2 + 0.2)).toEqual(expect.arrayContaining([...pitchesOf(G)]));
   expect(s.sounding(IN_BAR_2 + 0.2)).not.toEqual(expect.arrayContaining([...pitchesOf(C)]));
-  await expect.element(screen.getByRole('listitem').nth(0)).toHaveAttribute('aria-current', 'true');
+  await expect.element(progression(screen).nth(0)).toHaveAttribute('aria-current', 'true');
   await expect.element(chip(screen, 'G · V, chord 1')).toBeVisible();
 });
 
@@ -65,4 +66,22 @@ test('pressing the meter already chosen leaves the loop alone', async () => {
   expect(setSequence).not.toHaveBeenCalled();
   await chip(screen, '3/4').click();
   expect(setSequence).toHaveBeenCalledTimes(1);
+});
+
+test('the chip under the playhead is marked while playing', async () => {
+  const { s, screen } = await mount(['C · I', 'F · IV']);
+
+  s.at(0.2);
+  await expect.element(progression(screen).nth(0)).toHaveAttribute('aria-current', 'true');
+  s.at(IN_BAR_2);
+  await expect.element(progression(screen).nth(1)).toHaveAttribute('aria-current', 'true');
+});
+
+test('Stop removes the highlight', async () => {
+  const { s, screen } = await mount(['C · I']);
+
+  s.at(0.2);
+  await expect.element(progression(screen)).toHaveAttribute('aria-current', 'true');
+  await screen.getByRole('button', { name: 'Stop' }).click();
+  await expect.element(progression(screen)).not.toHaveAttribute('aria-current');
 });
