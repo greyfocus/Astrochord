@@ -1,7 +1,8 @@
 import { vi } from 'vitest';
-import { arrangePreview } from '$core/arrangement';
 import type { Midi } from '$core/theory';
 import { DEFAULT_METER, DEFAULT_TEMPO, secondsPerStep, stepsPerBar } from '$core/time';
+import { voiceProgression } from '$core/voicing';
+import type { VoicedChord } from '$core/voicing';
 import { START_DELAY } from '$playback/player';
 import { STORAGE_KEY } from '$state/saved';
 import type { KeyValueStore } from '$state/saved';
@@ -59,13 +60,18 @@ export const IN_BAR_2 = START_DELAY + BAR + INTO_BAR;
 export const chip = (screen: Screen, name: string) =>
   screen.getByRole('button', { name, exact: true });
 
-type ArrangedChord = Parameters<typeof arrangePreview>[0]['chord'];
-
-/** The sorted pitches the arrangement preview plays for a chord. */
-export function chordPitches(chord: ArrangedChord | undefined): Midi[] {
+/** The sorted pitches of a chord voiced close, without voice leading, as the page plays it. */
+export function chordPitches(chord: VoicedChord | undefined): Midi[] {
   if (chord === undefined) throw new Error('no chord');
 
-  return arrangePreview({ chord, sound: TEST_SOUND, meter: DEFAULT_METER })
-    .events.map((e) => e.pitch)
-    .sort((a, b) => a - b);
+  const voicing = voiceProgression([chord], {
+    style: 'close',
+    voiceLeading: false,
+    range: TEST_SOUND.range,
+  });
+
+  return voicing
+    .flat()
+    .map((n) => n.pitch)
+    .sort((x, y) => x - y);
 }

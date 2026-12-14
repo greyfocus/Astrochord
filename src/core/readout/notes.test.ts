@@ -1,0 +1,76 @@
+import { describe, expect, it } from 'vitest';
+
+import { arrangeProgression } from '$core/arrangement';
+import type { Sequence } from '$core/arrangement';
+import type { PatternId } from '$core/rhythm';
+import { soundId } from '$core/sound';
+import type { SoundInfo } from '$core/sound';
+import { midi, noteName, scaleChords } from '$core/theory';
+import { stepCount } from '$core/time';
+import { voiceProgression } from '$core/voicing';
+
+import { barNotes } from '.';
+
+const sound: SoundInfo = {
+  id: soundId('test'),
+  name: 'Test',
+  range: { low: midi(36), high: midi(96) },
+  articulations: ['sustain'],
+  hasPedal: false,
+  downloadBytes: 0,
+  credit: null,
+};
+
+const triads = scaleChords(noteName('C'), 'major', 'triad');
+
+function sequenceOf(pattern: PatternId): Sequence {
+  const chords = [1, 4, 5].map((n) => {
+    const found = triads.find((t) => t.degree === n);
+
+    if (found === undefined) throw new Error('no chord');
+
+    return found;
+  });
+
+  return arrangeProgression({
+    chords,
+    voicings: voiceProgression(chords, { style: 'close', voiceLeading: true, range: sound.range }),
+    meter: '4/4',
+    chordPart: { sound, pattern },
+    arp: null,
+  });
+}
+
+const EXPECTED = [
+  ['C3', 'E3', 'G3'],
+  ['C3', 'F3', 'A3'],
+  ['B2', 'D3', 'G3'],
+];
+
+function names(sequence: Sequence): string[][] {
+  return barNotes(sequence, 'chords', '4/4').map((bar) => bar.map((n) => n.name));
+}
+
+describe('barNotes', () => {
+  it('lists each bar of the chord part, lowest first', () => {
+    expect(names(sequenceOf('block'))).toEqual(EXPECTED);
+  });
+
+  it('lists the same notes for a pattern that plays them in pieces', () => {
+    expect(names(sequenceOf('boom-chick'))).toEqual(EXPECTED);
+  });
+
+  it('gives the pitch with each name', () => {
+    expect(barNotes(sequenceOf('block'), 'chords', '4/4')[2]?.map((n) => n.pitch)).toEqual([
+      59, 62, 67,
+    ]);
+  });
+
+  it('gives empty bars for a part that does not play', () => {
+    expect(barNotes(sequenceOf('block'), 'arp', '4/4')).toEqual([[], [], []]);
+  });
+
+  it('gives no bars for an empty sequence', () => {
+    expect(barNotes({ events: [], length: stepCount(0) }, 'chords', '4/4')).toEqual([]);
+  });
+});

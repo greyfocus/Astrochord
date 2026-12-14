@@ -1,23 +1,33 @@
-import { BLOCK_VELOCITY } from '$core/rhythm';
-import type { Pattern } from '$core/rhythm';
+import { ARP_SEED, arpeggiate } from '$core/arpeggio';
+import type { ArpNote, ArpSettings } from '$core/arpeggio';
+import { seededRandom } from '$core/random';
+import { BLOCK_VELOCITY, pattern } from '$core/rhythm';
+import type { HitVoices, Pattern, PatternId } from '$core/rhythm';
 import type { Articulation, SoundId, SoundInfo, Velocity } from '$core/sound';
-import { closeVoicing } from '$core/voicing';
-import type { VoicedChord } from '$core/voicing';
-import type { Midi } from '$core/theory';
-import { step, stepCount, stepsPerBar } from '$core/time';
-import type { Meter, Step, StepCount } from '$core/time';
+import { pitchName } from '$core/theory';
+import type { Midi, PitchName } from '$core/theory';
+import { duration, step, stepCount, stepsPerBar } from '$core/time';
+import type { Duration, Meter, Step, StepCount } from '$core/time';
+import type { VoicedChord, VoicedNote } from '$core/voicing';
+
+import { damped } from './damper';
+import { PARTS } from './parts';
+import type { Part } from './parts';
 
 /** One note to play and to show: the single record that screen and audio share. */
 export interface NoteEvent {
   readonly step: Step;
-  readonly length: StepCount;
+  readonly length: Duration;
   readonly pitch: Midi;
+  /** The note as spelled, with its octave: E♯3, not F3, in F♯ major. */
+  readonly name: PitchName;
   readonly velocity: Velocity;
   readonly articulation: Articulation;
   readonly sound: SoundId;
+  readonly part: Part;
 }
 
-/** Note events sorted by step, then pitch, and the loop length in steps. */
+/** Note events sorted by step, then part (chords first), then pitch, and the loop length in steps. */
 export interface Sequence {
   readonly events: readonly NoteEvent[];
   readonly length: StepCount;
@@ -25,6 +35,18 @@ export interface Sequence {
 
 /** A loop position in an old sequence mapped to one in its replacement; null means no match. */
 export type PositionMap = (position: Step) => Step | null;
+
+/** What the chord part plays: in which sound, in which rhythm. */
+export interface ChordPartInput {
+  readonly sound: SoundInfo;
+  readonly pattern: PatternId;
+}
+
+/** What the arpeggiator plays: in which sound, with which settings. */
+export interface ArpPartInput {
+  readonly sound: SoundInfo;
+  readonly settings: ArpSettings;
+}
 
 const PREVIEW_BAR_FRACTION = 0.5;
 
@@ -35,61 +57,127 @@ export function previewLength(meter: Meter): StepCount {
 
 const ARTICULATION: Articulation = 'sustain';
 
-function byStepThenPitch(a: NoteEvent, b: NoteEvent): number {
-  return a.step - b.step || a.pitch - b.pitch;
+function byStepPartPitch(a: NoteEvent, b: NoteEvent): number {
+  return a.step - b.step || PARTS.indexOf(a.part) - PARTS.indexOf(b.part) || a.pitch - b.pitch;
 }
 
-function barEvents(
-  chord: VoicedChord,
+/** The notes of a voicing (lowest first) that a hit plays; an index wraps past the top. */
+function notesOf(voicing: readonly VoicedNote[], voices: HitVoices): readonly VoicedNote[] {
+  if (voices === 'all') return voicing;
+
+  if (voices === 'bass') return voicing.slice(0, 1);
+
+  if (voices === 'upper') return voicing.slice(1);
+
+  const note = voicing[voices.index % voicing.length];
+
+  return note === undefined ? [] : [note];
+}
+
+function chordBar(
+  voicing: readonly VoicedNote[],
   bar: number,
   sound: SoundInfo,
-  pattern: Pattern,
+  rhythm: Pattern,
 ): readonly NoteEvent[] {
-  const pitches = closeVoicing(chord, sound.range).map((n) => n.pitch);
-
-  return pattern.hits.flatMap((hit) =>
-    pitches.map((pitch) => ({
-      step: step(bar * stepsPerBar(pattern.meter) + hit.step),
-      length: hit.length,
-      pitch,
+  return rhythm.hits.flatMap((hit) =>
+    notesOf(voicing, hit.voices).map((note) => ({
+      step: step(bar * stepsPerBar(rhythm.meter) + hit.step),
+      length: duration(hit.length),
+      pitch: note.pitch,
+      name: pitchName(note.name, note.pitch),
       velocity: hit.velocity,
       articulation: ARTICULATION,
       sound: sound.id,
+      part: 'chords' as const,
     })),
   );
 }
 
-/** One bar per chord, played with the pattern. */
-export function arrangeProgression(input: {
-  chords: readonly VoicedChord[];
-  sound: SoundInfo;
-  pattern: Pattern;
-}): Sequence {
-  const { chords, sound, pattern } = input;
-  const events = chords.flatMap((chord, bar) => barEvents(chord, bar, sound, pattern));
+function arpBar(
+  notes: readonly ArpNote[],
+  bar: number,
+  meter: Meter,
+  sound: SoundInfo,
+): readonly NoteEvent[] {
+  return notes.map((arp) => ({
+    step: step(bar * stepsPerBar(meter) + arp.step),
+    length: arp.length,
+    pitch: arp.note.pitch,
+    name: pitchName(arp.note.name, arp.note.pitch),
+    velocity: arp.velocity,
+    articulation: ARTICULATION,
+    sound: sound.id,
+    part: 'arp' as const,
+  }));
+}
+
+/** What `arrangeProgression` needs: the chords and their voicings, one bar each. */
+interface ArrangementInput {
+  readonly chords: readonly VoicedChord[];
+  readonly voicings: readonly (readonly VoicedNote[])[];
+  readonly meter: Meter;
+  readonly chordPart: ChordPartInput;
+  readonly arp: ArpPartInput | null;
+}
+
+function arpEvents(input: ArrangementInput, chord: VoicedChord, bar: number): readonly NoteEvent[] {
+  const { meter, arp } = input;
+
+  if (arp === null) return [];
+
+  const notes = arpeggiate({
+    chord,
+    meter,
+    settings: arp.settings,
+    range: arp.sound.range,
+    random: seededRandom(ARP_SEED + bar),
+  });
+
+  return arpBar(notes, bar, meter, arp.sound);
+}
+
+/**
+ * One bar per chord: its voicing played with the pattern, and the arpeggio of
+ * the chord beside it. The damper rule of ADR 0022 is applied to the result.
+ */
+export function arrangeProgression(input: ArrangementInput): Sequence {
+  const { chords, voicings, meter, chordPart } = input;
+
+  if (chords.length !== voicings.length) {
+    throw new RangeError(`${String(chords.length)} chords but ${String(voicings.length)} voicings`);
+  }
+
+  const rhythm = pattern(chordPart.pattern, meter);
+  const events = chords.flatMap((chord, bar) => [
+    ...chordBar(voicings[bar] ?? [], bar, chordPart.sound, rhythm),
+    ...arpEvents(input, chord, bar),
+  ]);
 
   return {
-    events: [...events].sort(byStepThenPitch),
-    length: stepCount(chords.length * stepsPerBar(pattern.meter)),
+    events: damped([...events].sort(byStepPartPitch)),
+    length: stepCount(chords.length * stepsPerBar(meter)),
   };
 }
 
-/** The chord once, from step 0, for half a bar. */
+/** The notes once, struck together from step 0, for half a bar. */
 export function arrangePreview(input: {
-  chord: VoicedChord;
+  notes: readonly VoicedNote[];
   sound: SoundInfo;
   meter: Meter;
 }): Sequence {
-  const { chord, sound, meter } = input;
+  const { notes, sound, meter } = input;
 
   const length = previewLength(meter);
-  const events = closeVoicing(chord, sound.range).map((note) => ({
+  const events = notes.map((note) => ({
     step: step(0),
-    length,
+    length: duration(length),
     pitch: note.pitch,
+    name: pitchName(note.name, note.pitch),
     velocity: BLOCK_VELOCITY,
     articulation: ARTICULATION,
     sound: sound.id,
+    part: 'chords' as const,
   }));
 
   return { events, length };

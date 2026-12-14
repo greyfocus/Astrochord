@@ -1,6 +1,6 @@
 import type { Sequence, NoteEvent } from '$core/arrangement';
 import { seconds, step } from '$core/time';
-import type { Seconds, Step, StepCount } from '$core/time';
+import type { Duration, Seconds, Step } from '$core/time';
 
 import type { SoundNote } from './engine';
 
@@ -100,7 +100,7 @@ export function toNote(
   event: NoteEvent,
   timeline: Timeline,
   time: Seconds,
-  steps: StepCount,
+  steps: Duration,
 ): SoundNote {
   return {
     sound: event.sound,

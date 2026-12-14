@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { METERS, stepsPerBar } from '$core/time';
 import type { Meter } from '$core/time';
 
-import { DEFAULT_PATTERN, PATTERN_IDS, blockPattern, pattern } from '.';
+import { DEFAULT_PATTERN, PATTERN_IDS, pattern } from '.';
 import type { HitVoices, PatternId } from '.';
 
 type Row = readonly [number, HitVoices, number, number];
@@ -102,9 +102,5 @@ describe('pattern table', () => {
       [0, 'upper', 6, 0.65],
       [6, 'upper', 6, 0.55],
     ]);
-  });
-
-  it('keeps blockPattern as the block pattern', () => {
-    expect(blockPattern('4/4')).toEqual(pattern('block', '4/4'));
   });
 });
