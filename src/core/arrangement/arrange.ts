@@ -54,7 +54,7 @@ function barEvents(
   sound: SoundInfo,
   pattern: Pattern,
 ): readonly NoteEvent[] {
-  const pitches = closeVoicing(chord, sound.range);
+  const pitches = closeVoicing(chord, sound.range).map((n) => n.pitch);
 
   return pattern.hits.flatMap((hit) =>
     pitches.map((pitch) => ({
