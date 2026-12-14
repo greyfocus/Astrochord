@@ -34,7 +34,7 @@
   let latestTap = 0;
   let latestPlay = 0;
 
-  const chords = $derived(progression.map((degree) => triadOf(degree)));
+  const chords = $derived(progression.map((ref) => triadOf(ref.degree)));
 
   function triadOf(degree: ScaleChord['degree']): ScaleChord {
     const found = triads.find((t) => t.degree === degree);
@@ -53,7 +53,7 @@
 
     if (isFull(progression)) return;
 
-    progression = addChord(progression, triad.degree);
+    progression = addChord(progression, { degree: triad.degree, borrowed: false, seventh: false });
     latestTap += 1;
 
     const ticket = latestTap;

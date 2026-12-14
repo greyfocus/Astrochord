@@ -320,7 +320,7 @@ Run: `npm run check`. Commit: `Let the player change tempo and follow a moved ba
     - `loadState(store: KeyValueStore | null): SavedState` and `saveState(store: KeyValueStore | null, state: SavedState): void`. Neither throws.
     - The stored JSON is `{ "version": 1, "tonic": 10, "scale": "major", "meter": "4/4", "tempo": 96, "chordKind": "triad", "progression": [{ "degree": 1, "borrowed": false, "seventh": false }] }`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 - `progression.test.ts`: `moveChord([a,b,c], 0, 2)` is `[b,c,a]`; `(…, 2, 1)` is `[a,c,b]`; out of range or equal indices return the same instance; inputs are frozen. `barAfterRemoval(2, 0)` is 1, `(0, 0)` is null, `(0, 1)` is 0. `barAfterMove(0, 0, 2)` is 2, `(1, 0, 2)` is 0, `(2, 2, 1)` is 1, `(1, 2, 1)` is 2. `followRemoval(0, '4/4')` maps 34 to 18 and 6 to `null`; `followMove(0, 1, '4/4')` maps 6 to 22; `followMeter('4/4', '3/4')` maps 18 to 14 and 31 to 23; `followMeter('3/4', '4/4')` maps 14 to 18.
 - `session.test.ts`: each transition's result; `setChordKind` leaves the progression unchanged; `setScale('minor')` turns a borrowed degree-6 ref into a diatonic one and keeps a borrowed degree-5 ref; `move` keeps `selected` on the moved chord; `remove` of the selected chord sets it to `null`; `clear` sets it to `null`; `select` leaves `saved` the same object.
@@ -333,13 +333,13 @@ Run: `npm run check`. Commit: `Let the player change tempo and follow a moved ba
   - Progression: an item with degree 8, a missing `seventh`, or a string is dropped; nine valid items keep the first eight; a non-array gives `[]`.
 - `store.test.ts`: a store whose `getItem` throws loads `DEFAULT_STATE`; one whose `setItem` throws (a `QuotaExceededError` `DOMException`) saves without throwing; a `null` store loads the defaults and saves nothing.
 
-- [ ] **Step 2: Run to verify they fail**
+- [x] **Step 2: Run to verify they fail**
 
 Run: `npx vitest run src/state`. Expected: FAIL.
 
-- [ ] **Step 3: Implement**, and update `ui`'s use of `addChord` to pass a `ChordRef` (`{ degree, borrowed: false, seventh: false }`).
+- [x] **Step 3: Implement**, and update `ui`'s use of `addChord` to pass a `ChordRef` (`{ degree, borrowed: false, seventh: false }`).
 
-- [ ] **Step 4: Verify and commit**
+- [x] **Step 4: Verify and commit**
 
 Run: `npm run check`. Commit: `Keep the settings and progression in state and save them`.
 

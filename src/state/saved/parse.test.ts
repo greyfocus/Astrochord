@@ -1,0 +1,117 @@
+import { describe, expect, it } from 'vitest';
+import type { ChordRef } from '$core/harmony';
+import { noteName, pitchClass } from '$core/theory';
+import { bpm } from '$core/time';
+import {
+  DEFAULT_STATE,
+  loadState,
+  parseState,
+  saveState,
+  SAVE_VERSION,
+  STORAGE_KEY,
+  type KeyValueStore,
+  type SavedState,
+} from './index';
+
+function memory(initial?: string): KeyValueStore & { value: string | null } {
+  const store = {
+    value: initial ?? null,
+    getItem: () => store.value,
+    setItem: (_key: string, value: string) => {
+      store.value = value;
+    },
+  };
+
+  return store;
+}
+
+const plain = { degree: 1, borrowed: false, seventh: false };
+const valid = {
+  version: SAVE_VERSION,
+  tonic: 10,
+  scale: 'dorian',
+  meter: '3/4',
+  tempo: 120,
+  chordKind: 'seventh',
+  progression: [plain, { degree: 4, borrowed: true, seventh: true }],
+};
+
+describe('the saved record', () => {
+  it('round-trips through a store', () => {
+    const seventhFive: ChordRef = { degree: 5, borrowed: false, seventh: true };
+    const state: SavedState = {
+      settings: {
+        tonic: pitchClass(noteName('Bb')),
+        scale: 'dorian',
+        meter: '3/4',
+        tempo: bpm(120),
+        chordKind: 'seventh',
+      },
+      progression: [{ degree: 1, borrowed: false, seventh: false }, seventhFive],
+    };
+    const store = memory();
+
+    saveState(store, state);
+
+    expect(JSON.parse(store.value ?? '')).toMatchObject({ version: 1, tonic: 10, tempo: 120 });
+    expect(loadState(store)).toEqual(state);
+    expect(STORAGE_KEY).toBe('astrochord');
+  });
+
+  it.each([
+    ['an empty store', null],
+    ['invalid JSON', '{nope'],
+    ['null', 'null'],
+    ['an array', '[]'],
+    ['no version', JSON.stringify({ ...valid, version: undefined })],
+    ['version 2', JSON.stringify({ ...valid, version: 2 })],
+  ])('gives the defaults for %s', (_name, raw) => {
+    expect(loadState(memory(raw ?? undefined))).toEqual(DEFAULT_STATE);
+  });
+
+  it.each([
+    ['tempo', 999],
+    ['tempo', 96.5],
+    ['tempo', 'fast'],
+    ['scale', 'blues'],
+    ['meter', '5/4'],
+    ['tonic', 12],
+    ['tonic', 1.5],
+    ['chordKind', 'ninth'],
+  ] as const)('falls back for a bad %s (%j) and keeps the rest', (field, value) => {
+    const parsed = parseState({ ...valid, [field]: value });
+    const kept = parseState(valid);
+
+    expect(parsed.settings[field]).toBe(DEFAULT_STATE.settings[field]);
+    expect({ ...parsed.settings, [field]: 0 }).toEqual({ ...kept.settings, [field]: 0 });
+  });
+
+  it('keeps a valid record whole', () => {
+    expect(parseState(valid).settings).toEqual({
+      tonic: 10,
+      scale: 'dorian',
+      meter: '3/4',
+      tempo: 120,
+      chordKind: 'seventh',
+    });
+  });
+
+  it('normalises a borrowed ref the scale does not borrow', () => {
+    const { progression } = parseState({
+      ...valid,
+      scale: 'minor',
+      progression: [{ degree: 6, borrowed: true, seventh: false }],
+    });
+
+    expect(progression).toEqual([{ degree: 6, borrowed: false, seventh: false }]);
+  });
+
+  it('drops bad progression items and keeps the first eight', () => {
+    const bad = [{ ...plain, degree: 8 }, { degree: 2, borrowed: false }, 'x', null];
+    const nine = Array.from({ length: 9 }, (_, i) => ({ ...plain, degree: (i % 7) + 1 }));
+
+    expect(parseState({ ...valid, progression: [...bad, plain] }).progression).toEqual([plain]);
+    expect(parseState({ ...valid, progression: nine }).progression).toEqual(nine.slice(0, 8));
+    expect(parseState({ ...valid, progression: 'x' }).progression).toEqual([]);
+  });
+});
