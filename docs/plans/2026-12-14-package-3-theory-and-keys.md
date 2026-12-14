@@ -488,6 +488,6 @@ Run: `npm run test:e2e`. Expected first: FAIL only where earlier tasks left gaps
 
 Get a fresh reviewer (ADR 0014) to check the whole branch against this plan, the spec, ADRs 0012 and 0022 and the Review Focus, looking especially for pieces missing between tasks. Fix every finding (ADR 0017), and have the fixes re-reviewed. Tick this plan's remaining boxes in the last commit.
 
-- [ ] **Step 5: Push and open the PR** (controller)
+- [x] **Step 5: Push and open the PR** (controller)
 
 Run `git push -u origin v1-theory-and-keys`, and confirm that both CI jobs pass. Open the PR to `main` with the merge method **merge commit**. Its description asks the owner to try on an iPhone: picking a key and scale while the loop plays; moving the tempo slider; 3/4 and 6/8; and closing and reopening Safari to find the progression again.
