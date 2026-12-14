@@ -30,9 +30,12 @@ export function stepCount(n: number): StepCount {
   return n as StepCount;
 }
 
-const SLOWEST_TEMPO = 40;
+export const SLOWEST_TEMPO = 40;
 
-const FASTEST_TEMPO = 200;
+export const FASTEST_TEMPO = 200;
+
+/** The tempo slider moves one beat per minute at a time. */
+export const TEMPO_STEP = 1;
 
 export function bpm(n: number): Bpm {
   if (!Number.isFinite(n) || n < SLOWEST_TEMPO || n > FASTEST_TEMPO) {
@@ -54,7 +57,22 @@ export function seconds(n: number): Seconds {
 
 export const STEPS_PER_BEAT = stepCount(4);
 
-export const STEPS_PER_BAR = stepCount(16);
+/** A time signature: how many notes per bar, over which note value is counted. */
+export type Meter = '4/4' | '3/4' | '6/8';
+
+export const METERS: readonly Meter[] = ['4/4', '3/4', '6/8'];
+
+export const DEFAULT_METER: Meter = '4/4';
+
+const STEPS_PER_BAR_BY_METER: Record<Meter, StepCount> = {
+  '4/4': stepCount(16),
+  '3/4': stepCount(12),
+  '6/8': stepCount(12),
+};
+
+export function stepsPerBar(meter: Meter): StepCount {
+  return STEPS_PER_BAR_BY_METER[meter];
+}
 
 export const DEFAULT_TEMPO = bpm(96);
 

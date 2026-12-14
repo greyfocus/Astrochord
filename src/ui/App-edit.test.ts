@@ -1,12 +1,12 @@
 import { render } from 'vitest-browser-svelte';
 import { expect, test, vi } from 'vitest';
-import { DEFAULT_TEMPO, STEPS_PER_BAR, secondsPerStep } from '$core/time';
+import { DEFAULT_METER, DEFAULT_TEMPO, secondsPerStep, stepsPerBar } from '$core/time';
 import { START_DELAY } from '$playback/player';
 import { G, C, pitchesOf } from '$playback/fake-engine';
 import { setup, tapChord } from './app-fixtures';
 import App from './App.svelte';
 
-const BAR = secondsPerStep(DEFAULT_TEMPO) * STEPS_PER_BAR;
+const BAR = secondsPerStep(DEFAULT_TEMPO) * stepsPerBar(DEFAULT_METER);
 
 test('while playing, a tapped chord joins the loop in the next bar', async () => {
   const s = setup();

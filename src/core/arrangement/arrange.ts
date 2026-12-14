@@ -1,10 +1,11 @@
+import { blockPattern } from '$core/rhythm';
 import type { Pattern } from '$core/rhythm';
-import { BLOCK_PATTERN } from '$core/rhythm';
 import type { Articulation, SoundId, SoundInfo, Velocity } from '$core/sound';
 import { closeVoicing } from '$core/voicing';
-import type { Midi, ScaleChord } from '$core/theory';
-import { step, stepCount, STEPS_PER_BAR } from '$core/time';
-import type { Step, StepCount } from '$core/time';
+import type { VoicedChord } from '$core/voicing';
+import type { Midi } from '$core/theory';
+import { step, stepCount, stepsPerBar } from '$core/time';
+import type { Meter, Step, StepCount } from '$core/time';
 
 /** One note to play and to show: the single record that screen and audio share. */
 export interface NoteEvent {
@@ -22,23 +23,33 @@ export interface Sequence {
   readonly length: StepCount;
 }
 
+/** A loop position in an old sequence mapped to one in its replacement; null means no match. */
+export type PositionMap = (position: Step) => Step | null;
+
+const PREVIEW_BAR_FRACTION = 0.5;
+
 /** How long a tapped chord sounds: half a bar. */
-export const PREVIEW_LENGTH = stepCount(8);
+export function previewLength(meter: Meter): StepCount {
+  return stepCount(stepsPerBar(meter) * PREVIEW_BAR_FRACTION);
+}
 
 const ARTICULATION: Articulation = 'sustain';
 
 /** The preview strikes like the block pattern, but holds for half a bar. */
-const PREVIEW_PATTERN: Pattern = {
-  name: 'Preview',
-  hits: BLOCK_PATTERN.hits.map((hit) => ({ ...hit, length: PREVIEW_LENGTH })),
-};
+function previewPattern(meter: Meter): Pattern {
+  return {
+    name: 'Preview',
+    meter,
+    hits: blockPattern(meter).hits.map((hit) => ({ ...hit, length: previewLength(meter) })),
+  };
+}
 
 function byStepThenPitch(a: NoteEvent, b: NoteEvent): number {
   return a.step - b.step || a.pitch - b.pitch;
 }
 
 function barEvents(
-  chord: ScaleChord,
+  chord: VoicedChord,
   bar: number,
   sound: SoundInfo,
   pattern: Pattern,
@@ -47,7 +58,7 @@ function barEvents(
 
   return pattern.hits.flatMap((hit) =>
     pitches.map((pitch) => ({
-      step: step(bar * STEPS_PER_BAR + hit.step),
+      step: step(bar * stepsPerBar(pattern.meter) + hit.step),
       length: hit.length,
       pitch,
       velocity: hit.velocity,
@@ -59,7 +70,7 @@ function barEvents(
 
 /** One bar per chord, played with the pattern. */
 export function arrangeProgression(input: {
-  chords: readonly ScaleChord[];
+  chords: readonly VoicedChord[];
   sound: SoundInfo;
   pattern: Pattern;
 }): Sequence {
@@ -68,13 +79,20 @@ export function arrangeProgression(input: {
 
   return {
     events: [...events].sort(byStepThenPitch),
-    length: stepCount(chords.length * STEPS_PER_BAR),
+    length: stepCount(chords.length * stepsPerBar(pattern.meter)),
   };
 }
 
 /** The chord once, from step 0, for half a bar. */
-export function arrangePreview(input: { chord: ScaleChord; sound: SoundInfo }): Sequence {
-  const { chord, sound } = input;
+export function arrangePreview(input: {
+  chord: VoicedChord;
+  sound: SoundInfo;
+  meter: Meter;
+}): Sequence {
+  const { chord, sound, meter } = input;
 
-  return { events: barEvents(chord, 0, sound, PREVIEW_PATTERN), length: PREVIEW_LENGTH };
+  return {
+    events: barEvents(chord, 0, sound, previewPattern(meter)),
+    length: previewLength(meter),
+  };
 }

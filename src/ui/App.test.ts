@@ -1,7 +1,7 @@
 import { render } from 'vitest-browser-svelte';
 import { expect, test, vi } from 'vitest';
 import { MAX_CHORDS } from '$state/progression';
-import { DEFAULT_TEMPO, STEPS_PER_BAR, secondsPerStep } from '$core/time';
+import { DEFAULT_METER, DEFAULT_TEMPO, secondsPerStep, stepsPerBar } from '$core/time';
 import { START_DELAY } from '$playback/player';
 import { Am, C, G, pitchesOf, rig as playbackRig } from '$playback/fake-engine';
 import type { AudioRig } from './audio-link.svelte.js';
@@ -180,7 +180,7 @@ test('the chip under the playhead is marked while playing', async () => {
   await screen.getByRole('button', { name: 'Play' }).click();
   s.at(0.2);
   await expect.element(screen.getByRole('listitem').nth(0)).toHaveAttribute('aria-current', 'true');
-  s.at(START_DELAY + secondsPerStep(DEFAULT_TEMPO) * STEPS_PER_BAR + 0.01);
+  s.at(START_DELAY + secondsPerStep(DEFAULT_TEMPO) * stepsPerBar(DEFAULT_METER) + 0.01);
   await expect.element(screen.getByRole('listitem').nth(1)).toHaveAttribute('aria-current', 'true');
 });
 
