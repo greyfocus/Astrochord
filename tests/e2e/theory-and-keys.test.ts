@@ -1,41 +1,19 @@
 import { expect, test, type Page } from '@playwright/test';
 import {
-  collectErrors,
-  contextCount,
-  countAudioContexts,
   button,
+  contextCount,
+  expectSoundOnOnce,
+  expectTouchTargets,
   horizontalOverflow,
   MAX_CHORDS,
+  NARROW,
   progressionChips,
+  STORAGE_KEY,
   tap,
+  watchPage,
 } from './helpers.ts';
 
-const STORAGE_KEY = 'astrochord';
-const NARROW = { width: 320, height: 640 };
-const TOUCH_TARGET = 44;
-
-interface Box {
-  tag: string;
-  name: string;
-  width: number;
-  height: number;
-}
-
-let errors: string[] = [];
-
-test.beforeEach(async ({ page }) => {
-  errors = collectErrors(page);
-  await countAudioContexts(page);
-});
-
-test.afterEach(() => {
-  expect(errors).toEqual([]);
-});
-
-async function expectSoundOnOnce(page: Page): Promise<void> {
-  await expect(page.getByText('Sound on.')).toBeVisible();
-  expect(await contextCount(page)).toBe(1);
-}
+watchPage();
 
 function picker(page: Page, label: 'Key' | 'Scale') {
   return page.getByRole('combobox', { name: label, exact: true });
@@ -143,28 +121,10 @@ test('fits a narrow phone with sevenths, eight chords and borrowed chords', asyn
   await tap(page, 'Cmaj7 · Imaj7, chord 1');
   await expect(progressionChips(page)).toHaveCount(MAX_CHORDS);
   await expect(page.getByText('Borrowed chords')).toBeVisible();
+  await page.locator('summary', { hasText: 'Chord part' }).click();
+  await page.locator('summary', { hasText: 'Arpeggiator' }).click();
   await expectSoundOnOnce(page);
   expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
 
-  const boxes = await page
-    .locator('button, select, input[type="range"]')
-    .evaluateAll((elements): Box[] =>
-      elements.map((el) => {
-        const { width, height } = el.getBoundingClientRect();
-
-        return {
-          tag: el.tagName,
-          name: el.getAttribute('aria-label') ?? el.textContent.trim(),
-          width,
-          height,
-        };
-      }),
-    );
-
-  for (const box of boxes) {
-    expect(box.height, `${box.name} height`).toBeGreaterThanOrEqual(TOUCH_TARGET);
-
-    if (box.tag === 'BUTTON')
-      expect(box.width, `${box.name} width`).toBeGreaterThanOrEqual(TOUCH_TARGET);
-  }
+  await expectTouchTargets(page);
 });

@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 /** Collects console errors and page errors; call it before `page.goto`. */
 export function collectErrors(page: Page): string[] {
@@ -60,4 +60,57 @@ export async function tap(page: Page, name: string): Promise<void> {
 /** The chips of the progression, apart from the lists of the views below it. */
 export function progressionChips(page: Page) {
   return page.getByLabel('Your progression').getByRole('listitem');
+}
+
+/** The key the app saves its state under. */
+export const STORAGE_KEY = 'astrochord';
+
+/** A narrow phone viewport. */
+export const NARROW = { width: 320, height: 640 };
+
+const TOUCH_TARGET = 44;
+
+/** Counts `AudioContext`s before each test and expects no console or page errors after it. */
+export function watchPage(): void {
+  let errors: string[] = [];
+
+  test.beforeEach(async ({ page }) => {
+    errors = collectErrors(page);
+    await countAudioContexts(page);
+  });
+
+  test.afterEach(() => {
+    expect(errors).toEqual([]);
+  });
+}
+
+/** Expects the "Sound on." status and exactly one `AudioContext`. */
+export async function expectSoundOnOnce(page: Page): Promise<void> {
+  await expect(page.getByText('Sound on.')).toBeVisible();
+  expect(await contextCount(page)).toBe(1);
+}
+
+/** Expects every control on the page to be at least 44 px high (buttons also wide). */
+export async function expectTouchTargets(page: Page): Promise<void> {
+  const boxes = await page
+    .locator('button, select, input[type="range"], summary')
+    .evaluateAll((elements) =>
+      elements.map((el) => {
+        const { width, height } = el.getBoundingClientRect();
+
+        return {
+          tag: el.tagName,
+          name: el.getAttribute('aria-label') ?? el.textContent.trim(),
+          width,
+          height,
+        };
+      }),
+    );
+
+  for (const box of boxes) {
+    expect(box.height, `${box.name} height`).toBeGreaterThanOrEqual(TOUCH_TARGET);
+
+    if (box.tag === 'BUTTON')
+      expect(box.width, `${box.name} width`).toBeGreaterThanOrEqual(TOUCH_TARGET);
+  }
 }

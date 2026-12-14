@@ -8,6 +8,10 @@ What you can try now:
 - Pick any of the 12 keys and 6 scales; every note is spelled the way the key needs it.
 - Tap triads or seventh chords, plus the common borrowed chords, each coloured by what it does in the key.
 - Loop your progression, reorder it, and set the tempo and the time signature (4/4, 3/4 or 6/8).
+- Play the chords as close, open or spread voicings, with or without voice leading, in one of six rhythm patterns.
+- Switch on an arpeggiator beside them: seven modes, three rates, one to three octaves and three gate lengths.
+- Pick a sound for each part: electric piano, soft pad or pluck.
+- See what plays: a step grid per part, the notes of every chord, a piano roll of the loop and a keyboard that lights the notes sounding now.
 - Close the page and find it all again on your next visit.
 
 Run it locally: `sh scripts/setup.sh`, then `npm run dev` (Node 24).
