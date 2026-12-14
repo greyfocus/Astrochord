@@ -4,6 +4,7 @@ import { blockPattern } from '$core/rhythm';
 import { noteName, scaleChords } from '$core/theory';
 import type { Degree, Midi, ScaleChord } from '$core/theory';
 import { DEFAULT_METER, MS_PER_SECOND, seconds } from '$core/time';
+import type { Meter } from '$core/time';
 import { Player, TICK_INTERVAL_MS } from '$playback/player';
 
 import { ManualClock, ManualTicker, TEST_SOUND } from './doubles';
@@ -17,12 +18,17 @@ function chordOf(degree: Degree): ScaleChord {
   return byDegree[degree];
 }
 
-export function loop(...degrees: Degree[]): Sequence {
+/** A loop of one block chord per bar, in the given meter. */
+export function loopIn(meter: Meter, ...degrees: Degree[]): Sequence {
   return arrangeProgression({
     chords: degrees.map(chordOf),
     sound: TEST_SOUND,
-    pattern: blockPattern(DEFAULT_METER),
+    pattern: blockPattern(meter),
   });
+}
+
+export function loop(...degrees: Degree[]): Sequence {
+  return loopIn(DEFAULT_METER, ...degrees);
 }
 
 export function tap(degree: Degree): Sequence {

@@ -7,32 +7,61 @@ import type { SoundNote } from './engine';
 /** Float error below this never drops or repeats a step. */
 const TOLERANCE = 1e-9;
 
-/** Where the loop's step 0 sits on the audio clock, and how long a step is. */
+/**
+ * Where one step of the loop sits on the audio clock, and how long a step is.
+ * The anchor is an absolute step (a count that never wraps, and whose
+ * remainder modulo the loop length is its place in the loop) and its start.
+ * Steps before the anchor were handed over already, with an earlier timeline.
+ */
 export interface Timeline {
-  readonly start: Seconds;
+  readonly anchorStep: Step;
+  readonly anchorTime: Seconds;
   readonly stepLength: Seconds;
 }
 
-/** The time of an absolute step (a count from the start that never wraps). */
+/**
+ * The time of an absolute step (a count from the start that never wraps).
+ * Asked of a step before the anchor, it is the beat extended backwards, and
+ * not below the clock's zero.
+ */
 export function stepTime(timeline: Timeline, absoluteStep: Step): Seconds {
-  return seconds(timeline.start + absoluteStep * timeline.stepLength);
+  const offset = (absoluteStep - timeline.anchorStep) * timeline.stepLength;
+
+  return seconds(Math.max(0, timeline.anchorTime + offset));
 }
 
-/** The absolute step sounding at `time`; null before the first step. */
+/**
+ * The absolute step sounding at `time`; null before the first step. Before
+ * the anchor, the step just before it sounds: a rebase or a retime anchors
+ * on the first step at or after the clock, so the anchor is never more than
+ * one step ahead of it.
+ */
 export function stepAt(timeline: Timeline, time: Seconds): Step | null {
-  const index = Math.floor((time - timeline.start + TOLERANCE) / timeline.stepLength);
+  const passed = Math.floor((time - timeline.anchorTime + TOLERANCE) / timeline.stepLength);
+  const index = timeline.anchorStep + Math.max(passed, -1);
 
   return index < 0 ? null : step(index);
 }
 
-/** The same beat, counted from the step `passed` steps later. */
-export function shiftTimeline(timeline: Timeline, passed: Step): Timeline {
-  return { start: stepTime(timeline, passed), stepLength: timeline.stepLength };
+/**
+ * The same beat with `absoluteStep` renumbered as `renumbered`, so that its
+ * place in a loop of another length is the one asked for. Its start stays,
+ * so anchor on a step whose start is exact: the step at or after the clock.
+ */
+export function rebaseTimeline(timeline: Timeline, absoluteStep: Step, renumbered: Step): Timeline {
+  return { ...timeline, anchorStep: renumbered, anchorTime: stepTime(timeline, absoluteStep) };
 }
 
-/** The first absolute step that starts at or after `time`, never below 0. */
+/** The same step at the same time, with every step after it `stepLength` long. */
+export function retime(timeline: Timeline, anchorStep: Step, stepLength: Seconds): Timeline {
+  return { anchorStep, anchorTime: stepTime(timeline, anchorStep), stepLength };
+}
+
+/** The first absolute step that starts at or after `time`, not before the anchor. */
 export function firstStepAtOrAfter(timeline: Timeline, time: Seconds): Step {
-  return step(Math.max(0, Math.ceil((time - timeline.start - TOLERANCE) / timeline.stepLength)));
+  const passed = Math.ceil((time - timeline.anchorTime - TOLERANCE) / timeline.stepLength);
+
+  return step(timeline.anchorStep + Math.max(0, passed));
 }
 
 /** The events of a sequence by the step they start on. */
@@ -51,10 +80,17 @@ export function coveringAt(sequence: Sequence, loopStep: Step): readonly NoteEve
   return sequence.events.filter((e) => e.step <= loopStep && loopStep < e.step + e.length);
 }
 
-/** What the ear hears of these events, to tell whether two bars sound alike. */
-export function signatureOf(events: readonly NoteEvent[]): string {
+/**
+ * What the ear hears of these events from `loopStep` on, to tell whether two
+ * bars sound alike: the same notes, ending at the same step.
+ */
+export function signatureOf(events: readonly NoteEvent[], loopStep: Step): string {
   return events
-    .map((e) => `${e.sound}:${String(e.pitch)}:${String(e.velocity)}`)
+    .map((e) => {
+      const left = e.step + e.length - loopStep;
+
+      return `${e.sound}:${String(e.pitch)}:${String(e.velocity)}:${String(left)}`;
+    })
     .sort()
     .join(' ');
 }

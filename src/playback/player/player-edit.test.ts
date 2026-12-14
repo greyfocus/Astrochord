@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { DEFAULT_TEMPO } from '$core/time';
-import { Am, C, G, TEST_SOUND, loop, pitchesOf, rig } from '$playback/fake-engine';
+import { DEFAULT_TEMPO, step } from '$core/time';
+import { Am, C, G, TEST_SOUND, loop, loopIn, pitchesOf, rig } from '$playback/fake-engine';
 
 describe('Player.setSequence while playing', () => {
   it('does nothing when stopped', () => {
@@ -145,5 +145,90 @@ describe('Player.setSequence while playing', () => {
     player.setSequence(loop(G, C));
 
     expect(sounding(10.06)).toEqual(pitchesOf(G));
+  });
+
+  it('follows a chord removed before the sounding one without releasing it', () => {
+    const { player, at, tickThrough, sounding } = rig();
+
+    at(10);
+    player.play(loop(C, G, Am), DEFAULT_TEMPO);
+    tickThrough(10.025, 15.5);
+    player.setSequence(loop(G, Am), (position) => (position === 34 ? step(18) : null));
+
+    expect(sounding(15.51)).toEqual(pitchesOf(Am));
+    expect(player.currentStep()).toBe(18);
+    tickThrough(15.525, 17.6);
+    expect(sounding(17.5)).toEqual(pitchesOf(Am));
+    expect(sounding(17.6)).toEqual(pitchesOf(G));
+  });
+
+  it('follows the sounding chord when it moves', () => {
+    const { player, at, tickThrough, sounding } = rig();
+
+    at(10);
+    player.play(loop(C, G, Am), DEFAULT_TEMPO);
+    tickThrough(10.025, 11);
+    player.setSequence(loop(G, C, Am), (position) => (position === 6 ? step(22) : null));
+
+    expect(sounding(11.05)).toEqual(pitchesOf(C));
+    expect(player.currentStep()).toBe(22);
+    tickThrough(11.025, 12.6);
+    expect(sounding(12.5)).toEqual(pitchesOf(C));
+    expect(sounding(12.6)).toEqual(pitchesOf(Am));
+  });
+
+  it('cuts the chord short when the bar gets shorter under it', () => {
+    const { player, at, tickThrough, sounding } = rig();
+
+    at(10);
+    player.play(loop(C, G), DEFAULT_TEMPO);
+    tickThrough(10.025, 10.4);
+    player.setSequence(loopIn('3/4', C, G), (position) => position);
+    tickThrough(10.425, 12);
+
+    expect(sounding(10.55)).toEqual(pitchesOf(C));
+    expect(sounding(11.9)).toEqual(pitchesOf(C));
+    expect(sounding(11.95)).toEqual(pitchesOf(G));
+  });
+
+  it('lets the chord ring into the longer bar', () => {
+    const { player, at, tickThrough, sounding } = rig();
+
+    at(10);
+    player.play(loopIn('3/4', C, G), DEFAULT_TEMPO);
+    tickThrough(10.025, 10.4);
+    player.setSequence(loop(C, G), (position) => position);
+    tickThrough(10.425, 12.6);
+
+    expect(sounding(12.2)).toEqual(pitchesOf(C));
+    expect(sounding(12.6)).toEqual(pitchesOf(G));
+  });
+
+  it('keeps the old behaviour when follow has no answer', () => {
+    const { player, at, sounding } = rig();
+
+    at(10);
+    player.play(loop(C, G, Am), DEFAULT_TEMPO);
+    at(16);
+    player.setSequence(loop(G, Am), () => null);
+
+    expect(player.currentStep()).toBe(6);
+    expect(sounding(16.05)).toEqual([]);
+    expect(sounding(16.2)).toEqual(pitchesOf(G));
+  });
+
+  it('keeps the joined chord when an unchanged bar follows a changed one within a step', () => {
+    const { player, at, tickThrough, sounding } = rig();
+
+    at(10);
+    player.play(loop(C, G, Am), DEFAULT_TEMPO);
+    tickThrough(10.025, 11);
+    player.setSequence(loop(G, G, Am));
+    at(11.05);
+    player.setSequence(loop(G, G, Am, C));
+    tickThrough(11.05, 12.2);
+
+    expect(sounding(11.1)).toEqual([]);
+    expect(sounding(11.5)).toEqual(pitchesOf(G));
   });
 });

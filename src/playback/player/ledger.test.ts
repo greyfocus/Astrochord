@@ -136,7 +136,31 @@ describe('NoteLedger.releaseAll', () => {
     ledger.add(entry('over', 0, 2, { pitch: 62 }));
 
     expect(ledger.releaseAll(at(2))).toEqual(['now']);
-    expect(ledger.cancelFrom(at(0))).toEqual(['future', 'over']);
+    expect(ledger.releaseAll(at(2))).toEqual([]);
+    expect(ledger.cancelFrom(at(3))).toEqual(['future']);
+  });
+});
+
+describe('NoteLedger.releaseAll ahead of the clock', () => {
+  it('keeps a note released in the future, so an earlier release still finds it', () => {
+    const ledger = new NoteLedger<string>();
+
+    ledger.add(entry('a', 0, 10));
+
+    expect(ledger.releaseAll(at(5))).toEqual(['a']);
+    expect(ledger.releaseAll(at(3))).toEqual(['a']);
+    expect(ledger.releaseAll(at(4))).toEqual([]);
+    expect(ledger.add(entry('b', 3, 6))).toEqual([]);
+  });
+
+  it('lets prune drop it once its new end has passed', () => {
+    const ledger = new NoteLedger<string>();
+
+    ledger.add(entry('a', 0, 10));
+    ledger.releaseAll(at(5));
+    ledger.prune(at(5));
+
+    expect(ledger.cancelFrom(at(0))).toEqual([]);
   });
 });
 

@@ -55,12 +55,24 @@ export class NoteLedger<H> {
    * note cut an earlier note short, that earlier note's end is not restored.
    */
   cancelFrom(time: Seconds): readonly H[] {
-    return this.take((e) => e.time >= time);
+    const taken = this.entries.filter((e) => e.time >= time);
+
+    this.entries = this.entries.filter((e) => e.time < time);
+
+    return taken.map((e) => e.handle);
   }
 
-  /** Removes and returns the notes sounding at `time`. */
+  /**
+   * Returns the notes sounding at `time` and ends them there. They stay on
+   * record until `prune` passes their new end, so a release ahead of the
+   * clock can still be brought forward by an earlier one.
+   */
   releaseAll(time: Seconds): readonly H[] {
-    return this.take((e) => e.time < time && time < e.end);
+    const sounding = this.entries.filter((e) => e.time < time && time < e.end);
+
+    for (const entry of sounding) entry.end = time;
+
+    return sounding.map((e) => e.handle);
   }
 
   /** Forgets the notes that ended at or before `time`. */
@@ -71,13 +83,5 @@ export class NoteLedger<H> {
   /** Forgets every note of one sound, for when the engine unloads it. */
   forget(sound: SoundId): void {
     this.entries = this.entries.filter((e) => e.sound !== sound);
-  }
-
-  private take(match: (entry: LedgerEntry<H>) => boolean): readonly H[] {
-    const taken = this.entries.filter(match);
-
-    this.entries = this.entries.filter((e) => !match(e));
-
-    return taken.map((e) => e.handle);
   }
 }

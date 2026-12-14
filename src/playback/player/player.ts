@@ -1,13 +1,14 @@
-import type { NoteEvent, Sequence } from '$core/arrangement';
+import type { NoteEvent, PositionMap, Sequence } from '$core/arrangement';
 import { seconds, secondsPerStep, step, stepCount } from '$core/time';
-import type { Bpm, Step } from '$core/time';
+import type { Bpm, Seconds, Step } from '$core/time';
 
-import type { Clock, SoundEngine, Ticker } from './engine';
+import type { Clock, SoundEngine, SoundNote, Ticker } from './engine';
 import {
   coveringAt,
   firstStepAtOrAfter,
   groupByStep,
-  shiftTimeline,
+  rebaseTimeline,
+  retime,
   signatureOf,
   stepAt,
   stepTime,
@@ -26,12 +27,17 @@ export const START_DELAY = seconds(0.05);
 export const TICK_INTERVAL_MS = 25;
 
 interface Run {
-  /** Moves forward by whole loop passes when the sequence changes. */
+  /** Re-anchored when the sequence or the tempo changes. */
   timeline: Timeline;
   sequence: Sequence;
   byStep: ReadonlyMap<Step, readonly NoteEvent[]>;
   /** The next step of the timeline to hand over; it never wraps. */
   nextStep: Step;
+  /**
+   * The rest of the bar last handed over at a step boundary, so that it can
+   * be handed over again if a cancel drops it before that step.
+   */
+  joined: readonly SoundNote[];
 }
 
 /** Loops a sequence through a sound engine, a little ahead of the clock. */
@@ -57,7 +63,7 @@ export class Player {
 
     const timeline = this.timelineFromNow(tempo);
 
-    this.run = { timeline, sequence, byStep: groupByStep(sequence), nextStep: step(0) };
+    this.run = { timeline, sequence, byStep: groupByStep(sequence), nextStep: step(0), joined: [] };
     this.ticker.start(() => {
       this.schedule();
     });
@@ -69,14 +75,16 @@ export class Player {
   /**
    * Swaps the loop without moving the beat. An empty sequence stops.
    *
-   * The playhead keeps its position in the loop, counted in steps from the
-   * loop's start. Adding a chord at the end leaves the sounding bar alone.
-   * Removing a chord before the playhead moves it to a different bar: the
-   * position stays, taken modulo the new length (position 38 of three bars,
-   * with the first removed, becomes 6, in the first bar of the two left).
-   * A changed bar is released and the new one joins at the next step.
+   * `follow` maps the playhead's position in the old loop to its position
+   * in the new one, so a bar that moved keeps playing. Without it, or when it
+   * returns null, the playhead keeps its position in the loop, counted in
+   * steps from the loop's start, taken modulo the new length (position 38 of
+   * three bars, with the first removed, becomes 6, in the first bar of the
+   * two left). Either way the step under the playhead keeps its time.
+   * A bar that sounds different, or ends at another step, is released and
+   * the new one joins at the next step.
    */
-  setSequence(sequence: Sequence): void {
+  setSequence(sequence: Sequence, follow?: PositionMap): void {
     const run = this.run;
 
     if (run === null) return;
@@ -90,21 +98,42 @@ export class Player {
     const now = this.clock.now();
     const absolute = stepAt(run.timeline, now);
     const position = this.loopPosition(run, absolute);
-    const changed = this.barChanged(run, sequence, position);
+    const target = position === null ? null : this.newPosition(sequence, position, follow);
+    const changed = this.barChanged(run, sequence, position, target);
 
     this.engine.cancelFrom(now);
 
-    if (absolute !== null) run.timeline = shiftTimeline(run.timeline, this.passes(run, absolute));
+    if (absolute !== null && target !== null) {
+      const next = firstStepAtOrAfter(run.timeline, now);
+
+      run.timeline = rebaseTimeline(run.timeline, next, step(target + next - absolute));
+    }
 
     run.sequence = sequence;
     run.byStep = groupByStep(sequence);
     run.nextStep = firstStepAtOrAfter(run.timeline, now);
+    this.carryOn(run, changed, now);
+    this.schedule();
+  }
 
-    if (changed) {
-      this.engine.releaseAll(now);
-      this.joinBar(run, step(0));
-    }
+  /**
+   * Changes the step length. The next step keeps its time and the ones after
+   * it follow `tempo`. What sounds now ends at the next step, where the rest
+   * of its bar joins again with the new length. Stopped, it does nothing.
+   */
+  setTempo(tempo: Bpm): void {
+    const run = this.run;
 
+    if (run === null) return;
+
+    const now = this.clock.now();
+    const next = firstStepAtOrAfter(run.timeline, now);
+
+    this.engine.cancelFrom(now);
+    this.engine.releaseAll(stepTime(run.timeline, next));
+    run.timeline = retime(run.timeline, next, secondsPerStep(tempo));
+    run.nextStep = next;
+    this.joinBar(run, step(0));
     this.schedule();
   }
 
@@ -152,7 +181,11 @@ export class Player {
   }
 
   private timelineFromNow(tempo: Bpm): Timeline {
-    return { start: seconds(this.clock.now() + START_DELAY), stepLength: secondsPerStep(tempo) };
+    return {
+      anchorStep: step(0),
+      anchorTime: seconds(this.clock.now() + START_DELAY),
+      stepLength: secondsPerStep(tempo),
+    };
   }
 
   /** The step of the loop for an absolute step; null before the first step. */
@@ -160,19 +193,42 @@ export class Player {
     return absolute === null ? null : step(absolute % run.sequence.length);
   }
 
-  /** The steps of the whole loop passes behind the playhead. */
-  private passes(run: Run, absolute: Step): Step {
-    return step(absolute - (absolute % run.sequence.length));
+  /** Where the playhead goes in the new sequence. */
+  private newPosition(sequence: Sequence, position: Step, follow?: PositionMap): Step {
+    return step((follow?.(position) ?? position) % sequence.length);
   }
 
   /** Whether the bar under the playhead sounds different in the new sequence. */
-  private barChanged(run: Run, sequence: Sequence, position: Step | null): boolean {
-    if (position === null) return false;
+  private barChanged(
+    run: Run,
+    sequence: Sequence,
+    position: Step | null,
+    target: Step | null,
+  ): boolean {
+    if (position === null || target === null) return false;
 
-    const before = coveringAt(run.sequence, position);
-    const after = coveringAt(sequence, step(position % sequence.length));
+    const before = signatureOf(coveringAt(run.sequence, position), position);
+    const after = signatureOf(coveringAt(sequence, target), target);
 
-    return signatureOf(before) !== signatureOf(after);
+    return before !== after;
+  }
+
+  /**
+   * After the cancel at `now`: a changed bar is released and joins at the
+   * next step; an unchanged one gets back the rest of the bar joined at a
+   * step still ahead, which the cancel dropped.
+   */
+  private carryOn(run: Run, changed: boolean, now: Seconds): void {
+    if (changed) {
+      this.engine.releaseAll(now);
+      this.joinBar(run, step(0));
+
+      return;
+    }
+
+    for (const note of run.joined) {
+      if (note.time >= now) this.engine.play(note);
+    }
   }
 
   /**
@@ -183,16 +239,14 @@ export class Player {
   private joinBar(run: Run, since: Step): void {
     const loopStep = step(run.nextStep % run.sequence.length);
     const time = stepTime(run.timeline, run.nextStep);
+    const joined = coveringAt(run.sequence, loopStep)
+      .filter((e) => e.step < loopStep && run.nextStep - (loopStep - e.step) >= since)
+      .map((e) => toNote(e, run.timeline, time, stepCount(e.step + e.length - loopStep)));
 
-    for (const event of coveringAt(run.sequence, loopStep)) {
-      const started = run.nextStep - (loopStep - event.step);
-
-      if (event.step < loopStep && started >= since) {
-        this.engine.play(
-          toNote(event, run.timeline, time, stepCount(event.step + event.length - loopStep)),
-        );
-      }
-    }
+    joined.forEach((note) => {
+      this.engine.play(note);
+    });
+    run.joined = joined;
   }
 
   /**
