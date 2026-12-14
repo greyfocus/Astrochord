@@ -12,6 +12,12 @@ export type Bpm = Brand<number, 'Bpm'>;
 /** A time in seconds: finite, 0 or more. */
 export type Seconds = Brand<number, 'Seconds'>;
 
+/** A length in steps: finite and more than 0, possibly a fraction. */
+export type Duration = Brand<number, 'Duration'>;
+
+/** A place in the loop in steps: finite and 0 or more, possibly a fraction. */
+export type Position = Brand<number, 'Position'>;
+
 function checkCount(n: number, what: string): void {
   if (!Number.isInteger(n) || n < 0) {
     throw new RangeError(`Not a ${what} (integer, 0 or more): ${String(n)}`);
@@ -55,7 +61,24 @@ export function seconds(n: number): Seconds {
   return n as Seconds;
 }
 
-export const STEPS_PER_BEAT = stepCount(4);
+export function duration(n: number): Duration {
+  if (!Number.isFinite(n) || n <= 0) {
+    throw new RangeError(`Not a duration (finite, more than 0): ${String(n)}`);
+  }
+
+  return n as Duration;
+}
+
+export function position(n: number): Position {
+  if (!Number.isFinite(n) || n < 0) {
+    throw new RangeError(`Not a position (finite, 0 or more): ${String(n)}`);
+  }
+
+  return n as Position;
+}
+
+/** Steps in a quarter note; tempo counts quarter notes. */
+const STEPS_PER_QUARTER = stepCount(4);
 
 /** A time signature: how many notes per bar, over which note value is counted. */
 export type Meter = '4/4' | '3/4' | '6/8';
@@ -74,12 +97,23 @@ export function stepsPerBar(meter: Meter): StepCount {
   return STEPS_PER_BAR_BY_METER[meter];
 }
 
+/** Steps in a beat: a quarter note in 4/4 and 3/4, a dotted quarter in 6/8. */
+const BEAT_LENGTH_BY_METER: Record<Meter, StepCount> = {
+  '4/4': STEPS_PER_QUARTER,
+  '3/4': STEPS_PER_QUARTER,
+  '6/8': stepCount(6),
+};
+
+export function beatLength(meter: Meter): StepCount {
+  return BEAT_LENGTH_BY_METER[meter];
+}
+
 export const DEFAULT_TEMPO = bpm(96);
 
 const SECONDS_PER_MINUTE = 60;
 
 export function secondsPerStep(tempo: Bpm): Seconds {
-  return seconds(SECONDS_PER_MINUTE / tempo / STEPS_PER_BEAT);
+  return seconds(SECONDS_PER_MINUTE / tempo / STEPS_PER_QUARTER);
 }
 
 /** Milliseconds in a second, for timers that count in milliseconds. */

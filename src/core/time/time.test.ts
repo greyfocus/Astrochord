@@ -7,7 +7,10 @@ import {
   METERS,
   SLOWEST_TEMPO,
   TEMPO_STEP,
+  beatLength,
   bpm,
+  duration,
+  position,
   seconds,
   secondsPerStep,
   step,
@@ -74,5 +77,35 @@ describe('tempo limits', () => {
     expect(bpm(FASTEST_TEMPO)).toBe(200);
     expect(() => bpm(SLOWEST_TEMPO - 1)).toThrow(RangeError);
     expect(() => bpm(FASTEST_TEMPO + 1)).toThrow(RangeError);
+  });
+});
+
+describe('duration', () => {
+  it.each([0.25, 1, 16])('accepts %s', (n) => {
+    expect(duration(n)).toBe(n);
+  });
+
+  it.each([0, -1, Number.NaN, Number.POSITIVE_INFINITY])('rejects %s', (n) => {
+    expect(() => duration(n)).toThrow(RangeError);
+  });
+});
+
+describe('position', () => {
+  it.each([0, 2.5])('accepts %s', (n) => {
+    expect(position(n)).toBe(n);
+  });
+
+  it.each([-0.5, Number.NaN, Number.POSITIVE_INFINITY])('rejects %s', (n) => {
+    expect(() => position(n)).toThrow(RangeError);
+  });
+});
+
+describe('beatLength', () => {
+  it.each([
+    ['4/4', 4],
+    ['3/4', 4],
+    ['6/8', 6],
+  ] as const)('is the steps of a beat in %s', (meter, steps) => {
+    expect(beatLength(meter)).toBe(steps);
   });
 });

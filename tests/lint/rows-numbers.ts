@@ -21,6 +21,8 @@ const FAILING_CODE: Record<string, string> = {
   'a call that is no constructor': 'export const s = x.padStart(3);',
   'a method named like a constructor': 'export const X = a.midi(3);',
   'a number in a let': 'export let X = 5;',
+  'a duration passed on': 'export const X = f(duration(0.25));',
+  'a position passed on': 'export const X = f(position(2.5));',
 };
 
 const failRow = (name: string, file: string, code: string): FailRow => ({
@@ -47,6 +49,8 @@ const PASSING_CODE: Record<string, string> = {
   'a const': 'export const MAX = 127;',
   'a constructor in a const': 'export const X = stepCount(16);',
   'a negative constructor argument': 'export const X = seconds(-16);',
+  'a duration in a const': 'export const D = duration(0.25);',
+  'a position in a const': 'export const P = position(2.5);',
   'a constructor in an object property': 'export const R = { low: midi(36) };',
   'a constructor in a class field': 'export class A { readonly t = seconds(0.1); }',
   'a constructor in a parameter default': 'export const f = (t = seconds(0.1)) => t;',
