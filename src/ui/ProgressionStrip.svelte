@@ -1,10 +1,10 @@
 <script lang="ts">
-  import type { Triad } from '$core/theory';
+  import type { ScaleChord } from '$core/theory';
 
   import { chordLabel } from './chord-label.js';
 
   interface Props {
-    chords: readonly Triad[];
+    chords: readonly ScaleChord[];
     /** The index of the chord sounding now, or null. */
     current: number | null;
     full: boolean;

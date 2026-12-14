@@ -17,18 +17,29 @@ export type ChordSymbol = Brand<string, 'ChordSymbol'>;
 
 export type Degree = 1 | 2 | 3 | 4 | 5 | 6 | 7;
 
-export type TriadQuality = 'major' | 'minor' | 'diminished';
+export type ChordKind = 'triad' | 'seventh';
+
+export type ChordQuality =
+  | 'major'
+  | 'minor'
+  | 'diminished'
+  | 'major-seventh'
+  | 'minor-seventh'
+  | 'dominant-seventh'
+  | 'half-diminished';
 
 export interface MidiRange {
   readonly low: Midi;
   readonly high: Midi;
 }
 
-export interface Triad {
+/** Three or four notes, the root first. */
+export type ChordNotes = readonly [NoteName, NoteName, NoteName, ...NoteName[]];
+
+export interface ScaleChord {
   readonly degree: Degree;
   readonly roman: RomanNumeral;
   readonly symbol: ChordSymbol;
-  readonly quality: TriadQuality;
-  /** The root comes first. */
-  readonly notes: readonly [NoteName, NoteName, NoteName];
+  readonly quality: ChordQuality;
+  readonly notes: ChordNotes;
 }

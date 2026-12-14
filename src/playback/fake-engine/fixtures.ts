@@ -1,8 +1,8 @@
 import { arrangePreview, arrangeProgression } from '$core/arrangement';
 import type { Sequence } from '$core/arrangement';
 import { BLOCK_PATTERN } from '$core/rhythm';
-import { majorTriads, noteName } from '$core/theory';
-import type { Degree, Midi, Triad } from '$core/theory';
+import { noteName, scaleChords } from '$core/theory';
+import type { Degree, Midi, ScaleChord } from '$core/theory';
 import { MS_PER_SECOND, seconds } from '$core/time';
 import { Player, TICK_INTERVAL_MS } from '$playback/player';
 
@@ -10,10 +10,10 @@ import { ManualClock, ManualTicker, TEST_SOUND } from './doubles';
 import { FakeSoundEngine } from './fake-engine';
 
 const byDegree = Object.fromEntries(
-  majorTriads(noteName('C')).map((triad) => [triad.degree, triad]),
-) as Record<Degree, Triad>;
+  scaleChords(noteName('C'), 'major', 'triad').map((triad) => [triad.degree, triad]),
+) as Record<Degree, ScaleChord>;
 
-function chordOf(degree: Degree): Triad {
+function chordOf(degree: Degree): ScaleChord {
   return byDegree[degree];
 }
 

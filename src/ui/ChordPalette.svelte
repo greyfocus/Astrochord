@@ -1,12 +1,12 @@
 <script lang="ts">
-  import type { Triad } from '$core/theory';
+  import type { ScaleChord } from '$core/theory';
 
   import { chordLabel } from './chord-label.js';
 
   interface Props {
-    triads: readonly Triad[];
+    triads: readonly ScaleChord[];
     disabled: boolean;
-    onpick: (triad: Triad) => void;
+    onpick: (triad: ScaleChord) => void;
   }
 
   const { triads, disabled, onpick }: Props = $props();

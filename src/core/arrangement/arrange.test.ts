@@ -2,17 +2,17 @@ import { describe, expect, it } from 'vitest';
 
 import { BLOCK_PATTERN } from '$core/rhythm';
 import type { Pattern } from '$core/rhythm';
-import { majorTriads, midi, noteName } from '$core/theory';
-import type { Degree, Triad } from '$core/theory';
+import { midi, noteName, scaleChords } from '$core/theory';
+import type { Degree, ScaleChord } from '$core/theory';
 import { soundId, velocity } from '$core/sound';
 import type { SoundInfo } from '$core/sound';
 import { step, stepCount } from '$core/time';
 
 import { PREVIEW_LENGTH, arrangePreview, arrangeProgression } from '.';
 
-const triads = majorTriads(noteName('C'));
+const triads = scaleChords(noteName('C'), 'major', 'triad');
 
-function degree(n: Degree): Triad {
+function degree(n: Degree): ScaleChord {
   const triad = triads.find((t) => t.degree === n);
 
   if (triad === undefined) throw new Error(`No triad ${String(n)}`);

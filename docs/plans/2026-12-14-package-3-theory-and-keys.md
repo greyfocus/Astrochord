@@ -112,7 +112,7 @@ Asked in this plan's PR. Items 1 to 4 come from the package 2 PR.
   - `PITCH_CLASSES: readonly PitchClass[]`: 0 to 11.
   - `displayName(text: NoteName | ChordSymbol | RomanNumeral): string`: accidentals as glyphs.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 `spelling.test.ts`:
 - `PITCH_CLASSES.map((pc) => tonicOf(pc, 'major'))` is `['C','Db','D','Eb','E','F','F#','G','Ab','A','Bb','B']`.
@@ -135,11 +135,11 @@ Asked in this plan's PR. Items 1 to 4 come from the package 2 PR.
 
 `display.test.ts`: `'Bb'` → `'B♭'`, `'F#'` → `'F♯'`, `'Bbb'` → `'B♭♭'`, `'F##'` → `'F♯♯'`, `'Bbm7b5'` → `'B♭m7♭5'`, `'Ebmaj7'` → `'E♭maj7'`, `'C'` → `'C'`, `'♭VII'` unchanged.
 
-- [ ] **Step 2: Run to verify they fail**
+- [x] **Step 2: Run to verify they fail**
 
 Run: `npx vitest run src/core/theory`. Expected: FAIL, modules not found.
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 - **Scales as modes of a parent major key.** Each scale is a rotation of the major scale: major 0, dorian 1, phrygian 2, lydian 3, mixolydian 4, minor 5 (a named table, `MODE_OFFSET`). The parent major tonic is the tonic transposed down by the major-scale interval of that degree (`transpose` from `@tonaljs/note`, intervals from `majorKey('C')`'s scale, or a fixed table of interval names). `scaleChords` rotates `majorKey(parent).triads` or `.chords` by the offset; the spelling then follows the parent key.
 - **Quality** comes from the chord type, mapped by a named table from the symbol's suffix after the root (`''`, `'m'`, `'dim'`, `'maj7'`, `'m7'`, `'7'`, `'m7b5'`); anything else throws. Notes come from `Chord.get(symbol).notes`.
@@ -149,7 +149,7 @@ Run: `npx vitest run src/core/theory`. Expected: FAIL, modules not found.
 - Split files to keep within the lint limits; Tonal types stay inside the module.
 - Update callers: the voicing and arrangement take a `ScaleChord` where they took a `Triad` (Task 3 generalises them further); `ui` builds its seven chords with `scaleChords(noteName('C'), 'major', 'triad')`, and `chordLabel` shows the symbol through `displayName` from now on.
 
-- [ ] **Step 4: Verify and commit**
+- [x] **Step 4: Verify and commit**
 
 Run: `npm run check`. `src/core/theory` meets 95% lines and 90% branches; the e2e flows are unchanged.
 Commit: `Spell the chords of six scales in any key`.

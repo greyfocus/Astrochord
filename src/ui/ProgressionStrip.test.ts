@@ -1,10 +1,10 @@
 import { render } from 'vitest-browser-svelte';
 import type { ComponentProps } from 'svelte';
 import { expect, test, vi } from 'vitest';
-import { majorTriads, noteName } from '$core/theory';
+import { noteName, scaleChords } from '$core/theory';
 import ProgressionStrip from './ProgressionStrip.svelte';
 
-const triads = majorTriads(noteName('C'));
+const triads = scaleChords(noteName('C'), 'major', 'triad');
 
 function triad(degree: number) {
   const found = triads.find((t) => t.degree === degree);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { majorTriads, noteName } from '$core/theory';
+import { noteName, scaleChords } from '$core/theory';
 import { closeVoicing } from '$core/voicing';
 import { SYNTH_SOUNDS } from '.';
 
@@ -21,7 +21,7 @@ describe('SYNTH_SOUNDS', () => {
   it.each(SYNTH_SOUNDS.map((s) => [s.id, s] as const))(
     '%s voices every C-major triad within its range',
     (_id, sound) => {
-      for (const triad of majorTriads(noteName('C'))) {
+      for (const triad of scaleChords(noteName('C'), 'major', 'triad')) {
         const notes = closeVoicing(triad, sound.range);
 
         expect(Math.min(...notes)).toBeGreaterThanOrEqual(sound.range.low);

@@ -1,6 +1,13 @@
+export { scaleChords } from './chords';
+export { displayName } from './display';
 export { MIDDLE_C, SEMITONES_PER_OCTAVE, midi, noteName, pitchClass } from './notes';
-export { majorTriads } from './triads';
+export { SCALE_NAMES } from './scales';
+export type { ScaleName } from './scales';
+export { PITCH_CLASSES, tonicOf } from './spelling';
 export type {
+  ChordKind,
+  ChordNotes,
+  ChordQuality,
   ChordSymbol,
   Degree,
   Midi,
@@ -8,6 +15,5 @@ export type {
   NoteName,
   PitchClass,
   RomanNumeral,
-  Triad,
-  TriadQuality,
+  ScaleChord,
 } from './types';
