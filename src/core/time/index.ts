@@ -6,11 +6,14 @@ export {
   MS_PER_SECOND,
   SLOWEST_TEMPO,
   TEMPO_STEP,
+  beatLength,
   bpm,
+  duration,
+  position,
   seconds,
   secondsPerStep,
   step,
   stepCount,
   stepsPerBar,
 } from './time';
-export type { Bpm, Meter, Seconds, Step, StepCount } from './time';
+export type { Bpm, Duration, Meter, Position, Seconds, Step, StepCount } from './time';

@@ -1,6 +1,6 @@
 import { chroma, get as getNote } from '@tonaljs/note';
 
-import type { Midi, NoteName, PitchClass } from './types';
+import type { Midi, NoteName, PitchClass, PitchName } from './types';
 
 const MAX_MIDI = 127;
 
@@ -31,3 +31,18 @@ export const SEMITONES_PER_OCTAVE = 12;
 
 /** Middle C, called C3 here (MIDI 60, ADR 0011). */
 export const MIDDLE_C = midi(60);
+
+/** MIDI 0 is C-2 when middle C is C3 (ADR 0011). */
+const LOWEST_OCTAVE = -2;
+
+/** The octave is counted by letter, so B# at MIDI 60 is B#2 and Cb at 71 is Cb4. */
+export function pitchName(name: NoteName, pitch: Midi): PitchName {
+  if (pitchClass(name) !== pitch % SEMITONES_PER_OCTAVE) {
+    throw new RangeError(`${name} is not the pitch class of MIDI ${String(pitch)}`);
+  }
+
+  const natural = pitch - getNote(name).alt;
+  const octave = Math.floor(natural / SEMITONES_PER_OCTAVE) + LOWEST_OCTAVE;
+
+  return `${name}${String(octave)}` as PitchName;
+}

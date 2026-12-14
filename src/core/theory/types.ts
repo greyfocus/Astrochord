@@ -9,6 +9,9 @@ export type PitchClass = Brand<number, 'PitchClass'>;
 /** A MIDI note number, an integer 0 to 127. Middle C is 60 (ADR 0011). */
 export type Midi = Brand<number, 'Midi'>;
 
+/** A spelled note with its octave, middle C being C3: `Bb2`, `E#3`. */
+export type PitchName = Brand<string, 'PitchName'>;
+
 /** A chord's place in the key as a Roman numeral: I, ii, vii°. */
 export type RomanNumeral = Brand<string, 'RomanNumeral'>;
 

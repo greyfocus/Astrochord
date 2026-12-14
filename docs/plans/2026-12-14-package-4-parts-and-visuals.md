@@ -121,7 +121,7 @@ Asked in this plan's PR.
   - `$core/theory`: `type PitchName = Brand<string, 'PitchName'>` (`'Bb2'`, `'E#3'`); `pitchName(name: NoteName, pitch: Midi): PitchName`, the octave counted by letter, so that `B#` at MIDI 60 is `B#2` and `Cb` at 71 is `Cb4`; it throws when the name's pitch class is not the pitch's. `displayName` accepts a `PitchName` (`'Bb2'` → `'B♭2'`).
   - `$core/random`: `type Random = () => number` (0 inclusive to 1 exclusive); `seededRandom(seed: number): Random` (mulberry32, its constants named). `seed` must be an integer, else it throws.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 - `time.test.ts`: `duration(0.25)` and `duration(16)` pass; `0`, `-1`, `NaN` and `Infinity` throw; `position(0)` and `position(2.5)` pass, `-0.5` and `NaN` throw; `beatLength` gives 4, 4, 6.
 - `notes.test.ts`: `pitchName('C', 60)` is `C3`; `('A', 69)` `A3`; `('C', 0)` `C-2`; `('Bb', 58)` `Bb2`; `('B#', 60)` `B#2`; `('Cb', 71)` `Cb4`; `('E#', 65)` `E#3`; `('Bbb', 57)` `Bbb2`; `('C', 61)` throws.
@@ -129,13 +129,13 @@ Asked in this plan's PR.
 - `random.test.ts`: two generators with seed 1 give the same 100 values; seeds 1 and 2 differ in their first value; every value of 1000 lies in [0, 1); their mean lies between 0.45 and 0.55; `seededRandom(1.5)` throws.
 - `rows-numbers.ts`: `const D = duration(0.25)` and `const P = position(2.5)` pass; `f(duration(0.25))` and `f(position(2.5))` are reported.
 
-- [ ] **Step 2: Run to verify they fail**
+- [x] **Step 2: Run to verify they fail**
 
 Run: `npx vitest run src/core tests/lint`. Expected: FAIL.
 
-- [ ] **Step 3: Implement.** `pitchName`'s octave is `floor((pitch − alteration) / 12) + LOWEST_OCTAVE`, with `LOWEST_OCTAVE = -2` (MIDI 0 is C-2 when middle C is C3) and the alteration read from the name's accidentals.
+- [x] **Step 3: Implement.** `pitchName`'s octave is `floor((pitch − alteration) / 12) + LOWEST_OCTAVE`, with `LOWEST_OCTAVE = -2` (MIDI 0 is C-2 when middle C is C3) and the alteration read from the name's accidentals.
 
-- [ ] **Step 4: Verify and commit**
+- [x] **Step 4: Verify and commit**
 
 Run: `npm run check`. Commit: `Add durations, beats, octaves and a seeded generator`.
 

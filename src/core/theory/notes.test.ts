@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { midi, noteName, pitchClass } from './notes';
+import { midi, noteName, pitchClass, pitchName } from './notes';
 
 describe('noteName', () => {
   it.each(['C', 'Bb', 'F#', 'E#', 'F##'])('accepts %s', (text) => {
@@ -32,5 +32,24 @@ describe('midi', () => {
 
   it.each([128, -1, 60.5, Number.NaN])('rejects %f', (n) => {
     expect(() => midi(n)).toThrow(RangeError);
+  });
+});
+
+describe('pitchName', () => {
+  it.each([
+    ['C', 60, 'C3'],
+    ['A', 69, 'A3'],
+    ['C', 0, 'C-2'],
+    ['Bb', 58, 'Bb2'],
+    ['B#', 60, 'B#2'],
+    ['Cb', 71, 'Cb4'],
+    ['E#', 65, 'E#3'],
+    ['Bbb', 57, 'Bbb2'],
+  ])('spells %s at %i as %s', (name, pitch, spelled) => {
+    expect(pitchName(noteName(name), midi(pitch))).toBe(spelled);
+  });
+
+  it('throws when the name is not the pitch', () => {
+    expect(() => pitchName(noteName('C'), midi(61))).toThrow(RangeError);
   });
 });
