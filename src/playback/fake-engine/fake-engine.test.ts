@@ -3,7 +3,7 @@ import { midi } from '$core/theory';
 import { seconds } from '$core/time';
 import { soundId, velocity } from '$core/sound';
 import type { SoundNote } from '$playback/player';
-import { TEST_SOUND } from './doubles';
+import { TEST_SOUND, TEST_SOUND_2 } from './doubles';
 import { FakeSoundEngine } from './fake-engine';
 
 function note(pitch: number, time: number, duration: number): SoundNote {
@@ -153,5 +153,16 @@ describe('FakeSoundEngine playing', () => {
     expect(engine.soundingAt(seconds(1.9))).toEqual([60]);
     expect(engine.soundingAt(seconds(2.001))).toEqual([]);
     expect(engine.soundingAt(seconds(3.5))).toEqual([64]);
+  });
+
+  it("releaseAll with a sound ends only that sound's notes", () => {
+    const engine = new FakeSoundEngine([TEST_SOUND, TEST_SOUND_2]);
+
+    engine.play(note(60, 0, 4));
+    engine.play({ ...note(64, 0, 4), sound: TEST_SOUND_2.id });
+    engine.releaseAll(seconds(2), TEST_SOUND_2.id);
+
+    expect(engine.soundingAt(seconds(1.9))).toEqual([60, 64]);
+    expect(engine.soundingAt(seconds(2.5))).toEqual([60]);
   });
 });

@@ -43,3 +43,10 @@ export const TEST_SOUND: SoundInfo = {
   downloadBytes: 0,
   credit: null,
 };
+
+/** A second sound for tests, so two parts can sound apart. */
+export const TEST_SOUND_2: SoundInfo = {
+  ...TEST_SOUND,
+  id: soundId('test-2'),
+  name: 'Second test sound',
+};

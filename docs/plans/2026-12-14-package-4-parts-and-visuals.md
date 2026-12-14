@@ -325,7 +325,7 @@ Run: `npm run check && npm run test:e2e`. Commit: `Arrange two parts and read ou
   - `SoundEngine.releaseAll(time: Seconds, sound?: SoundId): void`: with a sound, only that sound's notes are released. Without one, the behaviour of ADR 0022 is unchanged (ADR 0024). `NoteLedger.releaseAll` takes the same optional sound; the fake and synth engines pass it on.
   - The bar comparison in `setSequence` keys on sound, pitch, velocity and what is left, as before, but compares each sound on its own: the sounds whose covering events changed are released now (`releaseAll(now, sound)`) and rejoined at the next step; a sound whose events didn't change keeps sounding. `joinBar` takes the set of changed sounds and joins only their events; `run.joined` keeps every sound's joined notes, so a second `setSequence` within the same step still restores the unchanged ones. `part` and `name` don't make two bars differ.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 `ledger.test.ts` and `fake-engine.test.ts`: `releaseAll(t, sound)` releases and ends only that sound's notes; without a sound, all of them, as before.
 
@@ -338,13 +338,13 @@ Run: `npm run check && npm run test:e2e`. Commit: `Arrange two parts and read ou
 - One sound for both parts, an open C (`[60,67,76]`) and an arp Up at 1/8: the arrangement already ends the chord's 76 at step 2, and the fake engine plays exactly the sequence's notes; with a voicing `[69,72,77]` and an arp whose first note is 77, the fake engine plays 77 once at step 0, as the sequence says. With one sound, changing the arpeggio releases the chord too, which rejoins at the next step.
 - `setTempo` while a hand-built event of length 1.5 from step 2 covers step 3: it joins at step 3 with a remainder of 0.5 steps at the new tempo.
 
-- [ ] **Step 2: Run to verify they fail**
+- [x] **Step 2: Run to verify they fail**
 
 Run: `npx vitest run src/playback`. Expected: FAIL.
 
-- [ ] **Step 3: Implement.** `stepAt` keeps its integer meaning; the position is computed from the timeline without rounding.
+- [x] **Step 3: Implement.** `stepAt` keeps its integer meaning; the position is computed from the timeline without rounding.
 
-- [ ] **Step 4: Verify and commit**
+- [x] **Step 4: Verify and commit**
 
 Run: `npm run check`. Commit: `Report the position and change one sound at a time`.
 

@@ -1,14 +1,16 @@
+import type { ArpSettings } from '$core/arpeggio';
 import { arrangePreview, arrangeProgression } from '$core/arrangement';
 import type { Sequence } from '$core/arrangement';
-import { noteName, scaleChords } from '$core/theory';
+import { midi, noteName, scaleChords } from '$core/theory';
 import type { Degree, Midi, ScaleChord } from '$core/theory';
+import type { SoundInfo } from '$core/sound';
 import { DEFAULT_METER, MS_PER_SECOND, seconds } from '$core/time';
 import type { Meter } from '$core/time';
 import { voiceProgression } from '$core/voicing';
 import type { VoicedNote } from '$core/voicing';
 import { Player, TICK_INTERVAL_MS } from '$playback/player';
 
-import { ManualClock, ManualTicker, TEST_SOUND } from './doubles';
+import { ManualClock, ManualTicker, TEST_SOUND, TEST_SOUND_2 } from './doubles';
 import { FakeSoundEngine } from './fake-engine';
 
 const byDegree = Object.fromEntries(
@@ -41,6 +43,48 @@ export function loopIn(meter: Meter, ...degrees: Degree[]): Sequence {
   });
 }
 
+const SHARP_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'] as const;
+
+function sharpName(pitch: number): string {
+  const name = SHARP_NAMES[pitch % SHARP_NAMES.length];
+
+  if (name === undefined) throw new RangeError(`No note name for pitch ${String(pitch)}`);
+
+  return name;
+}
+
+/** Notes of a hand-picked voicing, spelled with sharps. */
+function voicingOf(pitches: readonly number[]): readonly VoicedNote[] {
+  return pitches.map((pitch) => ({ name: noteName(sharpName(pitch)), pitch: midi(pitch) }));
+}
+
+/** What a loop with an arpeggiator is made of; the chord part is `block`, one bar per chord. */
+export interface PartsLoop {
+  readonly degrees: readonly Degree[];
+  readonly arp: ArpSettings | null;
+  readonly chordSound?: SoundInfo;
+  readonly arpSound?: SoundInfo;
+  /** The pitches of every bar's voicing, instead of the close voicing. */
+  readonly pitches?: readonly number[];
+}
+
+/** A loop of block chords in `chordSound` with an arpeggio over them in `arpSound`. */
+export function loopWithArp(options: PartsLoop): Sequence {
+  const chords = options.degrees.map(chordOf);
+  const custom = options.pitches === undefined ? null : voicingOf(options.pitches);
+
+  return arrangeProgression({
+    chords,
+    voicings: custom === null ? voiced(chords) : chords.map(() => custom),
+    meter: DEFAULT_METER,
+    chordPart: { sound: options.chordSound ?? TEST_SOUND, pattern: 'block' },
+    arp:
+      options.arp === null
+        ? null
+        : { sound: options.arpSound ?? TEST_SOUND_2, settings: options.arp },
+  });
+}
+
 export function loop(...degrees: Degree[]): Sequence {
   return loopIn(DEFAULT_METER, ...degrees);
 }
@@ -65,8 +109,8 @@ export const C = 1;
 export const G = 5;
 export const Am = 6;
 
-export function rig(options: { loaded?: boolean } = {}) {
-  const engine = new FakeSoundEngine([TEST_SOUND], options);
+export function rig(options: { sounds?: readonly SoundInfo[]; loaded?: boolean } = {}) {
+  const engine = new FakeSoundEngine(options.sounds ?? [TEST_SOUND, TEST_SOUND_2], options);
   const clock = new ManualClock();
   const ticker = new ManualTicker();
   const player = new Player({ engine, clock, ticker });
