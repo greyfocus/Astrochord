@@ -2,12 +2,11 @@
   import { PARTS } from '$core/arrangement';
   import type { Sequence } from '$core/arrangement';
   import { barNotes, keyboardSpan, pitchSpan, soundingAt } from '$core/readout';
-  import { midi } from '$core/theory';
   import type { Midi } from '$core/theory';
   import type { Meter, Position } from '$core/time';
 
   import KeyRow from './KeyRow.svelte';
-  import type { KeyMark } from './KeyRow.svelte';
+  import type { KeyMark } from './keys.js';
 
   interface Props {
     sequence: Sequence;
@@ -21,16 +20,12 @@
   const { sequence, meter, bar, position }: Props = $props();
   const range = $derived(keyboardSpan(pitchSpan(sequence)));
   const stopped = $derived(position === null);
-  const lit = $derived.by(() => {
-    const byPitch: Record<number, string[]> = {};
-
-    for (const e of position === null ? [] : soundingAt(sequence, position)) {
-      byPitch[e.pitch] = [...(byPitch[e.pitch] ?? []), e.part];
-    }
-
-    return byPitch;
-  });
-  const litCount = $derived(Object.keys(lit).length);
+  const sounding = $derived(position === null ? [] : soundingAt(sequence, position));
+  /** The pitches sounding now, once each. */
+  const litPitches = $derived(
+    sounding.map((e) => e.pitch).filter((pitch, i, all) => all.indexOf(pitch) === i),
+  );
+  const litCount = $derived(litPitches.length);
   const outlined = $derived(
     stopped ? (barNotes(sequence, 'chords', meter)[bar] ?? []).map((n) => n.pitch) : [],
   );
@@ -39,23 +34,22 @@
       ? 'Keyboard'
       : `Keyboard, ${String(litCount)} ${litCount === 1 ? 'note' : 'notes'} sounding`,
   );
+  /** Marks for the marked pitches only: KeyRow leaves a pitch without an entry unmarked. */
   const marks = $derived.by(() => {
     const byPitch: Partial<Record<Midi, KeyMark>> = {};
 
-    for (let pitch: number = range.low; pitch <= range.high; pitch += 1) {
-      const key = midi(pitch);
+    for (const pitch of outlined) byPitch[pitch] = { outline: true };
 
-      byPitch[key] = { lit: litBy(key), outline: outlined.includes(key) };
+    for (const pitch of litPitches) {
+      const parts = PARTS.filter((part) =>
+        sounding.some((e) => e.pitch === pitch && e.part === part),
+      );
+
+      byPitch[pitch] = { ...byPitch[pitch], lit: parts.join(' ') };
     }
 
     return byPitch;
   });
-
-  function litBy(pitch: Midi): string | undefined {
-    const parts = lit[pitch] ?? [];
-
-    return parts.length === 0 ? undefined : PARTS.filter((part) => parts.includes(part)).join(' ');
-  }
 </script>
 
 <section aria-labelledby="keyboard-title">

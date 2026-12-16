@@ -12,7 +12,7 @@ export interface Explanation {
   readonly back: Move | null;
 }
 
-/** The same degree, borrowed or not: the one chord, whatever its notes. */
+/** The same degree and the same borrowed-ness: the one chord, whatever its notes. */
 export const sameChord = (a: Chord, b: Chord): boolean =>
   a.ref.degree === b.ref.degree && a.ref.borrowed === b.ref.borrowed;
 

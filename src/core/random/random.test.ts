@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { pick, seededRandom, weightedPick } from './random';
 
 const SAMPLE = 1000;
+/** Keeps the total above 0 next to a weight of -1, so only the negative weight is wrong. */
+const OUTWEIGHS_ONE = 3;
 
 function draw(seed: number, count: number): number[] {
   const random = seededRandom(seed);
@@ -74,9 +76,9 @@ describe('weightedPick', () => {
         weightedPick(
           () => 0,
           ['a', 'b'],
-          (item) => (item === 'a' ? bad : 1),
+          (item) => (item === 'a' ? bad : OUTWEIGHS_ONE),
         ),
-      ).toThrow(RangeError);
+      ).toThrow(new RangeError('A weight is not a finite number of 0 or more'));
     }
   });
 

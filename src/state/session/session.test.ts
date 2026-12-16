@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { noteName, pitchClass } from '$core/theory';
 import { bpm } from '$core/time';
+import { MAX_CHORDS } from '$state/progression';
 import { DEFAULT_STATE } from '$state/saved';
 import {
   add,
@@ -84,7 +85,7 @@ describe('progression transitions', () => {
 
     const fullSession = {
       ...start,
-      saved: { ...start.saved, progression: Array.from({ length: 8 }, () => one) },
+      saved: { ...start.saved, progression: Array.from({ length: MAX_CHORDS }, () => one) },
     };
 
     expect(add(fullSession, four)).toBe(fullSession);

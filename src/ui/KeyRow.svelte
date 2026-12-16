@@ -2,12 +2,7 @@
   import type { Midi, MidiRange } from '$core/theory';
 
   import { keyShapes } from './keys.js';
-
-  /** How one key is marked: the parts lighting it (space-separated), and its outline. */
-  export interface KeyMark {
-    readonly lit?: string | undefined;
-    readonly outline?: boolean;
-  }
+  import type { KeyMark } from './keys.js';
 
   interface Props {
     range: MidiRange;

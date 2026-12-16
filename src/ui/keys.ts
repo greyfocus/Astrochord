@@ -13,6 +13,12 @@ export interface KeyShape {
   readonly label: string;
 }
 
+/** How one key is marked: the parts lighting it (space-separated), and its outline. */
+export interface KeyMark {
+  readonly lit?: string | undefined;
+  readonly outline?: boolean;
+}
+
 /** The keys from the lowest to the highest pitch of the range, both included. */
 export function keyShapes(range: MidiRange): readonly KeyShape[] {
   let whites = 0;
