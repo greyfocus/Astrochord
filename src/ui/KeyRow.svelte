@@ -1,0 +1,102 @@
+<script lang="ts">
+  import type { Midi, MidiRange } from '$core/theory';
+
+  import { keyShapes } from './keys.js';
+
+  /** How one key is marked: the parts lighting it (space-separated), and its outline. */
+  export interface KeyMark {
+    readonly lit?: string | undefined;
+    readonly outline?: boolean;
+  }
+
+  interface Props {
+    range: MidiRange;
+    /** The marks by pitch; a pitch without an entry is unmarked. */
+    marks: Readonly<Partial<Record<Midi, KeyMark>>>;
+    /** The accessible name of the group of keys. */
+    label: string;
+  }
+
+  const { range, marks, label }: Props = $props();
+  const keys = $derived(keyShapes(range));
+  const whiteCount = $derived(keys.filter((k) => !k.black).length);
+</script>
+
+<div class="keys" role="group" aria-label={label} style:--white-count={whiteCount}>
+  {#each keys as key (key.pitch)}
+    <div
+      class="key"
+      class:black={key.black}
+      data-pitch={key.pitch}
+      data-lit={marks[key.pitch]?.lit}
+      data-outline={marks[key.pitch]?.outline === true ? '' : undefined}
+      style:--before={key.whiteBefore}
+    >
+      {key.label}
+    </div>
+  {/each}
+</div>
+
+<style>
+  .keys {
+    position: relative;
+    display: flex;
+    min-width: calc(var(--white-count) * var(--min-key-width));
+    height: var(--key-height);
+  }
+
+  .key {
+    --lit-chords: var(--chord-part);
+    --lit-arp: var(--arp-part);
+    --mark: var(--chord-part);
+
+    box-sizing: border-box;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    color: var(--ink);
+    font-size: var(--key-label-size);
+    white-space: nowrap;
+  }
+
+  .key:not(.black) {
+    --lit-chords: color-mix(in srgb, var(--chord-part) 70%, black);
+    --lit-arp: color-mix(in srgb, var(--arp-part) 70%, black);
+    --mark: var(--lit-chords);
+
+    flex: 1 1 0;
+    min-width: 0;
+    border: 1px solid #5b627e;
+    border-radius: 0 0 var(--space-xs) var(--space-xs);
+    background: #f2f3f7;
+  }
+
+  .black {
+    position: absolute;
+    top: 0;
+    left: calc(var(--before) / var(--white-count) * 100%);
+    z-index: 1;
+    width: calc(60% / var(--white-count));
+    height: 60%;
+    transform: translateX(-50%);
+    border-radius: 0 0 var(--space-xs) var(--space-xs);
+    background: var(--ink);
+  }
+
+  .key[data-outline] {
+    outline: var(--marker-width) solid var(--mark);
+    outline-offset: -3px;
+  }
+
+  .key[data-lit~='chords'] {
+    background: var(--lit-chords);
+  }
+
+  .key[data-lit~='arp'] {
+    background: var(--lit-arp);
+  }
+
+  .key[data-lit='chords arp'] {
+    background: linear-gradient(90deg, var(--lit-chords) 50%, var(--lit-arp) 50%);
+  }
+</style>

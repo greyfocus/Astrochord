@@ -317,9 +317,9 @@ No behaviour changes; the existing tests pass unchanged, apart from imports.
 - `Actions` (`actions.ts`, plain TypeScript): built with the studio and the conductor; one method per handler now in `App.svelte` (`changeTonic`, `changeScale`, `changeMeter`, `changeTempo`, `clear`, `remove`, `move`, `changeChordPart`, `changeArp`, `select`, `changeKind`, `tap`, `toggle`), each with the same "notify only when changed" rule. `App.svelte` keeps the layout, the status text and the animation-frame effect.
 - `KeyRow.svelte`: props `range`, `marks` (per pitch: lit parts, outline) and `label` (the accessible name of its `role="group"` element: `Keyboard` or `Keyboard, N notes sounding` from `Keyboard.svelte`); draws `keyShapes(range)` with, per key, `data-lit` and `data-outline`. The `.key` styles move into it, keeping the `key` class (Task 9 adds `data-pair` and its styles); `Keyboard.svelte` keeps its heading, frame and labels and computes its marks as now.
 
-- [ ] **Step 1: Run the tests before moving anything:** `npx vitest run --project component`. Expected: PASS.
-- [ ] **Step 2: Move the code,** then `npm run fix`.
-- [ ] **Step 3: Verify and commit**
+- [x] **Step 1: Run the tests before moving anything:** `npx vitest run --project component`. Expected: PASS.
+- [x] **Step 2: Move the code,** then `npm run fix`.
+- [x] **Step 3: Verify and commit**
 
 Run: `npm run check && npm run test:e2e`. Expected: PASS with no test changed apart from imports. Commit: `Split the app's actions and the keys`.
 
