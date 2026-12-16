@@ -7,6 +7,7 @@
   import PartSection from './PartSection.svelte';
   import { PATTERN_HINTS, VOICE_LEADING_HINT, VOICING_HINT, VOICING_LABELS } from './part-copy.js';
   import { pick } from './pick.js';
+  import { ROLL_CHORD_PART_HINT } from './preset-copy.js';
   import SelectField from './SelectField.svelte';
   import SoundField from './SoundField.svelte';
   import Switch from './Switch.svelte';
@@ -18,9 +19,10 @@
     sound: SoundInfo;
     sounds: readonly SoundInfo[];
     onchange: (change: Partial<ChordPartSettings>) => void;
+    onroll: () => void;
   }
 
-  const { settings, sound, sounds, onchange }: Props = $props();
+  const { settings, sound, sounds, onchange, onroll }: Props = $props();
 
   const patternNames = PATTERN_IDS.map((id) => patternName(id));
   const summary = $derived(
@@ -64,4 +66,19 @@
   />
   <p class="hint">{PATTERN_HINTS[settings.pattern]}</p>
   <SoundField {sound} {sounds} onchange={chooseSound} />
+  <button type="button" class="roll" onclick={onroll}>Roll voicing and pattern</button>
+  <p class="hint">{ROLL_CHORD_PART_HINT}</p>
 </PartSection>
+
+<style>
+  .roll {
+    align-self: flex-start;
+    min-height: var(--touch-target);
+    padding: var(--space-s) var(--space-m);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+    color: inherit;
+    font: inherit;
+  }
+</style>

@@ -10,6 +10,7 @@ function props(overrides: Partial<typeof DEFAULT_PARTS.arp> = {}, onchange = vi.
     sound: TEST_SOUND_2,
     sounds: [TEST_SOUND, TEST_SOUND_2],
     onchange,
+    onroll: vi.fn(),
   };
 }
 
@@ -154,4 +155,19 @@ test('every button group shows its name above its buttons', async () => {
     await expect.element(screen.getByText(name, { exact: true })).toBeVisible();
     await expect.element(screen.getByRole('group', { name })).toBeVisible();
   }
+});
+
+test('Roll again shows in Random mode only', async () => {
+  const onroll = vi.fn();
+  const screen = await render(ArpControls, { ...props({ on: true }), onroll });
+  const again = () => screen.getByRole('button', { name: 'Roll again' });
+
+  await open(screen);
+  await expect.element(again()).not.toBeInTheDocument();
+  await screen.rerender({ ...props({ on: true, mode: 'random' }), onroll });
+  await expect
+    .element(screen.getByText('Shuffles the random notes again; they then repeat every loop.'))
+    .toBeVisible();
+  await again().click();
+  expect(onroll).toHaveBeenCalledTimes(1);
 });

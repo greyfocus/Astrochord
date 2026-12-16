@@ -5,6 +5,7 @@
 
   import { pick } from './pick.js';
   import PartSection from './PartSection.svelte';
+  import { ROLL_ARP_HINT } from './preset-copy.js';
   import {
     ARP_GATE_HINT,
     ARP_GATE_LABELS,
@@ -26,9 +27,10 @@
     sound: SoundInfo;
     sounds: readonly SoundInfo[];
     onchange: (change: Partial<ArpPartSettings>) => void;
+    onroll: () => void;
   }
 
-  const { settings, sound, sounds, onchange }: Props = $props();
+  const { settings, sound, sounds, onchange, onroll }: Props = $props();
 
   const summary = $derived(
     settings.on
@@ -76,6 +78,10 @@
     {#if ARP_MODE_HINTS[settings.mode] !== undefined}
       <p class="hint">{ARP_MODE_HINTS[settings.mode]}</p>
     {/if}
+    {#if settings.mode === 'random'}
+      <button type="button" class="roll" onclick={onroll}>Roll again</button>
+      <p class="hint">{ROLL_ARP_HINT}</p>
+    {/if}
     <ToggleGroup
       label="Rate"
       options={ARP_RATES}
@@ -110,6 +116,17 @@
     padding: 0;
     border: 0;
     min-width: 0;
+  }
+
+  .roll {
+    align-self: flex-start;
+    min-height: var(--touch-target);
+    padding: var(--space-s) var(--space-m);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+    color: inherit;
+    font: inherit;
   }
 
   fieldset:disabled {

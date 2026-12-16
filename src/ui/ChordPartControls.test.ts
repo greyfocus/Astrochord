@@ -12,6 +12,7 @@ function props(overrides: Partial<typeof SETTINGS> = {}, onchange = vi.fn()) {
     sound: TEST_SOUND,
     sounds: [TEST_SOUND, TEST_SOUND_2],
     onchange,
+    onroll: vi.fn(),
   };
 }
 
@@ -135,4 +136,16 @@ test('the voicing buttons show their name above them', async () => {
   await open(screen);
   await expect.element(screen.getByText('Voicing', { exact: true })).toBeVisible();
   await expect.element(screen.getByRole('group', { name: 'Voicing' })).toBeVisible();
+});
+
+test('the dice button rolls, with its hint', async () => {
+  const onroll = vi.fn();
+  const screen = await render(ChordPartControls, { ...props(), onroll });
+
+  await open(screen);
+  await expect
+    .element(screen.getByText('Picks a different voicing and rhythm pattern at random.'))
+    .toBeVisible();
+  await screen.getByRole('button', { name: 'Roll voicing and pattern' }).click();
+  expect(onroll).toHaveBeenCalledTimes(1);
 });
