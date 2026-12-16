@@ -1,12 +1,12 @@
 import { expect, test } from 'vitest';
 import { STORAGE_KEY } from '$state/saved';
 import { START_DELAY } from '$playback/player';
-import { BAR, chip, memoryStore, progression, renderApp, setup } from './app-fixtures';
+import { BAR, INTO_BAR, chip, memoryStore, progression, renderApp, setup } from './app-fixtures';
 import type { Screen } from './app-fixtures';
 
 const LONG_LENGTH = 6;
 const LATE_BAR = 4;
-const IN_BAR_5 = START_DELAY + LATE_BAR * BAR + 0.05;
+const IN_BAR_5 = START_DELAY + LATE_BAR * BAR + INTO_BAR;
 const AFTER_LOAD = 0.2;
 
 const BASE = {
@@ -91,6 +91,8 @@ test('loading a preset while the loop plays keeps it playing within the new chip
   s.tickThrough(IN_BAR_5, IN_BAR_5 + AFTER_LOAD);
   expect(labels(screen)).toEqual(['C · I', 'G · V', 'Am · vi', 'F · IV']);
   await expect.element(screen.getByRole('button', { name: 'Stop' })).toBeVisible();
+
+  await expect.element(progression(screen).first()).toHaveAttribute('aria-current', 'true');
 
   const current = [...progression(screen).elements()].filter(
     (item) => item.getAttribute('aria-current') === 'true',

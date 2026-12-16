@@ -13,12 +13,12 @@ const OCTAVE = 12;
 const pitchesOfBar = (studio: Studio, bar: number): number[] =>
   (studio.voicings[bar] ?? []).map((n) => n.pitch).sort((a, b) => a - b);
 
-/** Plays C G into bar 2 (index 1) and stops the clock at `now` within it. */
-async function playingInBar2(now = IN_BAR_2) {
+/** Plays C G into bar 2 (index 1) and stops the clock within it. */
+async function playingInBar2() {
   const { s, studio, conductor } = await playing();
 
-  s.tickThrough(0, now);
-  s.at(now);
+  s.tickThrough(0, IN_BAR_2);
+  s.at(IN_BAR_2);
 
   return { s, studio, actions: new Actions(studio, conductor), conductor };
 }
