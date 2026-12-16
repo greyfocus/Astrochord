@@ -5,12 +5,12 @@
 
   import { pick } from './pick.js';
   import PartSection from './PartSection.svelte';
-  import { ROLL_ARP_HINT } from './preset-copy.js';
   import {
     ARP_GATE_HINT,
     ARP_GATE_LABELS,
     ARP_HINT,
     ARP_OCTAVES_HINT,
+    ROLL_ARP_HINT,
     ARP_MODE_HINTS,
     ARP_MODE_LABELS,
     ARP_RATE_HINT,
@@ -79,7 +79,7 @@
       <p class="hint">{ARP_MODE_HINTS[settings.mode]}</p>
     {/if}
     {#if settings.mode === 'random'}
-      <button type="button" class="roll" onclick={onroll}>Roll again</button>
+      <button type="button" class="choice roll" onclick={onroll}>Roll again</button>
       <p class="hint">{ROLL_ARP_HINT}</p>
     {/if}
     <ToggleGroup
@@ -120,13 +120,6 @@
 
   .roll {
     align-self: flex-start;
-    min-height: var(--touch-target);
-    padding: var(--space-s) var(--space-m);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    background: var(--surface);
-    color: inherit;
-    font: inherit;
   }
 
   fieldset:disabled {

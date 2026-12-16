@@ -8,16 +8,29 @@
   }
 
   const { canUndo, onroll, onundo }: Props = $props();
+
+  let roll = $state<HTMLButtonElement>();
+
+  /** Undo removes its own button, so focus moves to the roll button. */
+  function undo(): void {
+    onundo();
+    roll?.focus();
+  }
 </script>
 
 <div class="tools">
-  <button type="button" onclick={onroll}>Roll a progression</button>
+  <button type="button" class="choice" bind:this={roll} onclick={onroll}>Roll a progression</button>
+  <p class="hint">{ROLL_PROGRESSION_HINT}</p>
   {#if canUndo}
-    <button type="button" aria-label="Undo: bring back your previous progression" onclick={onundo}>
+    <button
+      type="button"
+      class="choice"
+      aria-label="Undo: bring back your previous progression"
+      onclick={undo}
+    >
       Undo
     </button>
   {/if}
-  <p class="hint">{ROLL_PROGRESSION_HINT}</p>
 </div>
 
 <style>
@@ -26,17 +39,6 @@
     flex-wrap: wrap;
     align-items: center;
     gap: var(--space-s);
-  }
-
-  button {
-    min-width: var(--touch-target);
-    min-height: var(--touch-target);
-    padding: var(--space-s) var(--space-m);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    background: var(--surface);
-    color: inherit;
-    font: inherit;
   }
 
   .hint {

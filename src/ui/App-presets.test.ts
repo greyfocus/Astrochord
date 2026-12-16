@@ -1,7 +1,13 @@
 import { expect, test } from 'vitest';
 import { STORAGE_KEY } from '$state/saved';
-import { chip, memoryStore, progression, renderApp, setup } from './app-fixtures';
+import { START_DELAY } from '$playback/player';
+import { BAR, chip, memoryStore, progression, renderApp, setup } from './app-fixtures';
 import type { Screen } from './app-fixtures';
+
+const LONG_LENGTH = 6;
+const LATE_BAR = 4;
+const IN_BAR_5 = START_DELAY + LATE_BAR * BAR + 0.05;
+const AFTER_LOAD = 0.2;
 
 const BASE = {
   version: 1,
@@ -67,16 +73,30 @@ test('after Clear, Undo brings back the chords and the selection', async () => {
   await expect.element(chip(screen, 'F · IV, chord 2')).toHaveAttribute('aria-pressed', 'true');
 });
 
-test('loading a preset while the loop plays keeps it playing on the new chips', async () => {
-  const { screen } = await app();
+test('loading a preset while the loop plays keeps it playing within the new chips', async () => {
+  const long = Array.from({ length: LONG_LENGTH }, () => ({
+    degree: 1,
+    borrowed: false,
+    seventh: false,
+  }));
+  const { s, screen } = await app({ ...BASE, progression: long });
 
   await screen.getByRole('button', { name: 'Play' }).click();
   await expect.element(screen.getByRole('button', { name: 'Stop' })).toBeVisible();
+  s.tickThrough(0, IN_BAR_5);
+  await expect.element(progression(screen).nth(LATE_BAR)).toHaveAttribute('aria-current', 'true');
 
   await openPresets(screen);
   await screen.getByRole('button', { name: 'Axis: I–V–vi–IV', exact: true }).click();
+  s.tickThrough(IN_BAR_5, IN_BAR_5 + AFTER_LOAD);
   expect(labels(screen)).toEqual(['C · I', 'G · V', 'Am · vi', 'F · IV']);
   await expect.element(screen.getByRole('button', { name: 'Stop' })).toBeVisible();
+
+  const current = [...progression(screen).elements()].filter(
+    (item) => item.getAttribute('aria-current') === 'true',
+  );
+
+  expect(current).toHaveLength(1);
 });
 
 test('Roll a progression gives four chords from the tonic', async () => {
@@ -97,24 +117,32 @@ test('Roll voicing and pattern changes the chord part summary', async () => {
   expect(summary()).not.toBe(before);
 });
 
+const SAVED_SEED = 7;
+
+/** The text of the arpeggiator's step grid alone. */
+const arpGrid = (screen: Screen) =>
+  [...screen.container.querySelectorAll('figure')]
+    .find((figure) => figure.querySelector('figcaption')?.textContent.startsWith('Arpeggiator'))
+    ?.textContent.trim();
+
 test('Roll again changes the random notes and the saved seed', async () => {
   const { screen, store } = await app({
     ...BASE,
-    parts: { arp: { on: true, mode: 'random' } },
+    parts: { arp: { on: true, mode: 'random', seed: SAVED_SEED } },
   });
   const seed = () =>
     (JSON.parse(store.getItem(STORAGE_KEY) ?? '{}') as { parts?: { arp?: { seed?: number } } })
       .parts?.arp?.seed;
-  const grid = () => screen.container.textContent;
 
   await screen.getByText(/^Arpeggiator:/).click();
 
-  const before = seed();
-  const notes = grid();
+  const notes = arpGrid(screen);
 
+  expect(notes).toBeTruthy();
   await screen.getByRole('button', { name: 'Roll again' }).click();
-  expect(seed()).not.toBe(before);
-  expect(grid()).not.toBe(notes);
+  expect(typeof seed()).toBe('number');
+  expect(seed()).not.toBe(SAVED_SEED);
+  expect(arpGrid(screen)).not.toBe(notes);
 });
 
 test('Roll again shows only in Random mode', async () => {

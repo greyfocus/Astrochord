@@ -69,3 +69,7 @@ const PART_NAMES: Readonly<Record<Part, string>> = { chords: 'chord part', arp: 
 export function soundNotice(part: Part, replacement: string): string {
   return `Your saved sound isn't available, so the ${PART_NAMES[part]} uses ${replacement}.`;
 }
+
+export const ROLL_CHORD_PART_HINT = 'Picks a different voicing and rhythm pattern at random.';
+
+export const ROLL_ARP_HINT = 'Shuffles the random notes again; they then repeat every loop.';

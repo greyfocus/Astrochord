@@ -21,8 +21,6 @@ export const STYLE_LABELS: Readonly<Record<PresetStyle, string>> = {
 
 export const ROLL_PROGRESSION_HINT =
   'Four chords that lead into each other and back home, at random.';
-export const ROLL_CHORD_PART_HINT = 'Picks a different voicing and rhythm pattern at random.';
-export const ROLL_ARP_HINT = 'Shuffles the random notes again; they then repeat every loop.';
 
 /** A preset's button text: name and numerals in the home note, then its scale when not the current one. */
 export function presetLabel(preset: Preset, tonic: PitchClass, current: ScaleName): string {

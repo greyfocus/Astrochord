@@ -45,6 +45,9 @@ test('Pop lists five presets, the first Axis', async () => {
   await expect
     .element(screen.getByRole('button', { name: 'Axis: I–V–vi–IV', exact: true }))
     .toBeVisible();
+  expect(screen.container.querySelector('.presets button')?.textContent.trim()).toBe(
+    'Axis: I–V–vi–IV',
+  );
   expect(screen.container.querySelectorAll('.presets button:not([aria-pressed])')).toHaveLength(5);
 });
 
@@ -86,5 +89,5 @@ test('pressing a preset hands it over', async () => {
     .getByRole('button', { name: 'Minor riff: i–♭VI–♭VII–i · Natural minor', exact: true })
     .click();
   expect(onload).toHaveBeenCalledTimes(1);
-  expect(onload.mock.calls[0]?.[0]).toMatchObject({ name: 'Minor riff' });
+  expect(onload.mock.calls[0]?.[0]).toBe(PRESETS.find((preset) => preset.name === 'Minor riff'));
 });
