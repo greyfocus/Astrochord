@@ -1,38 +1,13 @@
 import { expect, test, vi } from 'vitest';
-import type { Chord } from '$core/harmony';
-import type { Degree } from '$core/theory';
 import { TEST_SOUND, TEST_SOUND_2 } from '$playback/fake-engine';
 import { START_DELAY } from '$playback/player';
 import { Actions } from './actions.js';
-import { BAR, IN_BAR_2, deferLoads, finishLoads, playing, settle, setup } from './app-fixtures';
-import { AudioLink } from './audio-link.svelte.js';
-import { Conductor } from './conductor.svelte.js';
-import { studioOf } from './views-fixtures';
-import type { Studio } from './studio.svelte.js';
+import { BAR, IN_BAR_2, deferLoads, finishLoads, playing, settle } from './app-fixtures';
+import { chordOn, sorted, stopped } from './conductor-fixtures';
 
 const HALF_BAR = BAR / 2;
 const A_LITTLE = 0.05;
 const EPSILON = 1e-9;
-
-function chordOn(studio: Studio, degree: Degree): Chord {
-  const found = studio.palette.diatonic.find((c) => c.ref.degree === degree);
-
-  if (found === undefined) throw new Error('no chord');
-
-  return found;
-}
-
-const sorted = (notes: readonly { readonly pitch: number }[] | undefined): number[] =>
-  (notes ?? []).map((n) => n.pitch).sort((a, b) => a - b);
-
-/** A stopped conductor over C and G, its actions, and the fake rig. */
-function stopped(degrees: readonly Degree[] = [1, 5]) {
-  const s = setup();
-  const studio = studioOf(degrees);
-  const conductor = new Conductor(new AudioLink(s.connectAudio), studio);
-
-  return { s, studio, conductor, actions: new Actions(studio, conductor) };
-}
 
 test('inserting before the playing bar keeps its chord under a moved playhead and previews the new chord', async () => {
   const { s, studio, conductor } = await playing([1, 4, 5]);

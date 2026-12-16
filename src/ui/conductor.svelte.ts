@@ -11,7 +11,7 @@ import type { AudioLink, AudioRig } from './audio-link.svelte.js';
 import { SoundLoader } from './sound-loader.js';
 import type { Studio } from './studio.svelte.js';
 
-/** A tapped chord as it will sound in the loop, with the sound it is struck in. */
+/** A tapped or inserted chord as it will sound in the loop, with the sound it is struck in. */
 interface Preview {
   readonly notes: readonly VoicedNote[];
   readonly sound: SoundInfo;
@@ -28,7 +28,10 @@ function composeFollow(first?: PositionMap, second?: PositionMap): PositionMap |
   };
 }
 
-/** Keeps the player in step with the studio: taps, play and stop, and every change. */
+/**
+ * Keeps the player in step with the studio: taps and inserts with their previews, pairs
+ * heard on their own, play and stop, and every change.
+ */
 export class Conductor {
   playing = $state(false);
   currentBar: number | null = $state(null);
@@ -97,7 +100,7 @@ export class Conductor {
     void pending.then(async (rig) => {
       if (rig === null) return;
 
-      const ready = await this.sounds.loaded(rig, sound);
+      const ready = await this.sounds.soundLoaded(rig, sound);
 
       if (!ready || ticket !== this.latestPair || rig !== this.link.rig) return;
 
@@ -283,7 +286,10 @@ export class Conductor {
     } else this.stopPlayer(rig);
   }
 
-  /** Stops and releases whatever sounds, a loop or a pair alike. */
+  /**
+   * Stops and releases whatever sounds, a loop or a pair alike: before a pair is heard
+   * alone, and when a load failed, since the loop could no longer show what it plays.
+   */
   private stopPlayer(rig: AudioRig): void {
     rig.player.stop();
     this.pairSounding = false;

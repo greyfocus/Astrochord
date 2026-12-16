@@ -1,12 +1,11 @@
 import { expect, test, vi } from 'vitest';
 import type { ChordRef } from '$core/harmony';
-import { PRESETS } from '$core/presets';
 import { seededRandom } from '$core/random';
 import type { Degree } from '$core/theory';
 import { DEFAULT_PARTS } from '$state/parts';
 import { DEFAULT_STATE } from '$state/saved';
 import type { SavedState } from '$state/saved';
-import { TEST_CATALOGUE } from './app-fixtures';
+import { TEST_CATALOGUE, minorRiff } from './app-fixtures';
 import { Studio } from './studio.svelte.js';
 
 const SEED = 1;
@@ -14,24 +13,16 @@ const ROLL_LENGTH = 4;
 
 const triad = (degree: Degree): ChordRef => ({ degree, borrowed: false, seventh: false });
 
-function studioOf(degrees: readonly Degree[], change: Partial<SavedState> = {}, seed = SEED) {
+function studioOf(degrees: readonly Degree[], change: Partial<SavedState> = {}) {
   const save = vi.fn();
   const studio = new Studio(
     { ...DEFAULT_STATE, progression: degrees.map(triad), ...change },
     save,
     TEST_CATALOGUE,
-    seededRandom(seed),
+    seededRandom(SEED),
   );
 
   return { studio, save };
-}
-
-function minorRiff() {
-  const found = PRESETS.find((preset) => preset.id === 'minor-riff');
-
-  if (found === undefined) throw new Error('no preset');
-
-  return found;
 }
 
 function fail(): never {

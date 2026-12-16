@@ -1,5 +1,5 @@
-import { seededRandom } from '$core/random';
 import { expect, test, vi } from 'vitest';
+import { seededRandom } from '$core/random';
 import { noteName, pitchClass } from '$core/theory';
 import { bpm } from '$core/time';
 import { START_DELAY } from '$playback/player';
