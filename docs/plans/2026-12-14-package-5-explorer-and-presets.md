@@ -162,18 +162,18 @@ Run: `npm run check`. Commit: `Classify the moves between chords`.
 **Interfaces:**
 - Produces (`$core/theory`): `type IntervalName = 'root' | 'minor-third' | 'major-third' | 'diminished-fifth' | 'perfect-fifth' | 'minor-seventh' | 'major-seventh'`; `interface ChordTone { readonly note: NoteName; readonly interval: IntervalName; readonly semitones: number }`; `chordTones(chord: ScaleChord): readonly ChordTone[]`, one per note, root first, from a table of the intervals of each `ChordQuality` and a table of each interval's semitones.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 - C: `C root 0`, `E major-third 4`, `G perfect-fifth 7`. Bdim: `B root`, `D minor-third 3`, `F diminished-fifth 6`. G7: adds `F minor-seventh 10`. Cmaj7: `B major-seventh 11`. Bm7b5: `B`, `D minor-third`, `F diminished-fifth`, `A minor-seventh`.
 - For every chord of every scale, tonic and kind: the tones' notes are the chord's notes, and each tone's semitones equal its pitch class minus the root's, modulo 12.
 
-- [ ] **Step 2: Run to verify they fail**
+- [x] **Step 2: Run to verify they fail**
 
 Run: `npx vitest run src/core/theory`. Expected: FAIL.
 
-- [ ] **Step 3: Implement.**
+- [x] **Step 3: Implement.**
 
-- [ ] **Step 4: Verify and commit**
+- [x] **Step 4: Verify and commit**
 
 Run: `npm run check`. Commit: `Name the intervals that build each chord`.
 
