@@ -84,19 +84,17 @@
     outline-offset: -3px;
   }
 
-  .key[data-pair='arrive'],
-  .key[data-pair='stay'] {
-    background: var(--mark);
+  .key[data-pair='arrive'] {
+    background: var(--pair-arrive);
   }
 
-  .key[data-pair='leave'],
   .key[data-pair='stay'] {
-    outline: var(--marker-width) solid var(--ink);
+    background: var(--pair-stay);
+  }
+
+  .key[data-pair='leave'] {
+    outline: var(--marker-width) solid var(--pair-leave);
     outline-offset: -3px;
-  }
-
-  .key[data-pair='stay'] {
-    outline-color: var(--accent);
   }
 
   .key[data-lit~='chords'] {

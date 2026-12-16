@@ -8,7 +8,7 @@
   import { FUNCTION_TEXT } from './function-copy.js';
   import PartSection from './PartSection.svelte';
   import { presetLine } from './preset-copy.js';
-  import { GROUP_NAMES } from './where-next-copy.js';
+  import { GROUP_NAMES } from './explorer-copy.js';
 
   interface Props {
     key: Key;

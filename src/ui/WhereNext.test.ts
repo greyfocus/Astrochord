@@ -5,6 +5,7 @@ import type { Chord } from '$core/harmony';
 import { midi, noteName } from '$core/theory';
 import type { VoicedNote } from '$core/voicing';
 import type { ComponentProps } from 'svelte';
+import Theme from './Theme.svelte';
 import WhereNext from './WhereNext.svelte';
 
 const key = { tonic: noteName('C'), scale: 'major' } as const;
@@ -96,4 +97,40 @@ test('the pair keyboard marks the notes that stay, leave and arrive', async () =
   await expect
     .element(screen.getByRole('group', { name: 'Stays: G3. Moves away: B3, D4. Arrives: C4, E4.' }))
     .toBeVisible();
+});
+
+test('each group titles its own list, and C is under Strong', async () => {
+  const screen = await render(WhereNext, props());
+  const strong = screen.getByRole('list', { name: 'Strong: tension resolving.' });
+
+  await expect.element(strong.getByRole('button', { name: 'Add C · I after G · V' })).toBeVisible();
+  await expect.element(screen.getByRole('list', { name: /^Smooth/ })).toBeVisible();
+  expect(screen.getByRole('heading').elements()).toHaveLength(0);
+});
+
+const BLACK_FIRST = [note('C#', 73), note('A#', 70), note('F', 77)];
+const BLACK_SECOND = [note('A#', 70), note('D#', 75), note('G', 79)];
+
+test('black keys carry each pair role in colours the legend shares', async () => {
+  await render(Theme);
+
+  const pair = { caption: 'pair', voicings: [BLACK_FIRST, BLACK_SECOND] };
+  const screen = await render(WhereNext, props({ pair }));
+  const key = (pitch: number) =>
+    screen.container.querySelector(`.black[data-pitch="${String(pitch)}"]`) as HTMLElement;
+  const swatch = (role: string) =>
+    getComputedStyle(screen.container.querySelector(`.swatch[data-role="${role}"]`) as HTMLElement);
+
+  expect(key(70).dataset['pair']).toBe('stay');
+  expect(key(73).dataset['pair']).toBe('leave');
+  expect(key(75).dataset['pair']).toBe('arrive');
+  expect(getComputedStyle(key(70)).backgroundColor).toBe(swatch('stay').backgroundColor);
+  expect(getComputedStyle(key(75)).backgroundColor).toBe(swatch('arrive').backgroundColor);
+  expect(getComputedStyle(key(70)).backgroundColor).not.toBe(
+    getComputedStyle(key(75)).backgroundColor,
+  );
+  expect(getComputedStyle(key(73)).outlineColor).toBe(swatch('leave').borderColor);
+  expect(getComputedStyle(key(73)).outlineColor).not.toBe(
+    getComputedStyle(key(73)).backgroundColor,
+  );
 });

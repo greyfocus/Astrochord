@@ -22,8 +22,8 @@
   }
 
   .swatch {
-    width: 1rem;
-    height: 1rem;
+    width: var(--swatch-size);
+    height: var(--swatch-size);
     border-radius: var(--space-xs);
     background: var(--function);
   }
