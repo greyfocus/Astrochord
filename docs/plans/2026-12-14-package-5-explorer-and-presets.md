@@ -255,19 +255,19 @@ Run: `npm run check`. Commit: `Add thirty presets in six styles`.
   - `$core/harmony`: `randomProgression(key: Key, kind: ChordKind, random: Random): readonly ChordRef[]`, as under "Readings".
   - `$core/arrangement`: `ArpPartInput` gains `seed: number`; each bar's generator is `seededRandom(seed + bar)` (with seed 1 this is what package 4 played). `arrangePair(input: { first: readonly VoicedNote[]; second: readonly VoicedNote[]; sound: SoundInfo; meter: Meter }): Sequence`: the first chord's notes at step 0 and the second's at `previewLength(meter)`, each lasting `previewLength(meter)`, velocity `BLOCK_VELOCITY`, part `chords`; length one bar.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 - `random.test.ts`: `pick` with a generator returning 0, 0.5 and 0.99 picks the first, middle and last of three; `weightedPick` with weights 3 and 1 picks the first for 0.7 and the second for 0.8; both throw on `[]`, `weightedPick` on all-zero weights.
 - `dice.test.ts`: the same seed gives the same progression; for every scale, tonic and kind (one `it.each` case per scale and kind), with seeds 1 to 3: four refs; the first is `{ degree: 1, borrowed: false, seventh }` for the kind; no ref repeats the one before it; refs 2 to 4 are never the first; every move into refs 2 to 4 (by `describeMove` on the resolved chords) has a group; the move from ref 4 back to ref 1 is strong; every ref is unchanged by `normaliseRef`. Over seeds 1 to 200 in C major triads: at least five distinct progressions, some with a borrowed chord, and fewer than a third of the 600 chords after the first borrowed (about 23% is expected). Exhaustively, without dice: for every key, scale and kind, from every non-tonic palette chord, some non-tonic *Where next?* suggestion moves strongly back to the tonic chord.
 - `arrange.test.ts`: with `seed: 1` the arpeggio equals the package 4 arrangement's (fixture kept); with `seed: 2`, a *Random* bar differs and two arrangements with seed 2 are equal. `arrangePair` for G3 B3 D4 then G3 C4 E4 in 4/4: six events, three at step 0 and three at step 8, each of length 8; the sequence is 16 steps long.
 
-- [ ] **Step 2: Run to verify they fail**
+- [x] **Step 2: Run to verify they fail**
 
 Run: `npx vitest run src/core`. Expected: FAIL.
 
-- [ ] **Step 3: Implement.** `dice.ts` adds no throw of its own: an empty choice is `weightedPick`'s or `pick`'s `RangeError`.
+- [x] **Step 3: Implement.** `dice.ts` adds no throw of its own: an empty choice is `weightedPick`'s or `pick`'s `RangeError`.
 
-- [ ] **Step 4: Verify and commit**
+- [x] **Step 4: Verify and commit**
 
 Run: `npm run check`. Commit: `Roll progressions and seed the arpeggiator`.
 

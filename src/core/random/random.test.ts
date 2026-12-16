@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { seededRandom } from './random';
+import { pick, seededRandom, weightedPick } from './random';
 
 const SAMPLE = 1000;
 
@@ -36,5 +36,36 @@ describe('seededRandom', () => {
 
   it('rejects a seed that is not an integer', () => {
     expect(() => seededRandom(1.5)).toThrow(RangeError);
+  });
+});
+
+describe('pick', () => {
+  it('picks the first, middle and last item for low, middle and high draws', () => {
+    const items = ['a', 'b', 'c'];
+
+    expect([0, 0.5, 0.99].map((draw) => pick(() => draw, items))).toEqual(['a', 'b', 'c']);
+  });
+
+  it('throws for no items', () => {
+    expect(() => pick(() => 0, [])).toThrow(RangeError);
+  });
+});
+
+describe('weightedPick', () => {
+  const weights: Record<string, number> = { a: 3, b: 1 };
+  const weight = (item: string): number => weights[item] ?? 0;
+
+  it('draws in proportion to the weights', () => {
+    expect(weightedPick(() => 0.7, ['a', 'b'], weight)).toBe('a');
+    expect(weightedPick(() => 0.8, ['a', 'b'], weight)).toBe('b');
+  });
+
+  it('never picks an item of weight 0', () => {
+    expect(weightedPick(() => 0.99, ['a', 'b', 'z'], weight)).toBe('b');
+  });
+
+  it('throws for no items or a total weight of 0', () => {
+    expect(() => weightedPick(() => 0, [], weight)).toThrow(RangeError);
+    expect(() => weightedPick(() => 0, ['z'], weight)).toThrow(RangeError);
   });
 });

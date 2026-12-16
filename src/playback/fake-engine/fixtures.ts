@@ -1,3 +1,4 @@
+import { ARP_SEED } from '$core/arpeggio';
 import type { ArpSettings } from '$core/arpeggio';
 import { arrangePreview, arrangeProgression } from '$core/arrangement';
 import type { Sequence } from '$core/arrangement';
@@ -81,7 +82,7 @@ export function loopWithArp(options: PartsLoop): Sequence {
     arp:
       options.arp === null
         ? null
-        : { sound: options.arpSound ?? TEST_SOUND_2, settings: options.arp },
+        : { sound: options.arpSound ?? TEST_SOUND_2, settings: options.arp, seed: ARP_SEED },
   });
 }
 

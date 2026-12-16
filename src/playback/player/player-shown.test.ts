@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { ARP_SEED } from '$core/arpeggio';
 import type { ArpSettings } from '$core/arpeggio';
 import { arrangeProgression } from '$core/arrangement';
 import type { Part, Sequence } from '$core/arrangement';
@@ -46,7 +47,7 @@ function sequenceOf(style: VoicingStyle, pattern: PatternId, arpSound: SoundInfo
     }),
     meter: METER,
     chordPart: { sound: TEST_SOUND, pattern },
-    arp: { sound: arpSound, settings: ARP },
+    arp: { sound: arpSound, settings: ARP, seed: ARP_SEED },
   });
 }
 

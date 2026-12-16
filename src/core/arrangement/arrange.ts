@@ -1,4 +1,4 @@
-import { ARP_SEED, arpeggiate } from '$core/arpeggio';
+import { arpeggiate } from '$core/arpeggio';
 import type { ArpNote, ArpSettings } from '$core/arpeggio';
 import { seededRandom } from '$core/random';
 import { BLOCK_VELOCITY, pattern } from '$core/rhythm';
@@ -46,6 +46,8 @@ export interface ChordPartInput {
 export interface ArpPartInput {
   readonly sound: SoundInfo;
   readonly settings: ArpSettings;
+  /** Combined with each bar's index, so the random notes repeat every loop. */
+  readonly seed: number;
 }
 
 const PREVIEW_BAR_FRACTION = 0.5;
@@ -131,7 +133,7 @@ function arpEvents(input: ArrangementInput, chord: VoicedChord, bar: number): re
     meter,
     settings: arp.settings,
     range: arp.sound.range,
-    random: seededRandom(ARP_SEED + bar),
+    random: seededRandom(arp.seed + bar),
   });
 
   return arpBar(notes, bar, meter, arp.sound);
@@ -160,17 +162,14 @@ export function arrangeProgression(input: ArrangementInput): Sequence {
   };
 }
 
-/** The notes once, struck together from step 0, for half a bar. */
-export function arrangePreview(input: {
-  notes: readonly VoicedNote[];
-  sound: SoundInfo;
-  meter: Meter;
-}): Sequence {
-  const { notes, sound, meter } = input;
-
-  const length = previewLength(meter);
-  const events = notes.map((note) => ({
-    step: step(0),
+function struck(
+  notes: readonly VoicedNote[],
+  at: number,
+  length: StepCount,
+  sound: SoundInfo,
+): readonly NoteEvent[] {
+  return notes.map((note) => ({
+    step: step(at),
     length: duration(length),
     pitch: note.pitch,
     name: pitchName(note.name, note.pitch),
@@ -179,6 +178,32 @@ export function arrangePreview(input: {
     sound: sound.id,
     part: 'chords' as const,
   }));
+}
 
-  return { events, length };
+/** The notes once, struck together from step 0, for half a bar. */
+export function arrangePreview(input: {
+  notes: readonly VoicedNote[];
+  sound: SoundInfo;
+  meter: Meter;
+}): Sequence {
+  const { notes, sound, meter } = input;
+  const length = previewLength(meter);
+
+  return { events: struck(notes, 0, length, sound), length };
+}
+
+/** Two chords one after the other, each struck for half a bar: the first at step 0. */
+export function arrangePair(input: {
+  first: readonly VoicedNote[];
+  second: readonly VoicedNote[];
+  sound: SoundInfo;
+  meter: Meter;
+}): Sequence {
+  const { first, second, sound, meter } = input;
+  const length = previewLength(meter);
+
+  return {
+    events: [...struck(first, 0, length, sound), ...struck(second, length, length, sound)],
+    length: stepCount(stepsPerBar(meter)),
+  };
 }
