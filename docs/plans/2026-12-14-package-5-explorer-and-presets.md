@@ -226,18 +226,18 @@ The presets (degrees in the preset's scale; `b` marks a borrowed chord; all tria
 | | `euphoric`, Euphoric | major | 4 5 6 1 (IV V vi I) | Starting away from home makes arriving there feel euphoric. |
 | | `dark`, Dark | phrygian | 1 2 (i ♭II) | One half step up and back: Phrygian's darkest move. |
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 - `table.test.ts`: the parser reads `'1 6b 7b 1'` as four refs and throws a `RangeError` for `'8'`, `'0'`, `'1c'` and `''`; 30 presets, five per style, in `PRESET_STYLES` order; ids unique; names and notes non-empty; 1 to 8 chords each (`MAX_CHORDS` is in `state`, so the test repeats 8 with a comment); every reference is unchanged by `normaliseRef(preset.scale, ref)`; no two presets have the same scale and chords; the jazz and lo-fi presets are all sevenths, the pop, rock and EDM ones all triads.
 - `presets.test.ts`: resolved in C (with `resolveChord` from `$core/harmony`), the numerals of `axis` are `I V vi IV`, `minor-two-five-one` `iiø7 V7 i7`, `borrowed-climb` `I ♭VI ♭VII I`, `back-door` `IVmaj7 ♭VII7 Imaj7`, `dark` `i ♭II`, `float` `Imaj7 II7`; `presetsOf('jazz')` lists the five in order; `matchPreset('major', axis's chords)` is `axis`, the same chords in `minor` give `null`, and a reordered axis gives `null`.
 
-- [ ] **Step 2: Run to verify they fail**
+- [x] **Step 2: Run to verify they fail**
 
 Run: `npx vitest run src/core/presets`. Expected: FAIL.
 
-- [ ] **Step 3: Implement.** The table is data in `table.ts`: each row's chords are a string in the table's notation (`'1 6b 7b 1'`, degrees separated by spaces, `b` marking a borrowed chord), and a helper parses it with the row's seventh flag into `ChordRef`s, throwing a `RangeError` on anything but a degree 1 to 7 with an optional `b`; the helper is exported from `table.ts` (not from the module entry) so its test can reach the throw. Rows are compact tuples grouped by style (`['axis', 'Axis', 'major', '1 5 6 4', note]`), with the seventh flag given once per style group and overridden per row where Soul/R&B mixes them, so the file stays under 250 lines; if it doesn't, split the table across two files by style. `presets.ts` holds the look-ups.
+- [x] **Step 3: Implement.** The table is data in `table.ts`: each row's chords are a string in the table's notation (`'1 6b 7b 1'`, degrees separated by spaces, `b` marking a borrowed chord), and a helper parses it with the row's seventh flag into `ChordRef`s, throwing a `RangeError` on anything but a degree 1 to 7 with an optional `b`; the helper is exported from `table.ts` (not from the module entry) so its test can reach the throw. Rows are compact tuples grouped by style (`['axis', 'Axis', 'major', '1 5 6 4', note]`), with the seventh flag given once per style group and overridden per row where Soul/R&B mixes them, so the file stays under 250 lines; if it doesn't, split the table across two files by style. `presets.ts` holds the look-ups.
 
-- [ ] **Step 4: Verify and commit**
+- [x] **Step 4: Verify and commit**
 
 Run: `npm run check`. Commit: `Add thirty presets in six styles`.
 
