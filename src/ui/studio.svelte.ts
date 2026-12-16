@@ -1,12 +1,22 @@
-import { ARP_SEED } from '$core/arpeggio';
 import { arrangeProgression, chooseSound } from '$core/arrangement';
 import type { Part, SoundCatalogue } from '$core/arrangement';
-import { palette, resolveChord } from '$core/harmony';
-import type { ChordRef } from '$core/harmony';
+import {
+  explainProgression,
+  palette,
+  randomProgression,
+  resolveChord,
+  whereNext,
+} from '$core/harmony';
+import type { Chord, ChordRef } from '$core/harmony';
+import { matchPreset } from '$core/presets';
+import type { Preset } from '$core/presets';
+import type { Random } from '$core/random';
 import type { ChordKind, PitchClass, ScaleName } from '$core/theory';
 import type { SoundId, SoundInfo } from '$core/sound';
 import type { Bpm, Meter } from '$core/time';
-import { voiceProgression } from '$core/voicing';
+import { closeVoicing, voiceProgression } from '$core/voicing';
+import type { VoicedNote } from '$core/voicing';
+import { rollArpSeed, rollChordPart } from '$state/parts';
 import type { ArpPartSettings, ChordPartSettings } from '$state/parts';
 import * as transitions from '$state/session';
 import type { Session } from '$state/session';
@@ -49,13 +59,41 @@ export class Studio {
   );
   /** What both parts play: the one sequence the player loops and every view reads. */
   readonly sequence = $derived(this.arrange());
+  /** The chord the explorer talks about: the selected one, else the last; null when empty. */
+  readonly exploredIndex: number | null = $derived(
+    this.selected ?? (this.progression.length > 0 ? this.progression.length - 1 : null),
+  );
+  readonly explored: Chord | null = $derived(
+    this.exploredIndex === null ? null : (this.chords[this.exploredIndex] ?? null),
+  );
+  /** Where the explored chord can go next, in the setting's chord kind. */
+  readonly next = $derived(
+    this.explored === null
+      ? { strong: [], smooth: [], twist: [] }
+      : whereNext(this.key, this.explored, this.settings.chordKind),
+  );
+  readonly explanation = $derived(explainProgression(this.key, this.chords));
+  /** The preset the progression and scale are exactly, if any. */
+  readonly preset: Preset | null = $derived(matchPreset(this.settings.scale, this.progression));
+  readonly canUndo = $derived(this.session.undo !== null);
+  /** The explored chord in close position, as the tap preview voices a first chord. */
+  readonly builtVoicing: readonly VoicedNote[] = $derived(
+    this.explored === null ? [] : closeVoicing(this.explored, this.chordSound.range),
+  );
   private readonly save: (state: SavedState) => void;
   private readonly catalogue: SoundCatalogue;
+  private readonly random: Random;
 
-  constructor(initial: SavedState, save: (state: SavedState) => void, catalogue: SoundCatalogue) {
+  constructor(
+    initial: SavedState,
+    save: (state: SavedState) => void,
+    catalogue: SoundCatalogue,
+    random: Random,
+  ) {
     this.catalogue = catalogue;
     this.session = transitions.sessionFrom(initial);
     this.save = save;
+    this.random = random;
   }
 
   /** Changing any setting of a part saves its replacement sound, if it has one, in the lost one's place. */
@@ -111,6 +149,46 @@ export class Studio {
     return this.apply(transitions.select(this.session, index));
   }
 
+  /** Inserts a chord straight after the explored one; the inserted index, or null when none was. */
+  insertAfterExplored(ref: ChordRef): number | null {
+    const index = this.exploredIndex === null ? 0 : this.exploredIndex + 1;
+
+    return this.apply(transitions.insert(this.session, index, ref)) ? index : null;
+  }
+
+  /** The explored chord, then `to`, voice-led in close position; empty when nothing is explored. */
+  pairVoicings(to: Chord): readonly (readonly VoicedNote[])[] {
+    if (this.explored === null) return [];
+
+    return voiceProgression([this.explored, to], {
+      style: 'close',
+      voiceLeading: true,
+      range: this.chordSound.range,
+    });
+  }
+
+  loadPreset(preset: Preset): boolean {
+    return this.apply(transitions.replaceProgression(this.session, preset.chords, preset.scale));
+  }
+
+  rollProgression(): boolean {
+    const rolled = randomProgression(this.key, this.settings.chordKind, this.random);
+
+    return this.apply(transitions.replaceProgression(this.session, rolled));
+  }
+
+  rollChordPart(): boolean {
+    return this.setChordPart(rollChordPart(this.parts.chords, this.random));
+  }
+
+  rollArpSeed(): boolean {
+    return this.setArp({ seed: rollArpSeed(this.parts.arp.seed, this.random) });
+  }
+
+  undo(): boolean {
+    return this.apply(transitions.undo(this.session));
+  }
+
   private choose(part: Part, saved: SoundId | null) {
     return chooseSound(this.catalogue, part, saved);
   }
@@ -125,7 +203,7 @@ export class Studio {
       meter: this.settings.meter,
       chordPart: { sound: this.chordSound, pattern: chords.pattern },
       arp: arp.on
-        ? { sound: this.arpSound, settings: { mode, rate, octaves, gate }, seed: ARP_SEED }
+        ? { sound: this.arpSound, settings: { mode, rate, octaves, gate }, seed: arp.seed }
         : null,
     });
   }

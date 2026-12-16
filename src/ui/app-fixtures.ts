@@ -1,3 +1,4 @@
+import { seededRandom } from '$core/random';
 import { expect, vi } from 'vitest';
 import type { SoundCatalogue } from '$core/arrangement';
 import { noteName, scaleChords } from '$core/theory';
@@ -70,7 +71,7 @@ export type Screen = Awaited<ReturnType<typeof render>>;
 
 /** Renders the page with the test catalogue. */
 export function renderApp(props: { connectAudio: ConnectAudio; store: KeyValueStore | null }) {
-  return render(App, { catalogue: TEST_CATALOGUE, ...props });
+  return render(App, { catalogue: TEST_CATALOGUE, random: seededRandom(1), ...props });
 }
 
 export const BAR = secondsPerStep(DEFAULT_TEMPO) * stepsPerBar(DEFAULT_METER);
@@ -123,19 +124,20 @@ export function triads(...degrees: Degree[]): VoicedChord[] {
   });
 }
 
-/** A conductor over a two-chord studio, already playing. */
-export async function playing() {
+const TONIC: Degree = 1;
+const DOMINANT: Degree = 5;
+
+/** A conductor over a studio of C major triads (by default I and V), already playing. */
+export async function playing(degrees: readonly Degree[] = [TONIC, DOMINANT]) {
   const s = setup();
   const studio = new Studio(
     {
       ...DEFAULT_STATE,
-      progression: [
-        { degree: 1, borrowed: false, seventh: false },
-        { degree: 5, borrowed: false, seventh: false },
-      ],
+      progression: degrees.map((degree) => ({ degree, borrowed: false, seventh: false })),
     },
     vi.fn(),
     TEST_CATALOGUE,
+    seededRandom(1),
   );
   const conductor = new Conductor(new AudioLink(s.connectAudio), studio);
 
@@ -153,3 +155,31 @@ export const settle = () => new Promise((resolve) => setTimeout(resolve));
 /** The chips of the progression, apart from the lists of the views below it. */
 export const progression = (screen: Screen) =>
   screen.getByLabelText('Your progression').getByRole('listitem');
+
+/** Replaces `load` with one that waits; the returned functions finish the loads in order. */
+export function deferLoads(s: ReturnType<typeof setup>): (() => void)[] {
+  const real = s.engine.load.bind(s.engine);
+  const finish: (() => void)[] = [];
+
+  vi.spyOn(s.engine, 'load').mockImplementation(
+    (id) =>
+      new Promise((resolve) => {
+        finish.push(() => {
+          resolve(real(id));
+        });
+      }),
+  );
+
+  return finish;
+}
+
+/** Finishes every deferred load, and those they lead to, in order. */
+export async function finishLoads(finish: (() => void)[]): Promise<void> {
+  // The first loads are asked for only once the audio link has answered.
+  await settle();
+
+  while (finish.length > 0) {
+    finish.shift()?.();
+    await settle();
+  }
+}

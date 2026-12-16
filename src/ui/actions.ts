@@ -1,6 +1,8 @@
-import type { Chord } from '$core/harmony';
+import type { Chord, ChordRef } from '$core/harmony';
+import type { Preset } from '$core/presets';
 import type { ChordKind, PitchClass, ScaleName } from '$core/theory';
 import type { Bpm, Meter } from '$core/time';
+import type { VoicedNote } from '$core/voicing';
 import type { ArpPartSettings, ChordPartSettings } from '$state/parts';
 import { followMeter, followMove, followRemoval } from '$state/progression';
 
@@ -89,5 +91,43 @@ export class Actions {
 
   changeKind = (kind: ChordKind): void => {
     this.studio.setChordKind(kind);
+  };
+
+  /** Adds a suggestion after the explored chord and plays it. */
+  insert = (ref: ChordRef): void => {
+    this.conductor.insert(ref);
+  };
+
+  /** Plays the explored chord, then `to`; returns the two voicings it plays. */
+  hearPair = (to: Chord): readonly (readonly VoicedNote[])[] => this.conductor.hearPair(to);
+
+  loadPreset = (preset: Preset): void => {
+    this.whenChanged(this.studio.loadPreset(preset), () => {
+      this.conductor.arrangementChanged();
+    });
+  };
+
+  rollProgression = (): void => {
+    this.whenChanged(this.studio.rollProgression(), () => {
+      this.conductor.arrangementChanged();
+    });
+  };
+
+  rollChordPart = (): void => {
+    this.whenChanged(this.studio.rollChordPart(), () => {
+      this.conductor.partsChanged();
+    });
+  };
+
+  rollArpSeed = (): void => {
+    this.whenChanged(this.studio.rollArpSeed(), () => {
+      this.conductor.partsChanged();
+    });
+  };
+
+  undo = (): void => {
+    this.whenChanged(this.studio.undo(), () => {
+      this.conductor.arrangementChanged();
+    });
   };
 }

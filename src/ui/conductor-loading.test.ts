@@ -1,31 +1,15 @@
+import { seededRandom } from '$core/random';
 import { expect, test, vi } from 'vitest';
 import { TEST_SOUND_2 } from '$playback/fake-engine';
 import { START_DELAY } from '$playback/player';
 import { DEFAULT_STATE } from '$state/saved';
 import { followMove, followRemoval } from '$state/progression';
-import { BAR, TEST_CATALOGUE, playing, settle, setup } from './app-fixtures';
+import { BAR, TEST_CATALOGUE, deferLoads, playing, settle, setup } from './app-fixtures';
 import { AudioLink } from './audio-link.svelte.js';
 import { Conductor } from './conductor.svelte.js';
 import { Studio } from './studio.svelte.js';
 
 const FOURTH = 4;
-
-/** Replaces `load` with one that waits; the returned functions finish the loads in order. */
-function deferLoads(s: ReturnType<typeof setup>): (() => void)[] {
-  const real = s.engine.load.bind(s.engine);
-  const finish: (() => void)[] = [];
-
-  vi.spyOn(s.engine, 'load').mockImplementation(
-    (id) =>
-      new Promise((resolve) => {
-        finish.push(() => {
-          resolve(real(id));
-        });
-      }),
-  );
-
-  return finish;
-}
 
 test('a part change while playing swaps the loop where it stands, with the new sound loaded first', async () => {
   const { s, studio, conductor } = await playing();
@@ -60,7 +44,7 @@ test('a part change while playing swaps the loop where it stands, with the new s
 
 test('a part change while stopped leaves the player alone', () => {
   const s = setup();
-  const studio = new Studio(DEFAULT_STATE, vi.fn(), TEST_CATALOGUE);
+  const studio = new Studio(DEFAULT_STATE, vi.fn(), TEST_CATALOGUE, seededRandom(1));
   const conductor = new Conductor(new AudioLink(s.connectAudio), studio);
   const setSequence = vi.spyOn(s.player, 'setSequence');
 

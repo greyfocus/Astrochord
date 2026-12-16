@@ -1,3 +1,4 @@
+import { seededRandom } from '$core/random';
 import { expect, test, vi } from 'vitest';
 import { noteName, pitchClass } from '$core/theory';
 import { bpm } from '$core/time';
@@ -114,6 +115,7 @@ test('a Play whose sound fails to load leaves the player stopped', async () => {
     { ...DEFAULT_STATE, progression: [{ degree: 1, borrowed: false, seventh: false }] },
     vi.fn(),
     TEST_CATALOGUE,
+    seededRandom(1),
   );
   const conductor = new Conductor(new AudioLink(s.connectAudio), studio);
   const play = vi.spyOn(s.player, 'play');
@@ -151,6 +153,7 @@ test('the preview is the tapped chord even if the progression changes while the 
     { ...DEFAULT_STATE, progression: [{ degree: 1, borrowed: false, seventh: false }] },
     vi.fn(),
     TEST_CATALOGUE,
+    seededRandom(1),
   );
   const conductor = new Conductor(new AudioLink(s.connectAudio), studio);
   const preview = vi.spyOn(s.player, 'preview');
