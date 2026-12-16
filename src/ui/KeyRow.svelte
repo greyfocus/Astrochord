@@ -24,6 +24,7 @@
       class:black={key.black}
       data-pitch={key.pitch}
       data-lit={marks[key.pitch]?.lit}
+      data-pair={marks[key.pitch]?.pair}
       data-outline={marks[key.pitch]?.outline === true ? '' : undefined}
       style:--before={key.whiteBefore}
     >
@@ -81,6 +82,21 @@
   .key[data-outline] {
     outline: var(--marker-width) solid var(--mark);
     outline-offset: -3px;
+  }
+
+  .key[data-pair='arrive'],
+  .key[data-pair='stay'] {
+    background: var(--mark);
+  }
+
+  .key[data-pair='leave'],
+  .key[data-pair='stay'] {
+    outline: var(--marker-width) solid var(--ink);
+    outline-offset: -3px;
+  }
+
+  .key[data-pair='stay'] {
+    outline-color: var(--accent);
   }
 
   .key[data-lit~='chords'] {

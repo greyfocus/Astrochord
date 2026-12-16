@@ -1,14 +1,10 @@
 <script lang="ts">
-  const FUNCTIONS = [
-    { name: 'tonic', text: 'Tonic: home, stable and resolved.' },
-    { name: 'subdominant', text: 'Subdominant: moving away from home.' },
-    { name: 'dominant', text: 'Dominant: tension that wants to resolve home.' },
-  ] as const;
+  import { FUNCTION_ORDER, FUNCTION_TEXT } from './function-copy.js';
 </script>
 
 <div class="legend">
-  {#each FUNCTIONS as { name, text } (name)}
-    <p><span class="swatch" data-function={name}></span>{text}</p>
+  {#each FUNCTION_ORDER as name (name)}
+    <p><span class="swatch" data-function={name}></span>{FUNCTION_TEXT[name]}</p>
   {/each}
 </div>
 

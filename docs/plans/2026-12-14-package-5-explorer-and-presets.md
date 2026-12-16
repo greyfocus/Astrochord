@@ -400,20 +400,20 @@ Copy and markup (examples in C major):
 - **`ChordKeyboard`** draws `KeyRow` over `keyboardSpan({ low, high })` of its notes' lowest and highest pitch; it has no heading containing the word "Keyboard" (the package 4 browser tests look for that heading), and its accessible name sits on KeyRow's `role="group"` element, never on a `section` or other region (those tests find the note list as the region named `Notes`).
 - **Reasons** (`explorer-copy.ts`), a lead then the notes, every note and chord symbol through `displayName`. The key is named `${tonic} ${SCALE_LABELS[scale] in lower case}` (`C major`, `A natural minor`, `D dorian`); the parallel scale `${tonic} major` or `${tonic} minor`; *home* is the key's tonic note; the falling-fifth, step and leap leads name the two roots. Leads: falling fifth `The root falls a fifth, from C to F: the strongest pull between chords.`; home with a perfect cadence `Perfect cadence: the strongest way home.`, plagal `Plagal cadence: the soft “amen” way home.`, else `Comes home to C.`; deceptive `Deceptive cadence: the ear expects C, and Am arrives instead.` (naming the key's own tonic chord's symbol in the current chord kind, `Cmaj7` among sevenths, and `to`'s symbol); borrowed `Borrowed from C minor: A♭ is not in C major, for a darker colour.` (`brighter` when a minor-tonic scale borrows from major; `are` for two notes); shared `Little movement:`; step `The root moves a step, from C to D.`; leap `The root leaps from B♭ to E.`; same `The same chord again.` (no notes). Notes: `C and E stay; G moves to A.`; with nothing kept `Every note moves: G, B and D to A, C and E.`; with nothing left (a seventh added) `C, E and G stay; B is added.`; with nothing arrived (a seventh dropped) `C, E and G stay; B drops out.` (plural `are added`, `drop out`). Lists read `A`, `A and B`, `A, B and C`; one note `stays`/`moves`, more `stay`/`move`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 - `explorer-copy.test.ts`: the full sentence for C→F (`The root falls a fifth, from C to F: the strongest pull between chords. C stays; E and G move to F and A.`), G→C, F→C, B♭→C, C→Am, G→Am, C→Fm (`Borrowed from C minor: A♭ is not in C major, for a darker colour. C stays; E and G move to F and A♭.`), C→E♭ (`E♭ and B♭ are`), Am→E in A minor (`brighter`, `G♯`), Am→E in A minor in full (`Borrowed from A major: G♯ is not in A natural minor, for a brighter colour. E stays; A and C move to G♯ and B.`), C→Dm, B♭→Em, C→C, E→F in A minor (`Deceptive cadence: the ear expects Am, and F arrives instead. …`), C→Am7 (`C, E and G stay; A is added.`) and Cmaj7→C (`C, E and G stay; B drops out.`). Over every move of every key, scale and kind from the tonic chord: no sentence matches `/[A-G](?:b|#)/` (a plain-text accidental after a note letter).
 - `WhereNext.test.ts`: from G the strong group lists `C · I` with its reason; *Add* calls `onadd`; with eight chords every *Add* is disabled; *Hear the pair* calls `onhear`; the pair keyboard marks G3 `stay`, B3 and D4 `leave`, C4 and E4 `arrive`.
 - `ChordBuild.test.ts`: G7 lists four tone lines and the dominant seventh quality line; the keyboard outlines G3, B3, D4 and F4.
 - `App-explore.test.ts` (new), with the fakes: an empty progression shows the explorer's hint and neither disclosure; with C–F selected on F, the summaries read `How F · IV is built` and `Where next after F · IV?`; *Add* on `C · I` inserts it after F and selects it; *Hear the pair* while playing stops the loop and the fake engine's notes equal the pair keyboard's marked keys.
 
-- [ ] **Step 2: Run to verify they fail**
+- [x] **Step 2: Run to verify they fail**
 
 Run: `npx vitest run --project component`. Expected: FAIL.
 
-- [ ] **Step 3: Implement.**
+- [x] **Step 3: Implement.**
 
-- [ ] **Step 4: Verify and commit**
+- [x] **Step 4: Verify and commit**
 
 Run: `npm run check && npm run test:e2e`. Commit: `Explore where a chord can go and how it is built`.
 
