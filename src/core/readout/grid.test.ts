@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { arrangeProgression } from '$core/arrangement';
 import type { Sequence } from '$core/arrangement';
-import { DEFAULT_ARP } from '$core/arpeggio';
+import { ARP_SEED, DEFAULT_ARP } from '$core/arpeggio';
 import type { ArpSettings } from '$core/arpeggio';
 import type { PatternId } from '$core/rhythm';
 import { soundId } from '$core/sound';
@@ -36,7 +36,10 @@ function sequenceOf(pattern: PatternId, arp?: ArpSettings): Sequence {
     }),
     meter: '4/4',
     chordPart: { sound, pattern },
-    arp: arp === undefined ? null : { sound: { ...sound, id: soundId('arp') }, settings: arp },
+    arp:
+      arp === undefined
+        ? null
+        : { sound: { ...sound, id: soundId('arp') }, settings: arp, seed: ARP_SEED },
   });
 }
 

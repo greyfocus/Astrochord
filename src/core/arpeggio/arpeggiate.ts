@@ -9,7 +9,7 @@ import { toneIndex } from './modes';
 import { arpTones } from './tones';
 import type { ArpGate, ArpNote, ArpRate, ArpSettings } from './types';
 
-/** The seed the arrangement combines with each bar's index. */
+/** The default seed of the arpeggiator: the arrangement combines it with each bar's index. */
 export const ARP_SEED = 1;
 
 const ARP_VELOCITY = velocity(0.7);

@@ -1,3 +1,4 @@
+import { ARP_SEED } from '$core/arpeggio';
 import { arrangeProgression, chooseSound } from '$core/arrangement';
 import type { Part, SoundCatalogue } from '$core/arrangement';
 import { palette, resolveChord } from '$core/harmony';
@@ -123,7 +124,9 @@ export class Studio {
       voicings: this.voicings,
       meter: this.settings.meter,
       chordPart: { sound: this.chordSound, pattern: chords.pattern },
-      arp: arp.on ? { sound: this.arpSound, settings: { mode, rate, octaves, gate } } : null,
+      arp: arp.on
+        ? { sound: this.arpSound, settings: { mode, rate, octaves, gate }, seed: ARP_SEED }
+        : null,
     });
   }
 

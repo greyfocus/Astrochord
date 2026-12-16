@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { DEFAULT_ARP } from '$core/arpeggio';
+import { ARP_SEED, DEFAULT_ARP } from '$core/arpeggio';
 import { pattern } from '$core/rhythm';
 import { soundId } from '$core/sound';
 import type { SoundInfo } from '$core/sound';
@@ -41,7 +41,10 @@ function arrange(options: {
     voicings: [options.voicing],
     meter: '4/4',
     chordPart: { sound, pattern: options.pattern ?? 'block' },
-    arp: options.arpSound === null ? null : { sound: options.arpSound, settings: DEFAULT_ARP },
+    arp:
+      options.arpSound === null
+        ? null
+        : { sound: options.arpSound, settings: DEFAULT_ARP, seed: ARP_SEED },
   });
 }
 

@@ -9,7 +9,7 @@ import { midi, noteName, scaleChords } from '$core/theory';
 import type { Degree, ScaleChord } from '$core/theory';
 import { voiceProgression } from '$core/voicing';
 
-import { arrangePreview, arrangeProgression, previewLength } from '.';
+import { arrangePair, arrangePreview, arrangeProgression, previewLength } from '.';
 import type { Sequence } from '.';
 
 const triads = scaleChords(noteName('C'), 'major', 'triad');
@@ -43,6 +43,7 @@ function arranged(
     meter?: '4/4' | '3/4';
     arp?: ArpSettings;
     arpSound?: SoundInfo;
+    seed?: number;
   } = {},
 ): Sequence {
   const chords = degrees.map(degree);
@@ -60,7 +61,7 @@ function arranged(
     arp:
       options.arp === undefined
         ? null
-        : { sound: options.arpSound ?? other, settings: options.arp },
+        : { sound: options.arpSound ?? other, settings: options.arp, seed: options.seed ?? 1 },
   });
 }
 
@@ -197,6 +198,43 @@ describe('arrangePreview', () => {
       [0, 6, 64, 'E3', 'chords'],
       [0, 6, 67, 'G3', 'chords'],
     ]);
+    expect(sequence.events.every((e) => e.velocity === 0.8)).toBe(true);
+  });
+});
+
+describe('the arpeggiator seed', () => {
+  const random: ArpSettings = { ...DEFAULT_ARP, mode: 'random', rate: '1/16' };
+  const arpPitches = (sequence: Sequence): number[] =>
+    sequence.events.filter((e) => e.part === 'arp').map((e) => e.pitch);
+
+  it('keeps what package 4 played for seed 1', () => {
+    expect(arranged([1], { arp: random })).toEqual(arranged([1], { arp: random, seed: 1 }));
+  });
+
+  it('changes the random notes with another seed, and repeats them for the same one', () => {
+    const second = arranged([1], { arp: random, seed: 2 });
+
+    expect(arpPitches(second)).not.toEqual(arpPitches(arranged([1], { arp: random, seed: 1 })));
+    expect(second).toEqual(arranged([1], { arp: random, seed: 2 }));
+  });
+});
+
+describe('arrangePair', () => {
+  it('strikes the first chord at step 0 and the second at half a bar', () => {
+    const voicings = voiceProgression([degree(5), degree(1)], {
+      style: 'close',
+      voiceLeading: true,
+      range: wide.range,
+    });
+    const [first = [], second = []] = voicings;
+    const sequence = arrangePair({ first, second, sound: wide, meter: '4/4' });
+    const at = (n: number) => sequence.events.filter((e) => e.step === n);
+
+    expect(sequence.length).toBe(16);
+    expect(sequence.events).toHaveLength(6);
+    expect(at(0).map((e) => e.pitch)).toEqual(first.map((n) => n.pitch));
+    expect(at(8).map((e) => e.pitch)).toEqual(second.map((n) => n.pitch));
+    expect(sequence.events.every((e) => e.length === 8 && e.part === 'chords')).toBe(true);
     expect(sequence.events.every((e) => e.velocity === 0.8)).toBe(true);
   });
 });
