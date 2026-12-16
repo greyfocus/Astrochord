@@ -1,6 +1,6 @@
-import type { PresetGroup } from './table';
+import type { PresetGroup } from './types';
 
-export const GROUPS_SECOND: readonly PresetGroup[] = [
+export const SOUL_LOFI_EDM: readonly PresetGroup[] = [
   {
     style: 'soul',
     seventh: true,
