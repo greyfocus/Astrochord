@@ -1,23 +1,14 @@
 import { describe, expect, it } from 'vitest';
 
-import { CHORD_KINDS, PITCH_CLASSES, SCALE_NAMES, noteName, tonicOf } from '$core/theory';
-import type { ChordKind, ScaleName } from '$core/theory';
+import { CHORD_KINDS, PITCH_CLASSES, SCALE_NAMES, tonicOf } from '$core/theory';
+import type { ChordKind, NoteName } from '$core/theory';
 
 import { MOVE_GROUPS } from './moves';
+import type { Move } from './moves';
 import { explainProgression, whereNext } from './next';
 import { palette } from './palette';
+import { chordIn, key } from './test-chords';
 import type { Chord, Key } from './types';
-
-const key = (tonic: string, scale: ScaleName = 'major'): Key => ({ tonic: noteName(tonic), scale });
-
-function chordIn(k: Key, kind: ChordKind, symbol: string): Chord {
-  const { diatonic, borrowed } = palette(k, kind);
-  const found = [...diatonic, ...borrowed].find((chord) => chord.symbol === symbol);
-
-  if (found === undefined) throw new Error(`No ${symbol} in the palette`);
-
-  return found;
-}
 
 function next(k: Key, kind: ChordKind, from: string) {
   const groups = whereNext(k, chordIn(k, kind, from), kind);
@@ -70,6 +61,19 @@ describe('whereNext in C major', () => {
   });
 });
 
+function expectSpelledAsChords(m: Move, label: string): void {
+  const spelled = (notes: readonly NoteName[], chord: Chord) =>
+    notes.filter((note) => chord.notes.includes(note));
+
+  expect(spelled(m.left, m.from), label).toEqual(m.left);
+
+  for (const notes of [m.kept, m.arrived, m.outside]) {
+    expect(spelled(notes, m.to), label).toEqual(notes);
+  }
+
+  expect([...m.kept, ...m.arrived].sort(), label).toEqual([...m.to.notes].sort());
+}
+
 describe('whereNext in every key', () => {
   it.each(SCALE_NAMES.flatMap((scale) => CHORD_KINDS.map((kind) => ({ scale, kind }))))(
     'never repeats or lists the explored chord: $scale $kind',
@@ -87,12 +91,31 @@ describe('whereNext in every key', () => {
           expect(ids).not.toContain(`${String(from.ref.degree)}${String(from.ref.borrowed)}`);
 
           for (const group of MOVE_GROUPS) {
-            expect(groups[group].every((m) => m.group === group)).toBe(true);
+            expect(
+              groups[group].map((m) => m.group),
+              from.symbol,
+            ).toEqual(groups[group].map(() => group));
           }
+
+          for (const m of moves) expectSpelledAsChords(m, from.symbol);
         }
       }
     },
   );
+});
+
+describe('spelling follows the chords', () => {
+  it('spells a borrowed chord of D flat major with flats, as the chord does', () => {
+    const k = key('Db');
+    const m = whereNext(k, chordIn(k, 'triad', 'Db'), 'triad').twist.find(
+      (t) => t.to.symbol === 'Fb',
+    );
+
+    expect(m?.to.notes).toEqual(['Fb', 'Ab', 'Cb']);
+    expect(m?.outside).toEqual(['Fb', 'Cb']);
+    expect(m?.kept).toEqual(['Ab']);
+    expect(m?.arrived).toEqual(['Fb', 'Cb']);
+  });
 });
 
 describe('explainProgression', () => {
