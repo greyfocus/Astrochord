@@ -1,10 +1,13 @@
 export {
   addChord,
+  barAfterInsert,
   barAfterMove,
   barAfterRemoval,
+  followInsert,
   followMeter,
   followMove,
   followRemoval,
+  insertChord,
   isFull,
   isIndex,
   MAX_CHORDS,

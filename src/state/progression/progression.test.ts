@@ -5,10 +5,13 @@ import { step } from '$core/time';
 import {
   addChord,
   barAfterMove,
+  barAfterInsert,
   barAfterRemoval,
+  followInsert,
   followMeter,
   followMove,
   followRemoval,
+  insertChord,
   isFull,
   MAX_CHORDS,
   moveChord,
@@ -114,5 +117,35 @@ describe('position maps', () => {
     expect(followMeter('4/4', '3/4')(step(18))).toBe(14);
     expect(followMeter('4/4', '3/4')(step(31))).toBe(23);
     expect(followMeter('3/4', '4/4')(step(14))).toBe(18);
+  });
+});
+
+describe('insertChord', () => {
+  it('inserts at the start, in the middle and at the end', () => {
+    expect(insertChord([b, c], 0, a)).toEqual([a, b, c]);
+    expect(insertChord([a, c], 1, b)).toEqual([a, b, c]);
+    expect(insertChord([a, b], 2, c)).toEqual([a, b, c]);
+  });
+
+  it('returns the same progression when full or the index is bad', () => {
+    const short = [a, b];
+
+    expect(insertChord(full, 1, b)).toBe(full);
+    expect(insertChord(short, -1, c)).toBe(short);
+    expect(insertChord(short, 1.5, c)).toBe(short);
+    expect(insertChord(short, 3, c)).toBe(short);
+  });
+});
+
+describe('barAfterInsert and followInsert', () => {
+  it('moves the bars from the index up by one', () => {
+    expect(barAfterInsert(3, 1)).toBe(4);
+    expect(barAfterInsert(1, 1)).toBe(2);
+    expect(barAfterInsert(0, 1)).toBe(0);
+  });
+
+  it('keeps the step in the bar', () => {
+    expect(followInsert(1, '4/4')(step(21))).toBe(37);
+    expect(followInsert(1, '4/4')(step(5))).toBe(5);
   });
 });

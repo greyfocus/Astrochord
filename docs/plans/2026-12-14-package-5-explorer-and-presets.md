@@ -286,20 +286,20 @@ Run: `npm run check`. Commit: `Roll progressions and seed the arpeggiator`.
   - `$state/session`: `interface UndoPoint { readonly scale: ScaleName; readonly progression: Progression; readonly selected: number | null }`; `Session.undo: UndoPoint | null` (`null` from `sessionFrom`). `insert(session, index, ref)`: inserts; the selection becomes `index` when one was set. `replaceProgression(session, progression, scale?)`: sets both, clears the selection and keeps an undo point. When the scale (if given) is the current one and the refs equal the current ones by value (degree, borrowed and seventh, in order), it returns the same session, even if a chord is selected: clearing the selection alone is not a replacement. `clear` keeps an undo point too. `undo(session)`: restores the point and drops it; the same session without one. `add`, `insert`, `remove`, `move`, `setTonic` and `setScale` drop the undo point when they change something; the other transitions keep it.
   - `parse-parts.ts`: `seed` is kept when it is an integer from 0 to `SEED_LIMIT − 1`, else `ARP_SEED`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 - Progression: inserting at 0, in the middle and at the end; into a full progression or at `-1`, `1.5` or past the end gives the same array. `barAfterInsert(3, 1)` is 4, `(0, 1)` 0. `followInsert(1, '4/4')` maps step 21 (bar 1, step 5) to 37.
 - Rolls: with `seededRandom(1)`, `rollChordPart` never returns the current pair over 100 draws and returns every other pair at least once over 1000; `rollArpSeed` never returns the current seed, always an integer in range.
 - Session: the transitions above, each case once, including undo after `clear` restoring the selection, undo after a preset restoring the scale, and `replaceProgression` with equal refs (new objects) giving the same session; `setTempo` and `select` keep the undo point; `add` drops it.
 - Saved: a package 4 record without `seed` keeps its arpeggiator settings and gets seed 1; seeds `-1`, `1.5`, `2 ** 32` and `"7"` give 1; `123` is kept.
 
-- [ ] **Step 2: Run to verify they fail**
+- [x] **Step 2: Run to verify they fail**
 
 Run: `npx vitest run src/state`. Expected: FAIL.
 
-- [ ] **Step 3: Implement.**
+- [x] **Step 3: Implement.**
 
-- [ ] **Step 4: Verify and commit**
+- [x] **Step 4: Verify and commit**
 
 Run: `npm run check`. Commit: `Insert chords, replace with undo, and roll parts`.
 
