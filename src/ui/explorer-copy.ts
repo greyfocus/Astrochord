@@ -40,6 +40,12 @@ export const GROUP_TEXT: Readonly<Record<MoveGroup, string>> = {
 };
 
 /** A group's bare name, where its sentence would be too long. */
+/** The explanation's disclosure title. */
+export const EXPLAIN_SUMMARY = 'Explain my progression';
+
+/** The label of the explanation's last item, the move back to the first chord. */
+export const BACK_TO_START = 'Back to the start:';
+
 export const GROUP_NAMES: Readonly<Record<MoveGroup, string>> = {
   strong: 'Strong',
   smooth: 'Smooth',

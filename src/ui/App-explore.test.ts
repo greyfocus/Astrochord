@@ -1,4 +1,7 @@
 import { expect, test } from 'vitest';
+import { PRESETS } from '$core/presets';
+import { BACK_TO_START, EXPLAIN_SUMMARY } from './explorer-copy';
+import { presetLine } from './preset-copy';
 import { chip, memoryStore, progression, renderApp, setup, tapChord } from './app-fixtures';
 
 const BASE = {
@@ -88,13 +91,19 @@ test('the pair clears when another chord is explored', async () => {
 
 test('Explain my progression follows the progression and a loaded preset', async () => {
   const { screen } = await app();
+  const axis = PRESETS.find((p) => p.name === 'Axis');
 
-  await expect.element(screen.getByText('Explain my progression')).toBeVisible();
-  await screen.getByText('Explain my progression').click();
-  await expect.element(screen.getByText('Back to the start:')).toBeVisible();
+  if (axis === undefined) throw new Error('no Axis preset');
+
+  await expect.element(screen.getByText(EXPLAIN_SUMMARY)).toBeVisible();
+  expect(screen.container.querySelectorAll('details[open]')).toHaveLength(0);
+  await screen.getByText(EXPLAIN_SUMMARY).click();
+  await expect.element(screen.getByText(BACK_TO_START)).toBeVisible();
   await screen.getByText('Presets: start from a progression in a style').click();
   await screen.getByRole('button', { name: 'Axis: I–V–vi–IV', exact: true }).click();
-  await expect.element(screen.getByText(/^Pop · Axis:/)).toBeVisible();
+  const line = presetLine(axis);
+
+  await expect.element(screen.getByText(line)).toBeVisible();
   await tapChord(screen, 'Am · vi');
-  expect(screen.getByText(/^Pop · Axis:/).elements()).toHaveLength(0);
+  await expect.poll(() => screen.getByText(line).elements()).toHaveLength(0);
 });
