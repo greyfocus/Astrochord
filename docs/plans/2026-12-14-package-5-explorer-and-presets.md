@@ -366,18 +366,18 @@ Copy and markup:
 - **Chord part:** a button `Roll voicing and pattern` with the hint `Picks a different voicing and rhythm pattern at random.`
 - **Arpeggiator:** in *Random* mode, a button `Roll again` with the hint `Shuffles the random notes again; they then repeat every loop.`
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 - `Presets.test.ts`: six styles; with the *Presets* section opened, Pop lists five buttons, the first `Axis: I–V–vi–IV`; in C major, Rock's `Minor riff` button reads `Minor riff: i–♭VI–♭VII–i · Natural minor`; pressing it calls `onload` with the preset.
 - `App-presets.test.ts` (new), with the fakes: loading *Axis* in C major shows the chips `C · I`, `G · V`, `Am · vi`, `F · IV`; loading *Minor riff* shows `Cm · i`, `A♭ · ♭VI`, `B♭ · ♭VII`, `Cm · i` and the heading names C natural minor; `Undo` brings the earlier chips and scale back, then disappears; after `Clear`, `Undo` brings the chips and the selection back; loading a preset while the loop plays keeps it playing with the new chips (`currentBar` stays within the new progression); `Roll a progression` with `seededRandom(1)` shows four chips, the first `C · I`; with the *Chord part* section opened, `Roll voicing and pattern` changes the chord part's summary; with the *Arpeggiator* section opened, the arpeggiator on and *Random* chosen, `Roll again` changes the arpeggiator grid's notes and the saved record's seed.
 
-- [ ] **Step 2: Run to verify they fail**
+- [x] **Step 2: Run to verify they fail**
 
 Run: `npx vitest run --project component`. Expected: FAIL.
 
-- [ ] **Step 3: Implement.**
+- [x] **Step 3: Implement.**
 
-- [ ] **Step 4: Verify and commit**
+- [x] **Step 4: Verify and commit**
 
 Run: `npm run check && npm run test:e2e`. Commit: `Load presets, roll dice and undo on the page`.
 

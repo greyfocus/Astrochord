@@ -14,7 +14,9 @@
   import FunctionLegend from './FunctionLegend.svelte';
   import ArpControls from './ArpControls.svelte';
   import ChordPartControls from './ChordPartControls.svelte';
+  import Presets from './Presets.svelte';
   import ProgressionStrip from './ProgressionStrip.svelte';
+  import ProgressionTools from './ProgressionTools.svelte';
   import { SCALE_LABELS } from './scale-copy.js';
   import Settings from './Settings.svelte';
   import { Studio } from './studio.svelte.js';
@@ -88,6 +90,7 @@
     onmeter={actions.changeMeter}
     ontempo={actions.changeTempo}
   />
+  <Presets tonic={settings.tonic} scale={settings.scale} onload={actions.loadPreset} />
   <ChordPalette
     diatonic={studio.palette.diatonic}
     borrowed={studio.palette.borrowed}
@@ -108,17 +111,24 @@
     onmove={actions.move}
     onclear={actions.clear}
   />
+  <ProgressionTools
+    canUndo={studio.canUndo}
+    onroll={actions.rollProgression}
+    onundo={actions.undo}
+  />
   <ChordPartControls
     settings={studio.parts.chords}
     sound={studio.chordSound}
     sounds={catalogue.sounds}
     onchange={actions.changeChordPart}
+    onroll={actions.rollChordPart}
   />
   <ArpControls
     settings={studio.parts.arp}
     sound={studio.arpSound}
     sounds={catalogue.sounds}
     onchange={actions.changeArp}
+    onroll={actions.rollArpSeed}
   />
   <WhatPlays
     sequence={studio.sequence}
