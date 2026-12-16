@@ -131,7 +131,7 @@ Asked in this plan's PR.
   - `whereNext(key: Key, from: Chord, kind: ChordKind): Readonly<Record<MoveGroup, readonly Move[]>>`.
   - `interface Explanation { readonly into: readonly (Move | null)[]; readonly back: Move | null }`: `into[i]` is the move from chord `i − 1` to chord `i` (`null` for the first); `back` is the move from the last chord to the first, `null` with fewer than two chords. `explainProgression(key: Key, chords: readonly Chord[]): Explanation`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 C major triads unless stated; symbols as Tonal spells them (`Eb`, `Bdim`).
 - `whereNext` from C: strong `[F]`; smooth `[Em, G, Am]`; twist `[Eb, Fm, Ab, Bb]`. From G: strong `[C]`; smooth `[Dm, Em, Bdim]`; twist `[Am, Eb, Fm, Ab, Bb]`. From Dm: strong `[C, G]`; smooth `[F, Am, Bdim]`.
@@ -141,13 +141,13 @@ C major triads unless stated; symbols as Tonal spells them (`Eb`, `Bdim`).
 - `explainProgression` for C–Am–F–G: `into` kinds `[null, shared, shared, step]`; `back` is G→C, `home`, `perfect`. One chord: `into` `[null]`, `back` `null`. None: `into` `[]`, `back` `null`.
 - For every scale, every tonic and both kinds (one `it.each` case per scale and kind, so each stays well inside the 5 s timeout), from every palette chord: no suggestion has the explored chord's degree and borrowed-ness, no palette chord appears twice across the groups, and each suggestion's `group` is the group it is listed under.
 
-- [ ] **Step 2: Run to verify they fail**
+- [x] **Step 2: Run to verify they fail**
 
 Run: `npx vitest run src/core/harmony`. Expected: FAIL.
 
-- [ ] **Step 3: Implement.** The rules are small predicates tried in order (a table of `[test, kind, group]` keeps `describeMove` under the complexity limit); pitch-class arithmetic uses `SEMITONES_PER_OCTAVE`.
+- [x] **Step 3: Implement.** The rules are small predicates tried in order (a table of `[test, kind, group]` keeps `describeMove` under the complexity limit); pitch-class arithmetic uses `SEMITONES_PER_OCTAVE`.
 
-- [ ] **Step 4: Verify and commit**
+- [x] **Step 4: Verify and commit**
 
 Run: `npm run check`. Commit: `Classify the moves between chords`.
 
