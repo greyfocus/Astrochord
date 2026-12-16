@@ -30,3 +30,8 @@ export function presetLabel(preset: Preset, tonic: PitchClass, current: ScaleNam
 
   return preset.scale === current ? label : `${label} · ${SCALE_LABELS[preset.scale]}`;
 }
+
+/** The line that heads the explanation when the progression is a preset. */
+export function presetLine(preset: Preset): string {
+  return `${STYLE_LABELS[preset.style]} · ${preset.name}: ${preset.note}`;
+}

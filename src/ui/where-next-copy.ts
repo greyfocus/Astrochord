@@ -9,6 +9,13 @@ export const GROUP_TEXT: Readonly<Record<MoveGroup, string>> = {
   twist: 'Twist: a surprise, or a borrowed colour.',
 };
 
+/** A group's bare name, where its sentence would be too long. */
+export const GROUP_NAMES: Readonly<Record<MoveGroup, string>> = {
+  strong: 'Strong',
+  smooth: 'Smooth',
+  twist: 'Twist',
+};
+
 export const NO_SUGGESTIONS = 'None from here.';
 
 export const NOTHING_TO_EXPLORE = 'Add a chord to explore where it can go next.';

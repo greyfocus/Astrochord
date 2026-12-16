@@ -14,6 +14,7 @@
   import FunctionLegend from './FunctionLegend.svelte';
   import ArpControls from './ArpControls.svelte';
   import ChordPartControls from './ChordPartControls.svelte';
+  import Explanation from './Explanation.svelte';
   import Explorer from './Explorer.svelte';
   import Presets from './Presets.svelte';
   import ProgressionStrip from './ProgressionStrip.svelte';
@@ -128,6 +129,13 @@
     full={isFull(studio.progression)}
     onadd={actions.insert}
     onhear={actions.hearPair}
+  />
+  <Explanation
+    key={studio.key}
+    kind={settings.chordKind}
+    chords={studio.chords}
+    explanation={studio.explanation}
+    preset={studio.preset}
   />
   <ChordPartControls
     settings={studio.parts.chords}

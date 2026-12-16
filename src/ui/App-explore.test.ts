@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { chip, memoryStore, progression, renderApp, setup } from './app-fixtures';
+import { chip, memoryStore, progression, renderApp, setup, tapChord } from './app-fixtures';
 
 const BASE = {
   version: 1,
@@ -84,4 +84,17 @@ test('the pair clears when another chord is explored', async () => {
   await expect.element(screen.getByText('F · IV to C · I')).toBeVisible();
   await chip(screen, 'C · I, chord 1').click();
   await expect.poll(() => screen.getByText('F · IV to C · I').elements()).toHaveLength(0);
+});
+
+test('Explain my progression follows the progression and a loaded preset', async () => {
+  const { screen } = await app();
+
+  await expect.element(screen.getByText('Explain my progression')).toBeVisible();
+  await screen.getByText('Explain my progression').click();
+  await expect.element(screen.getByText('Back to the start:')).toBeVisible();
+  await screen.getByText('Presets: start from a progression in a style').click();
+  await screen.getByRole('button', { name: 'Axis: I–V–vi–IV', exact: true }).click();
+  await expect.element(screen.getByText(/^Pop · Axis:/)).toBeVisible();
+  await tapChord(screen, 'Am · vi');
+  expect(screen.getByText(/^Pop · Axis:/).elements()).toHaveLength(0);
 });
