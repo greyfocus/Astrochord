@@ -93,9 +93,3 @@ describe('describeMove: twists, falling fifths and shared notes', () => {
     expect([m.group, m.kind]).toEqual([null, 'same']);
   });
 });
-
-describe('the test helper chordIn', () => {
-  it('names the symbol it cannot find', () => {
-    expect(() => chordIn(C_MAJOR, 'triad', 'H')).toThrow('No H in the palette');
-  });
-});

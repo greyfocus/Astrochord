@@ -1,25 +1,9 @@
 import type { ChordRef } from '$core/harmony';
-import type { Degree, ScaleName } from '$core/theory';
+import type { Degree } from '$core/theory';
 
-import { GROUPS_FIRST } from './groups-first';
-import { GROUPS_SECOND } from './groups-second';
-import type { PresetStyle } from './presets';
-
-/** One preset: id, name, scale, chords in the table's notation, note, and a seventh flag that overrides its group's. */
-export type PresetRow = readonly [
-  id: string,
-  name: string,
-  scale: ScaleName,
-  chords: string,
-  note: string,
-  seventh?: boolean,
-];
-
-export interface PresetGroup {
-  readonly style: PresetStyle;
-  readonly seventh: boolean;
-  readonly rows: readonly PresetRow[];
-}
+import { POP_ROCK_JAZZ } from './pop-rock-jazz';
+import { SOUL_LOFI_EDM } from './soul-lofi-edm';
+import type { PresetGroup } from './types';
 
 const CHORD_TEXT = /^([1-7])(b?)$/;
 
@@ -34,4 +18,4 @@ export function parseChords(text: string, seventh: boolean): readonly ChordRef[]
   });
 }
 
-export const PRESET_GROUPS: readonly PresetGroup[] = [...GROUPS_FIRST, ...GROUPS_SECOND];
+export const PRESET_GROUPS: readonly PresetGroup[] = [...POP_ROCK_JAZZ, ...SOUL_LOFI_EDM];

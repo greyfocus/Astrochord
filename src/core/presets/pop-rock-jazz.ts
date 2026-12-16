@@ -1,6 +1,6 @@
-import type { PresetGroup } from './table';
+import type { PresetGroup } from './types';
 
-export const GROUPS_FIRST: readonly PresetGroup[] = [
+export const POP_ROCK_JAZZ: readonly PresetGroup[] = [
   {
     style: 'pop',
     seventh: false,

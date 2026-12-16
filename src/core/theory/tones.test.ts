@@ -8,8 +8,8 @@ import { chordTones } from './tones';
 import { CHORD_KINDS } from './types';
 import type { ChordKind, ScaleChord } from './types';
 
-const tonesOf = (degree: number, kind: ChordKind, tonic = 'C') => {
-  const chord = scaleChords(noteName(tonic), 'major', kind)[degree - 1];
+const tonesOf = (degree: number, kind: ChordKind) => {
+  const chord = scaleChords(noteName('C'), 'major', kind)[degree - 1];
 
   if (chord === undefined) throw new Error('No such chord');
 
@@ -57,7 +57,17 @@ describe('chordTones', () => {
 
     const crowded = { ...triad, notes: [...triad.notes, noteName('B')] } as ScaleChord;
 
-    expect(() => chordTones(crowded)).toThrow('No interval');
+    expect(() => chordTones(crowded)).toThrow('3 intervals, not 4 notes');
+  });
+
+  it('refuses a chord with fewer notes than its quality has intervals', () => {
+    const [seventh] = scaleChords(noteName('C'), 'major', 'seventh');
+
+    if (seventh === undefined) throw new Error('No chord');
+
+    const short = { ...seventh, notes: seventh.notes.slice(0, 3) } as unknown as ScaleChord;
+
+    expect(() => chordTones(short)).toThrow('4 intervals, not 3 notes');
   });
 
   it.each(SCALE_NAMES.flatMap((scale) => CHORD_KINDS.map((kind) => [scale, kind] as const)))(

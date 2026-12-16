@@ -39,10 +39,14 @@ const INTERVALS: Readonly<Record<ChordQuality, readonly IntervalName[]>> = {
 export function chordTones(chord: ScaleChord): readonly ChordTone[] {
   const intervals = INTERVALS[chord.quality];
 
-  return chord.notes.map((note, index) => {
-    const interval = intervals[index];
+  if (chord.notes.length !== intervals.length) {
+    throw new Error(
+      `${chord.quality} has ${String(intervals.length)} intervals, not ${String(chord.notes.length)} notes`,
+    );
+  }
 
-    if (interval === undefined) throw new Error(`No interval for note ${String(index)}`);
+  return chord.notes.map((note, index) => {
+    const interval = intervals[index] as IntervalName;
 
     return { note, interval, semitones: SEMITONES[interval] };
   });

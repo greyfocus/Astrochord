@@ -71,4 +71,17 @@ describe('the preset table', () => {
 
     expect(presets.every((p) => p.chords.every((ref) => ref.seventh === seventh))).toBe(true);
   });
+
+  it('writes gospel as triads and the other soul presets as sevenths', () => {
+    const soul = PRESETS.filter((preset) => preset.style === 'soul');
+    const sevenths = (id: string) => soul.find((p) => p.id === id)?.chords.map((r) => r.seventh);
+
+    expect(sevenths('gospel')?.some(Boolean)).toBe(false);
+
+    for (const preset of soul.filter((p) => p.id !== 'gospel')) {
+      expect(preset.chords.every((ref) => ref.seventh)).toBe(true);
+    }
+
+    expect(soul).toHaveLength(PRESETS_PER_STYLE);
+  });
 });

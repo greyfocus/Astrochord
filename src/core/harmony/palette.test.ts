@@ -1,20 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import {
-  CHORD_KINDS,
-  PITCH_CLASSES,
-  SCALE_NAMES,
-  displayName,
-  noteName,
-  tonicOf,
-} from '$core/theory';
-import type { ScaleName } from '$core/theory';
+import { CHORD_KINDS, PITCH_CLASSES, SCALE_NAMES, displayName, tonicOf } from '$core/theory';
 
 import { normaliseRef } from './borrowed';
 import { palette, resolveChord } from './palette';
+import { key } from './test-chords';
 import type { ChordRef } from './types';
 
-const key = (tonic: string, scale: ScaleName) => ({ tonic: noteName(tonic), scale });
 const ref = (degree: ChordRef['degree'], borrowed: boolean): ChordRef => ({
   degree,
   borrowed,

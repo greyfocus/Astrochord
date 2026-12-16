@@ -17,8 +17,11 @@ const preset = (id: string): Preset => {
 
 const key = (scale: ScaleName) => ({ tonic: noteName('C'), scale });
 
-const numeralsInC = (id: string) =>
-  preset(id).chords.map((ref) => resolveChord(key(preset(id).scale), ref).roman);
+const numeralsInC = (id: string) => {
+  const { scale, chords } = preset(id);
+
+  return chords.map((ref) => resolveChord(key(scale), ref).roman);
+};
 
 describe('presets resolved', () => {
   it.each([
@@ -28,6 +31,8 @@ describe('presets resolved', () => {
     ['back-door', 'IVmaj7 ♭VII7 Imaj7'],
     ['dark', 'i ♭II'],
     ['float', 'Imaj7 II7'],
+    ['gospel', 'I IV iv I'],
+    ['neo-soul-walk', 'IVmaj7 iii7 ii7 Imaj7'],
   ])('gives %s the numerals %s', (id, numerals) => {
     expect(numeralsInC(id).join(' ')).toBe(numerals);
   });

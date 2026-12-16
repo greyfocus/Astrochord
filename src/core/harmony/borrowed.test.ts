@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
-import { noteName } from '$core/theory';
 import type { ChordKind, ScaleName } from '$core/theory';
 
 import { borrowedDegrees } from './borrowed';
 import { palette } from './palette';
+import { key } from './test-chords';
 
 const row = (tonic: string, scale: ScaleName, kind: ChordKind) =>
-  palette({ tonic: noteName(tonic), scale }, kind).borrowed;
+  palette(key(tonic, scale), kind).borrowed;
 const symbols = (tonic: string, scale: ScaleName, kind: ChordKind) =>
   row(tonic, scale, kind).map((c) => c.symbol);
 
