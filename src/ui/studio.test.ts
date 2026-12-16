@@ -1,7 +1,7 @@
-import { seededRandom } from '$core/random';
 import { expect, test, vi } from 'vitest';
-import { noteName, pitchClass } from '$core/theory';
+import { seededRandom } from '$core/random';
 import { soundId } from '$core/sound';
+import { noteName, pitchClass } from '$core/theory';
 import { bpm } from '$core/time';
 import { TEST_SOUND, TEST_SOUND_2 } from '$playback/fake-engine';
 import { DEFAULT_STATE } from '$state/saved';

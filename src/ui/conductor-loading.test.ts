@@ -1,9 +1,9 @@
-import { seededRandom } from '$core/random';
 import { expect, test, vi } from 'vitest';
+import { seededRandom } from '$core/random';
 import { TEST_SOUND_2 } from '$playback/fake-engine';
 import { START_DELAY } from '$playback/player';
-import { DEFAULT_STATE } from '$state/saved';
 import { followMove, followRemoval } from '$state/progression';
+import { DEFAULT_STATE } from '$state/saved';
 import { BAR, TEST_CATALOGUE, deferLoads, playing, settle, setup } from './app-fixtures';
 import { AudioLink } from './audio-link.svelte.js';
 import { Conductor } from './conductor.svelte.js';

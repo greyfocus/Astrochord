@@ -1,15 +1,16 @@
-import { seededRandom } from '$core/random';
 import { expect, vi } from 'vitest';
 import type { SoundCatalogue } from '$core/arrangement';
+import { PRESETS } from '$core/presets';
+import { seededRandom } from '$core/random';
 import { noteName, scaleChords } from '$core/theory';
 import type { Degree, Midi } from '$core/theory';
 import { DEFAULT_METER, DEFAULT_TEMPO, secondsPerStep, stepsPerBar } from '$core/time';
 import { voiceProgression } from '$core/voicing';
 import type { VoicedChord } from '$core/voicing';
+import { TEST_SOUND, TEST_SOUND_2, rig as playbackRig } from '$playback/fake-engine';
 import { START_DELAY } from '$playback/player';
 import { DEFAULT_STATE, STORAGE_KEY } from '$state/saved';
 import type { KeyValueStore } from '$state/saved';
-import { TEST_SOUND, TEST_SOUND_2, rig as playbackRig } from '$playback/fake-engine';
 import { render } from 'vitest-browser-svelte';
 import type { AudioRig, ConnectAudio } from './audio-link.svelte.js';
 import App from './App.svelte';
@@ -127,8 +128,11 @@ export function triads(...degrees: Degree[]): VoicedChord[] {
 const TONIC: Degree = 1;
 const DOMINANT: Degree = 5;
 
+/** The degrees of C and G in C major, the progression most conductor tests play. */
+export const C_AND_G: readonly Degree[] = [TONIC, DOMINANT];
+
 /** A conductor over a studio of C major triads (by default I and V), already playing. */
-export async function playing(degrees: readonly Degree[] = [TONIC, DOMINANT]) {
+export async function playing(degrees: readonly Degree[] = C_AND_G) {
   const s = setup();
   const studio = new Studio(
     {
@@ -182,4 +186,13 @@ export async function finishLoads(finish: (() => void)[]): Promise<void> {
     finish.shift()?.();
     await settle();
   }
+}
+
+/** The Minor riff preset (i–♭VI–♭VII–i), which also sets the scale to minor. */
+export function minorRiff() {
+  const found = PRESETS.find((preset) => preset.id === 'minor-riff');
+
+  if (found === undefined) throw new Error('no preset');
+
+  return found;
 }

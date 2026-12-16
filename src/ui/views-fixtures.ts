@@ -1,5 +1,5 @@
-import { seededRandom } from '$core/random';
 import { vi } from 'vitest';
+import { seededRandom } from '$core/random';
 import type { Degree } from '$core/theory';
 import { DEFAULT_PARTS } from '$state/parts';
 import type { Parts } from '$state/parts';

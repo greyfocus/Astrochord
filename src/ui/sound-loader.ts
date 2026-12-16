@@ -39,6 +39,17 @@ export class SoundLoader {
     }
   }
 
+  /** Loads `sound` alone, whatever the loop needs. False when the load fails or does not take. */
+  async soundLoaded(rig: AudioRig, sound: SoundInfo): Promise<boolean> {
+    try {
+      await rig.engine.load(sound.id);
+
+      return rig.engine.isLoaded(sound.id);
+    } catch {
+      return false;
+    }
+  }
+
   /** The sounds of the loop's notes, and `also`, once each. */
   private neededSounds(also?: SoundInfo): readonly SoundId[] {
     const played = this.sequence().events.map((e) => e.sound);
