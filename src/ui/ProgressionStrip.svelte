@@ -45,7 +45,9 @@
         </li>
       {/each}
     </ol>
-    <p class="hint">Tap a chord in your progression to move or remove it.</p>
+    <p class="hint">
+      Tap a chord in your progression to move or remove it, or to explore where it can go next.
+    </p>
     {#if selected !== null && chosen !== undefined}
       <div class="actions">
         <button

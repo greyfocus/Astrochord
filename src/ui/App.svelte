@@ -14,6 +14,7 @@
   import FunctionLegend from './FunctionLegend.svelte';
   import ArpControls from './ArpControls.svelte';
   import ChordPartControls from './ChordPartControls.svelte';
+  import Explorer from './Explorer.svelte';
   import Presets from './Presets.svelte';
   import ProgressionStrip from './ProgressionStrip.svelte';
   import ProgressionTools from './ProgressionTools.svelte';
@@ -115,6 +116,18 @@
     canUndo={studio.canUndo}
     onroll={actions.rollProgression}
     onundo={actions.undo}
+  />
+  <Explorer
+    key={studio.key}
+    kind={settings.chordKind}
+    sound={studio.chordSound.id}
+    explored={studio.explored}
+    exploredIndex={studio.exploredIndex}
+    next={studio.next}
+    builtVoicing={studio.builtVoicing}
+    full={isFull(studio.progression)}
+    onadd={actions.insert}
+    onhear={actions.hearPair}
   />
   <ChordPartControls
     settings={studio.parts.chords}

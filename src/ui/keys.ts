@@ -13,10 +13,14 @@ export interface KeyShape {
   readonly label: string;
 }
 
-/** How one key is marked: the parts lighting it (space-separated), and its outline. */
+/** What a key does between two chords: stays, is left, or is arrived on. */
+export type PairRole = 'stay' | 'leave' | 'arrive';
+
+/** How one key is marked: the parts lighting it (space-separated), its outline, and its role in a pair. */
 export interface KeyMark {
   readonly lit?: string | undefined;
   readonly outline?: boolean;
+  readonly pair?: PairRole;
 }
 
 /** The keys from the lowest to the highest pitch of the range, both included. */

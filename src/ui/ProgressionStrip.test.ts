@@ -56,7 +56,11 @@ test('shows a named chip per chord and marks the current one', async () => {
   await expect.element(screen.getByRole('listitem').nth(1)).toHaveAttribute('aria-current', 'true');
   await expect.element(screen.getByRole('listitem').nth(0)).not.toHaveAttribute('aria-current');
   await expect
-    .element(screen.getByText('Tap a chord in your progression to move or remove it.'))
+    .element(
+      screen.getByText(
+        'Tap a chord in your progression to move or remove it, or to explore where it can go next.',
+      ),
+    )
     .toBeVisible();
 });
 
