@@ -10,11 +10,11 @@
     ARP_GATE_LABELS,
     ARP_HINT,
     ARP_OCTAVES_HINT,
-    ROLL_ARP_HINT,
     ARP_MODE_HINTS,
     ARP_MODE_LABELS,
     ARP_RATE_HINT,
     octavesLabel,
+    ROLL_ARP_HINT,
   } from './part-copy.js';
   import SelectField from './SelectField.svelte';
   import SoundField from './SoundField.svelte';

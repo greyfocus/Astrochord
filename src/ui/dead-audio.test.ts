@@ -4,9 +4,9 @@ import { seededRandom } from '$core/random';
 import { TEST_SOUND, TEST_SOUND_2, rig as playbackRig } from '$playback/fake-engine';
 import { followRemoval } from '$state/progression';
 import { DEFAULT_STATE } from '$state/saved';
-import type { AudioRig } from './audio-link.svelte.js';
 import { TEST_CATALOGUE, memoryStore, renderApp, rigOf, settle, tapChord } from './app-fixtures';
 import { AudioLink } from './audio-link.svelte.js';
+import type { AudioRig } from './audio-link.svelte.js';
 import { Conductor } from './conductor.svelte.js';
 import { Studio } from './studio.svelte.js';
 

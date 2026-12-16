@@ -32,22 +32,22 @@ export function stopped(degrees: readonly Degree[] = C_AND_G, parts: Partial<Par
   return { s, studio, conductor, actions: new Actions(studio, conductor) };
 }
 
-/** Makes loading `id` wait, other sounds loading at once; the returned function finishes it. */
+/** Makes loading `id` wait, other sounds loading at once; the returned function finishes every wait. */
 export function deferLoadOf(s: ReturnType<typeof setup>, id: SoundId): () => void {
   const real = s.engine.load.bind(s.engine);
-  let finish: () => void = () => undefined;
+  const finishers: (() => void)[] = [];
 
   vi.spyOn(s.engine, 'load').mockImplementation((loading) => {
     if (loading !== id) return real(loading);
 
     return new Promise((resolve) => {
-      finish = () => {
+      finishers.push(() => {
         resolve(real(loading));
-      };
+      });
     });
   });
 
   return () => {
-    finish();
+    for (const finish of finishers.splice(0)) finish();
   };
 }

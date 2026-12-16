@@ -1,4 +1,5 @@
 import { expect, vi } from 'vitest';
+import { render } from 'vitest-browser-svelte';
 import type { SoundCatalogue } from '$core/arrangement';
 import { PRESETS } from '$core/presets';
 import { seededRandom } from '$core/random';
@@ -11,7 +12,6 @@ import { TEST_SOUND, TEST_SOUND_2, rig as playbackRig } from '$playback/fake-eng
 import { START_DELAY } from '$playback/player';
 import { DEFAULT_STATE, STORAGE_KEY } from '$state/saved';
 import type { KeyValueStore } from '$state/saved';
-import { render } from 'vitest-browser-svelte';
 import type { AudioRig, ConnectAudio } from './audio-link.svelte.js';
 import App from './App.svelte';
 import { AudioLink } from './audio-link.svelte.js';
@@ -76,7 +76,8 @@ export function renderApp(props: { connectAudio: ConnectAudio; store: KeyValueSt
 }
 
 export const BAR = secondsPerStep(DEFAULT_TEMPO) * stepsPerBar(DEFAULT_METER);
-const INTO_BAR = 0.05;
+/** How far into a bar the tests stop the clock. */
+export const INTO_BAR = 0.05;
 
 export const IN_BAR_2 = START_DELAY + BAR + INTO_BAR;
 
