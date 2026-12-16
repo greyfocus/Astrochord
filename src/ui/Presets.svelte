@@ -42,6 +42,7 @@
       <li>
         <button
           type="button"
+          class="choice"
           aria-describedby={noteId(preset)}
           onclick={() => {
             onload(preset);
@@ -66,13 +67,6 @@
   }
 
   button {
-    min-height: var(--touch-target);
-    padding: var(--space-s) var(--space-m);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    background: var(--surface);
-    color: inherit;
-    font: inherit;
     text-align: left;
     overflow-wrap: anywhere;
   }
