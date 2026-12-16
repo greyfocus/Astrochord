@@ -1,3 +1,4 @@
+import { seededRandom } from '$core/random';
 import { vi } from 'vitest';
 import type { Degree } from '$core/theory';
 import { DEFAULT_PARTS } from '$state/parts';
@@ -22,5 +23,6 @@ export function studioOf(
     },
     vi.fn(),
     TEST_CATALOGUE,
+    seededRandom(1),
   );
 }

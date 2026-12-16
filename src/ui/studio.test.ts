@@ -1,3 +1,4 @@
+import { seededRandom } from '$core/random';
 import { expect, test, vi } from 'vitest';
 import { noteName, pitchClass } from '$core/theory';
 import { soundId } from '$core/sound';
@@ -15,7 +16,7 @@ const ONE: SavedState = {
 
 test('saves once with the new state for each transition that changes it', () => {
   const save = vi.fn();
-  const studio = new Studio(ONE, save, TEST_CATALOGUE);
+  const studio = new Studio(ONE, save, TEST_CATALOGUE, seededRandom(1));
 
   studio.setTempo(bpm(120));
   expect(save).toHaveBeenCalledTimes(1);
@@ -58,7 +59,7 @@ test('saves once with the new state for each transition that changes it', () => 
 
 test('does not save when nothing changes, or for a selection', () => {
   const save = vi.fn();
-  const studio = new Studio(ONE, save, TEST_CATALOGUE);
+  const studio = new Studio(ONE, save, TEST_CATALOGUE, seededRandom(1));
 
   studio.setTempo(studio.settings.tempo);
   studio.select(0);
@@ -68,7 +69,7 @@ test('does not save when nothing changes, or for a selection', () => {
 });
 
 test('reads the chords in the key and scale', () => {
-  const studio = new Studio(ONE, vi.fn(), TEST_CATALOGUE);
+  const studio = new Studio(ONE, vi.fn(), TEST_CATALOGUE, seededRandom(1));
 
   expect(studio.chords.map((c) => c.symbol)).toEqual(['C']);
   studio.setScale('minor');
@@ -82,7 +83,7 @@ test('reads the chords in the key and scale', () => {
 });
 
 test('says whether the saved state changed', () => {
-  const studio = new Studio(ONE, vi.fn(), TEST_CATALOGUE);
+  const studio = new Studio(ONE, vi.fn(), TEST_CATALOGUE, seededRandom(1));
 
   expect(studio.setTempo(studio.settings.tempo)).toBe(false);
   expect(studio.setMeter(studio.settings.meter)).toBe(false);
@@ -112,7 +113,7 @@ function withSounds(chords: string | null, arp: string | null): SavedState {
 }
 
 test('each part plays its own default sound when none was saved', () => {
-  const studio = new Studio(TWO, vi.fn(), TEST_CATALOGUE);
+  const studio = new Studio(TWO, vi.fn(), TEST_CATALOGUE, seededRandom(1));
 
   expect(studio.chordSound).toBe(TEST_SOUND);
   expect(studio.arpSound).toBe(TEST_SOUND_2);
@@ -121,7 +122,7 @@ test('each part plays its own default sound when none was saved', () => {
 
 test('a part setting changes the sequence and is saved', () => {
   const save = vi.fn();
-  const studio = new Studio(TWO, save, TEST_CATALOGUE);
+  const studio = new Studio(TWO, save, TEST_CATALOGUE, seededRandom(1));
   const before = studio.sequence;
 
   expect(studio.setChordPart({ voicing: 'spread' })).toBe(true);
@@ -139,7 +140,7 @@ test('a part setting changes the sequence and is saved', () => {
 });
 
 test('the voicings are the ones the chord part plays, voice-led by default', () => {
-  const studio = new Studio(TWO, vi.fn(), TEST_CATALOGUE);
+  const studio = new Studio(TWO, vi.fn(), TEST_CATALOGUE, seededRandom(1));
   const played = studio.sequence.events.filter((e) => e.part === 'chords');
 
   expect(studio.voicings.flat().map((n) => n.pitch)).toEqual([60, 64, 67, 60, 65, 69]);
@@ -149,7 +150,12 @@ test('the voicings are the ones the chord part plays, voice-led by default', () 
 });
 
 test('an unknown saved sound gives the default sound and a notice', () => {
-  const studio = new Studio(withSounds('harpsichord', null), vi.fn(), TEST_CATALOGUE);
+  const studio = new Studio(
+    withSounds('harpsichord', null),
+    vi.fn(),
+    TEST_CATALOGUE,
+    seededRandom(1),
+  );
 
   expect(studio.chordSound).toBe(TEST_SOUND);
   expect(studio.soundNotices).toEqual([
@@ -158,7 +164,12 @@ test('an unknown saved sound gives the default sound and a notice', () => {
 });
 
 test('two unknown sounds give two notices, the arpeggiator replaced by the fallback', () => {
-  const studio = new Studio(withSounds('harpsichord', 'celesta'), vi.fn(), TEST_CATALOGUE);
+  const studio = new Studio(
+    withSounds('harpsichord', 'celesta'),
+    vi.fn(),
+    TEST_CATALOGUE,
+    seededRandom(1),
+  );
 
   expect(studio.arpSound).toBe(TEST_SOUND);
   expect(studio.soundNotices).toEqual([
@@ -173,7 +184,12 @@ test.each([
   ['sound', { sound: TEST_SOUND_2.id }],
 ] as const)('changing the chord part %s clears its notice and saves the sound', (_n, change) => {
   const save = vi.fn();
-  const studio = new Studio(withSounds('harpsichord', 'celesta'), save, TEST_CATALOGUE);
+  const studio = new Studio(
+    withSounds('harpsichord', 'celesta'),
+    save,
+    TEST_CATALOGUE,
+    seededRandom(1),
+  );
 
   studio.setChordPart(change);
   expect(studio.soundNotices).toEqual([
@@ -184,7 +200,12 @@ test.each([
 });
 
 test('changing an arpeggiator setting clears its notice and saves the sound', () => {
-  const studio = new Studio(withSounds('harpsichord', 'celesta'), vi.fn(), TEST_CATALOGUE);
+  const studio = new Studio(
+    withSounds('harpsichord', 'celesta'),
+    vi.fn(),
+    TEST_CATALOGUE,
+    seededRandom(1),
+  );
 
   studio.setArp({ mode: 'down' });
   expect(studio.parts.arp.sound).toBe(TEST_SOUND.id);
@@ -194,7 +215,7 @@ test('changing an arpeggiator setting clears its notice and saves the sound', ()
 });
 
 test('a setting changed while no sound is saved keeps the default unsaved', () => {
-  const studio = new Studio(TWO, vi.fn(), TEST_CATALOGUE);
+  const studio = new Studio(TWO, vi.fn(), TEST_CATALOGUE, seededRandom(1));
 
   studio.setChordPart({ voicing: 'open' });
   studio.setArp({ on: true });

@@ -1,3 +1,4 @@
+import { seededRandom } from '$core/random';
 import { expect, test, vi } from 'vitest';
 import type { AudioRig } from './audio-link.svelte.js';
 import { TEST_SOUND, TEST_SOUND_2, rig as playbackRig } from '$playback/fake-engine';
@@ -88,6 +89,7 @@ test('a swap still loading when its rig is dropped leaves no stale follow map fo
     },
     vi.fn(),
     TEST_CATALOGUE,
+    seededRandom(1),
   );
   const link = new AudioLink(connect);
   const conductor = new Conductor(link, studio);

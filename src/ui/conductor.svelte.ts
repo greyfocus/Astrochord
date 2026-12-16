@@ -1,13 +1,14 @@
-import { arrangePreview } from '$core/arrangement';
+import { arrangePair, arrangePreview } from '$core/arrangement';
 import type { PositionMap } from '$core/arrangement';
-import type { Chord } from '$core/harmony';
-import type { SoundId, SoundInfo } from '$core/sound';
+import type { Chord, ChordRef } from '$core/harmony';
+import type { SoundInfo } from '$core/sound';
 import { stepsPerBar } from '$core/time';
 import type { Position } from '$core/time';
 import type { VoicedNote } from '$core/voicing';
-import { isFull } from '$state/progression';
+import { followInsert, isFull } from '$state/progression';
 
 import type { AudioLink, AudioRig } from './audio-link.svelte.js';
+import { SoundLoader } from './sound-loader.js';
 import type { Studio } from './studio.svelte.js';
 
 /** A tapped chord as it will sound in the loop, with the sound it is struck in. */
@@ -35,14 +36,20 @@ export class Conductor {
   position: Position | null = $state.raw(null);
   private readonly link: AudioLink;
   private readonly studio: Studio;
+  private readonly sounds: SoundLoader;
+  /** Each kind of request waits for its sounds; only the latest of each, and none overtaken, goes on. */
   private latestTap = 0;
   private latestPlay = 0;
+  private latestPair = 0;
   private swapTicket = 0;
   private queuedFollow: PositionMap | undefined;
+  /** A pair was handed to the player and may still sound. */
+  private pairSounding = false;
 
   constructor(link: AudioLink, studio: Studio) {
     this.link = link;
     this.studio = studio;
+    this.sounds = new SoundLoader(() => studio.sequence);
   }
 
   tap(chord: Chord): void {
@@ -51,32 +58,55 @@ export class Conductor {
     if (isFull(this.studio.progression)) return;
 
     this.studio.add(chord.ref);
-    this.latestTap += 1;
+    this.previewChange(pending, this.studio.progression.length - 1);
+  }
 
-    const ticket = this.latestTap;
-    // Read now: the progression may change while the sounds load.
-    const preview = this.previewOfLast();
+  /** Inserts a chord after the explored one, moves the playhead with its bar and previews it. */
+  insert(ref: ChordRef): void {
+    // Asked for first: iOS unlocks audio only inside the tap's handler.
+    const pending = this.link.get();
+    const index = this.studio.insertAfterExplored(ref);
+
+    if (index === null) return;
+
+    this.arrangementChanged(followInsert(index, this.studio.settings.meter));
+    this.previewChange(pending, index);
+  }
+
+  /**
+   * Stops the loop and strikes the explored chord, then `to`, half a bar each. Returns the
+   * two voicings handed over (empty when nothing is explored), so what is shown is what plays.
+   */
+  hearPair(to: Chord): readonly (readonly VoicedNote[])[] {
+    const pending = this.link.get();
+    const voicings = this.studio.pairVoicings(to);
+    const [first, second] = voicings;
+
+    if (first === undefined || second === undefined) return voicings;
+
+    const sound = this.studio.chordSound;
+    const pair = arrangePair({ first, second, sound, meter: this.studio.settings.meter });
+
+    // A Play, tap or insert still waiting for its sounds neither starts over the pair nor stops it.
+    this.latestPlay += 1;
+    this.latestTap += 1;
+    this.latestPair += 1;
+
+    const ticket = this.latestPair;
 
     void pending.then(async (rig) => {
       if (rig === null) return;
 
-      const ready = await this.loaded(rig, preview?.sound);
+      const ready = await this.sounds.loaded(rig, sound);
 
-      if (rig !== this.link.rig) return;
+      if (!ready || ticket !== this.latestPair || rig !== this.link.rig) return;
 
-      if (!ready) {
-        this.stopPlayer(rig);
-
-        return;
-      }
-
-      // setSequence cancels notes not yet started, so it comes before the preview.
-      this.swap(rig);
-
-      if (ticket === this.latestTap && preview !== null) this.preview(rig, preview);
-
-      this.refreshPlaying(rig.player.isPlaying());
+      this.stopPlayer(rig);
+      rig.player.preview(pair, this.studio.settings.tempo);
+      this.pairSounding = true;
     });
+
+    return voicings;
   }
 
   toggle(): void {
@@ -85,23 +115,24 @@ export class Conductor {
     this.latestPlay += 1;
 
     const ticket = this.latestPlay;
-    const player = this.link.rig?.player;
+    const playingRig = this.link.rig;
 
-    if (player?.isPlaying() === true) {
-      player.stop();
-      this.refreshPlaying(player.isPlaying());
+    if (playingRig?.player.isPlaying() === true) {
+      this.stopPlayer(playingRig);
 
       return;
     }
 
+    this.latestPair += 1;
     void pending.then(async (rig) => {
       if (rig === null) return;
 
-      const ready = await this.loaded(rig);
+      const ready = await this.sounds.loaded(rig);
 
       // A rig dropped as dead while its sounds loaded must not start playing.
       if (!ready || ticket !== this.latestPlay || rig !== this.link.rig) return;
 
+      this.stopPair(rig);
       rig.player.play(this.studio.sequence, this.studio.settings.tempo);
       this.refreshPlaying(rig.player.isPlaying());
     });
@@ -154,9 +185,43 @@ export class Conductor {
     }
   }
 
-  /** The tapped chord, last in the progression, as the loop voices it. */
-  private previewOfLast(): Preview | null {
-    const notes = this.studio.voicings.at(-1);
+  /**
+   * The progression changed by a tap or an insert: once the sounds load, swap the loop,
+   * then, unless a later request took over, preview chord `index` as the loop voices it.
+   */
+  private previewChange(pending: Promise<AudioRig | null>, index: number): void {
+    this.latestTap += 1;
+    this.latestPair += 1;
+
+    const ticket = this.latestTap;
+    // Read now: the progression may change while the sounds load.
+    const preview = this.previewOf(index);
+
+    void pending.then(async (rig) => {
+      if (rig === null) return;
+
+      const ready = await this.sounds.loaded(rig, preview?.sound);
+
+      if (rig !== this.link.rig) return;
+
+      if (!ready) {
+        this.stopPlayer(rig);
+
+        return;
+      }
+
+      // setSequence cancels notes not yet started, so it comes before the preview.
+      this.swap(rig);
+
+      if (ticket === this.latestTap && preview !== null) this.preview(rig, preview);
+
+      this.refreshPlaying(rig.player.isPlaying());
+    });
+  }
+
+  /** Chord `index` of the progression, as the loop voices it. */
+  private previewOf(index: number): Preview | null {
+    const notes = this.studio.voicings[index];
 
     return notes === undefined ? null : { notes, sound: this.studio.chordSound };
   }
@@ -164,7 +229,18 @@ export class Conductor {
   private preview(rig: AudioRig, { notes, sound }: Preview): void {
     const { meter, tempo } = this.studio.settings;
 
+    // A pair's second chord must not land over the preview.
+    this.stopPair(rig);
     rig.player.preview(arrangePreview({ notes, sound, meter }), tempo);
+  }
+
+  /** Silences a pair that may still sound; a running loop was started after it, which already did. */
+  private stopPair(rig: AudioRig): void {
+    if (!this.pairSounding) return;
+
+    this.pairSounding = false;
+
+    if (!rig.player.isPlaying()) rig.player.stop();
   }
 
   /**
@@ -183,14 +259,14 @@ export class Conductor {
 
     if (!rig.player.isPlaying()) return;
 
-    if (this.ready(rig)) {
+    if (this.sounds.ready(rig)) {
       rig.player.setSequence(this.studio.sequence, queued);
 
       return;
     }
 
     this.queuedFollow = queued;
-    void this.loaded(rig).then((ready) => {
+    void this.sounds.loaded(rig).then((ready) => {
       if (ticket !== this.swapTicket) return;
 
       this.queuedFollow = undefined;
@@ -207,44 +283,10 @@ export class Conductor {
     } else this.stopPlayer(rig);
   }
 
-  /** A load failed: the loop cannot show what it plays, so it stops. */
+  /** Stops and releases whatever sounds, a loop or a pair alike. */
   private stopPlayer(rig: AudioRig): void {
     rig.player.stop();
+    this.pairSounding = false;
     this.refreshPlaying(rig.player.isPlaying());
-  }
-
-  /** The sounds of the loop's notes, and `also`, once each. */
-  private neededSounds(also?: SoundInfo): readonly SoundId[] {
-    const played = this.studio.sequence.events.map((e) => e.sound);
-
-    return [...played, ...(also === undefined ? [] : [also.id])].filter(
-      (id, index, all) => all.indexOf(id) === index,
-    );
-  }
-
-  private ready(rig: AudioRig, also?: SoundInfo): boolean {
-    return this.neededSounds(also).every((id) => rig.engine.isLoaded(id));
-  }
-
-  /**
-   * Loads what the loop needs, and again whatever the studio asks for meanwhile, until
-   * nothing new is wanted. False, with the player untouched, when a load fails or does not take.
-   */
-  private async loaded(rig: AudioRig, also?: SoundInfo): Promise<boolean> {
-    let tried = '';
-
-    try {
-      for (;;) {
-        const ids = this.neededSounds(also);
-        const key = ids.join();
-
-        if (key === tried) return this.ready(rig, also);
-
-        tried = key;
-        await Promise.all(ids.map((id) => rig.engine.load(id)));
-      }
-    } catch {
-      return false;
-    }
   }
 }

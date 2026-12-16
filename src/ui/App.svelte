@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { SoundCatalogue } from '$core/arrangement';
+  import type { Random } from '$core/random';
   import { displayName } from '$core/theory';
   import { isFull } from '$state/progression';
   import { loadState, saveState } from '$state/saved';
@@ -25,8 +26,13 @@
     connectAudio,
     store,
     catalogue,
-  }: { connectAudio: ConnectAudio; store: KeyValueStore | null; catalogue: SoundCatalogue } =
-    $props();
+    random,
+  }: {
+    connectAudio: ConnectAudio;
+    store: KeyValueStore | null;
+    catalogue: SoundCatalogue;
+    random: Random;
+  } = $props();
 
   // The link and the studio keep the first props; they never change.
   // svelte-ignore state_referenced_locally
@@ -38,6 +44,7 @@
       saveState(store, state);
     },
     catalogue,
+    random,
   );
   const conductor = new Conductor(link, studio);
   const actions = new Actions(studio, conductor);

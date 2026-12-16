@@ -337,18 +337,18 @@ Run: `npm run check && npm run test:e2e`. Expected: PASS with no test changed ap
 - `Actions` gains `insert`, `hearPair`, `loadPreset`, `rollProgression`, `rollChordPart`, `rollArpSeed` and `undo`; replacing the progression and undo call `conductor.arrangementChanged()`, the part rolls `conductor.partsChanged()`.
 - `src/main.ts`: `const random = seededRandom(freshSeed())`, where `freshSeed` reads one value from `crypto.getRandomValues(new Uint32Array(1))`; `App` gets `random`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 - Studio: `exploredIndex` follows the selection and else the last chord; `next` from G in C major has strong `[C]`; inserting after the selected chord selects the new one; without a selection it appends; `loadPreset(minor-riff)` sets the scale to `minor` and `preset` is that preset until a chord is added; `rollProgression` with `seededRandom(1)` gives four chords and the same four for a fresh studio with the same seed; `undo` restores; `pairVoicings(C)` from G gives G3 B3 D4 then G3 C4 E4; `builtVoicing` for G7 is G3 B3 D4 F4; `explanation` for C–Am–F–G has `back` home; `canUndo` turns on after `loadPreset` and off after `add`; `rollArpSeed` saves a new seed and, in *Random* mode, changes `studio.sequence`'s arpeggio notes.
 - Conductor, with the fake engine: with three chords, chord index 0 selected and bar index 1 playing, inserting (at index 1) keeps the same chord sounding, the playhead moving to bar index 2, and previews the inserted voicing; `hearPair` while playing stops the loop, then the engine gets the first voicing at the preview's start and the second half a bar later; `hearPair` before the sound is loaded loads it first; a second `hearPair` before the first's sound loads plays only the second; two `hearPair` calls after the sound has loaded leave only the second pair's notes after the second call (the first pair's second chord is cancelled); Play pressed while a pair sounds cancels the pair's remaining notes; a Play waiting for sounds when `hearPair` is pressed never starts; Play pressed while `hearPair` waits for its sound plays the loop and the pair never sounds; *Add* right after *Hear the pair* cancels the pair's second chord before the inserted chord's preview; a tap still waiting for sounds when *Hear the pair* is pressed plays nothing, and only the pair sounds; an insert whose sound loads after a swap still waiting for a sound keeps its preview; `playing` is false straight after `hearPair` stops a loop. Replacing while bar 2 (index 1) plays: loading a preset, rolling a progression and undoing each hand the player the new sequence at once, keep the step within the bar where the bar still exists, and leave no note of the old sequence sounding past the swap.
 
-- [ ] **Step 2: Run to verify they fail**
+- [x] **Step 2: Run to verify they fail**
 
 Run: `npx vitest run --project component`. Expected: FAIL.
 
-- [ ] **Step 3: Implement.**
+- [x] **Step 3: Implement.**
 
-- [ ] **Step 4: Verify and commit**
+- [x] **Step 4: Verify and commit**
 
 Run: `npm run check`. Commit: `Explore, insert, hear pairs and roll in the studio`.
 

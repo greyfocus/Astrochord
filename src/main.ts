@@ -1,4 +1,5 @@
 import { mount } from 'svelte';
+import { seededRandom } from '$core/random';
 import { seconds } from '$core/time';
 import type { ContextControls } from '$playback/audio-session';
 import { controlContext, setPlaybackSession } from '$playback/audio-session';
@@ -32,6 +33,14 @@ const connectAudio: ConnectAudio = () => {
   return buildRig(context, controlContext(context));
 };
 
+/** One seed from the browser's entropy: the only randomness the app draws (ADR 0006). */
+function freshSeed(): number {
+  const [seed = 0] = crypto.getRandomValues(new Uint32Array(1));
+
+  return seed;
+}
+
+const random = seededRandom(freshSeed());
 const target = document.getElementById('app');
 
 if (target === null) {
@@ -46,4 +55,12 @@ function browserStore(): Storage | null {
   }
 }
 
-mount(App, { target, props: { connectAudio, store: browserStore(), catalogue: SYNTH_CATALOGUE } });
+mount(App, {
+  target,
+  props: {
+    connectAudio,
+    store: browserStore(),
+    catalogue: SYNTH_CATALOGUE,
+    random,
+  },
+});
