@@ -6,6 +6,7 @@ import { PRESETS } from '$core/presets';
 import { noteName } from '$core/theory';
 import type { ComponentProps } from 'svelte';
 import Explanation from './Explanation.svelte';
+import { BACK_TO_START, EXPLAIN_SUMMARY } from './explorer-copy';
 
 const key = { tonic: noteName('C'), scale: 'major' } as const;
 const ref = (degree: ChordRef['degree'], seventh = false): ChordRef => ({
@@ -34,11 +35,12 @@ const text = (locator: { element(): Element }) =>
   locator.element().textContent.replace(/\s+/g, ' ');
 
 const open = (screen: Awaited<ReturnType<typeof render>>) =>
-  screen.getByText('Explain my progression').click();
+  screen.getByText(EXPLAIN_SUMMARY).click();
 
 test('explains C, Am, F, G chord by chord and back to the start', async () => {
   const screen = await render(Explanation, props([ref(1), ref(6), ref(4), ref(5)]));
 
+  expect(screen.container.querySelector('details')?.open).toBe(false);
   await open(screen);
   expect(screen.getByRole('listitem').elements()).toHaveLength(5);
 
@@ -47,6 +49,10 @@ test('explains C, Am, F, G chord by chord and back to the start', async () => {
   expect(text(second)).toContain('Am · vi');
   expect(text(second)).toContain('Tonic: home, stable and resolved.');
   expect(text(second)).toContain('Smooth');
+  expect(second.element().querySelector('.group')?.textContent).toBe('Smooth');
+  expect(second.element().querySelector('.hint')?.textContent).toBe(
+    'Little movement: C and E stay; G moves to A.',
+  );
   expect(text(second)).toContain('Little movement: C and E stay; G moves to A.');
 
   const fourth = screen.getByRole('listitem').nth(3);
@@ -54,10 +60,11 @@ test('explains C, Am, F, G chord by chord and back to the start', async () => {
   expect(text(fourth)).toContain('The root moves a step, from F to G.');
   expect(text(fourth)).not.toContain('Strong');
   expect(text(fourth)).not.toContain('Smooth');
+  expect(text(fourth)).not.toContain('Twist');
 
   const last = screen.getByRole('listitem').nth(4);
 
-  expect(text(last)).toContain('Back to the start:');
+  expect(text(last)).toContain(BACK_TO_START);
   expect(text(last)).toContain('Strong');
   expect(text(last)).toContain('Perfect cadence: the strongest way home.');
 });
@@ -85,7 +92,7 @@ test('one chord has one item and no way back', async () => {
 
   await open(screen);
   expect(screen.getByRole('listitem').elements()).toHaveLength(1);
-  expect(screen.getByText(/Back to the start/).elements()).toHaveLength(0);
+  expect(screen.getByText(BACK_TO_START).elements()).toHaveLength(0);
 });
 
 test('names the notes that stay and arrive with sevenths', async () => {
@@ -99,5 +106,5 @@ test('names the notes that stay and arrive with sevenths', async () => {
 test('shows nothing for an empty progression', async () => {
   const screen = await render(Explanation, props([]));
 
-  expect(screen.getByText('Explain my progression').elements()).toHaveLength(0);
+  expect(screen.getByText(EXPLAIN_SUMMARY).elements()).toHaveLength(0);
 });

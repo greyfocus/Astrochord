@@ -4,11 +4,10 @@
   import type { Preset } from '$core/presets';
 
   import { chordLabel } from './chord-label.js';
-  import { reasonOf } from './explorer-copy.js';
+  import { BACK_TO_START, EXPLAIN_SUMMARY, GROUP_NAMES, reasonOf } from './explorer-copy.js';
   import { FUNCTION_TEXT } from './function-copy.js';
   import PartSection from './PartSection.svelte';
   import { presetLine } from './preset-copy.js';
-  import { GROUP_NAMES } from './explorer-copy.js';
 
   interface Props {
     key: Key;
@@ -22,25 +21,27 @@
 </script>
 
 {#snippet moveText(move: Move)}
-  {#if move.group !== null}<strong>{GROUP_NAMES[move.group]}</strong>{/if}
-  <span>{reasonOf(key, kind, move)}</span>
+  {#if move.group !== null}<p class="group">{GROUP_NAMES[move.group]}</p>{/if}
+  <p class="hint">{reasonOf(key, kind, move)}</p>
 {/snippet}
 
 {#if chords.length > 0}
-  <PartSection summary="Explain my progression">
+  <PartSection summary={EXPLAIN_SUMMARY}>
     {#if preset !== null}<p>{presetLine(preset)}</p>{/if}
     <ol>
       {#each chords as chord, index (index)}
         {@const move = explanation.into[index] ?? null}
         <li>
-          <strong>{chordLabel(chord)}</strong>
-          <span>{FUNCTION_TEXT[chord.harmonicFunction]}</span>
+          <p class="line">
+            <strong>{chordLabel(chord)}</strong>
+            {FUNCTION_TEXT[chord.harmonicFunction]}
+          </p>
           {#if move !== null}{@render moveText(move)}{/if}
         </li>
       {/each}
       {#if explanation.back !== null}
         <li>
-          <strong>Back to the start:</strong>
+          <p class="line"><strong>{BACK_TO_START}</strong></p>
           {@render moveText(explanation.back)}
         </li>
       {/if}
@@ -51,6 +52,10 @@
 <style>
   p {
     margin: 0;
+  }
+
+  .group {
+    font-weight: bold;
   }
 
   ol {
