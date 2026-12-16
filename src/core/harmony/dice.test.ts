@@ -15,8 +15,9 @@ import type { ChordRef, Key } from './types';
 
 const SEEDS = [1, 2, 3];
 const SAMPLE = 200;
-const SAMPLE_CHORDS = SAMPLE * 3;
-const BORROWED_LIMIT = SAMPLE_CHORDS / 3;
+const CHORDS_AFTER_FIRST = 3;
+const BORROWED_FRACTION_LIMIT = 1 / 3;
+const BORROWED_LIMIT = SAMPLE * CHORDS_AFTER_FIRST * BORROWED_FRACTION_LIMIT;
 const MIN_DISTINCT = 5;
 
 const idOf = (ref: ChordRef): string =>
@@ -86,8 +87,9 @@ describe('randomProgression', () => {
 describe('the way home', () => {
   it.each(cases)('every chord has a strong suggestion home: $scale $kind', ({ scale, kind }) => {
     for (const pc of PITCH_CLASSES) {
-      const k = { tonic: tonicOf(pc, scale), scale: scale };
-      const all = [...palette(k, kind).diatonic, ...palette(k, kind).borrowed];
+      const k = { tonic: tonicOf(pc, scale), scale };
+      const { diatonic, borrowed } = palette(k, kind);
+      const all = [...diatonic, ...borrowed];
       const tonic = resolveChord(k, { degree: 1, borrowed: false, seventh: kind === 'seventh' });
 
       for (const from of all.filter((chord) => !isOwnTonic(chord.ref))) {

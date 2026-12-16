@@ -40,19 +40,25 @@ export function weightedPick<T>(
   items: readonly T[],
   weight: (item: T) => number,
 ): T {
-  const total = items.reduce((sum, item) => sum + weight(item), 0);
+  const weights = items.map(weight);
 
-  if (items.length === 0 || total <= 0) {
+  if (weights.some((w) => !Number.isFinite(w) || w < 0)) {
+    throw new RangeError('A weight is not a finite number of 0 or more');
+  }
+
+  const total = weights.reduce((sum, w) => sum + w, 0);
+
+  if (total <= 0) {
     throw new RangeError('Nothing to pick from');
   }
 
   let remaining = random() * total;
 
-  for (const item of items) {
-    remaining -= weight(item);
+  for (const [i, w] of weights.entries()) {
+    remaining -= w;
 
-    if (remaining < 0) return item;
+    if (remaining < 0) return items[i] as T;
   }
 
-  return items[items.length - 1] as T;
+  return items[weights.reduce((last, w, i) => (w > 0 ? i : last), -1)] as T;
 }

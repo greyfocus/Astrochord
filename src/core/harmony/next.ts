@@ -1,4 +1,4 @@
-import type { ChordKind } from '$core/theory';
+import type { ChordKind, PitchClass } from '$core/theory';
 
 import { classify, scaleNotesOf } from './moves';
 import type { Move, MoveGroup } from './moves';
@@ -12,8 +12,21 @@ export interface Explanation {
   readonly back: Move | null;
 }
 
-const sameChord = (a: Chord, b: Chord): boolean =>
+/** The same degree, borrowed or not: the one chord, whatever its notes. */
+export const sameChord = (a: Chord, b: Chord): boolean =>
   a.ref.degree === b.ref.degree && a.ref.borrowed === b.ref.borrowed;
+
+/** The moves from a chord to every other chord of the list that has a group, in list order. */
+export function suggestionsFrom(
+  scaleNotes: readonly PitchClass[],
+  chords: readonly Chord[],
+  from: Chord,
+): readonly Move[] {
+  return chords
+    .filter((chord) => !sameChord(chord, from))
+    .map((chord) => classify(scaleNotes, from, chord))
+    .filter((move) => move.group !== null);
+}
 
 /** Every other chord of the palette, grouped by how the move to it sounds. */
 export function whereNext(
@@ -23,9 +36,7 @@ export function whereNext(
 ): Readonly<Record<MoveGroup, readonly Move[]>> {
   const scaleNotes = scaleNotesOf(key);
   const { diatonic, borrowed } = palette(key, kind);
-  const moves = [...diatonic, ...borrowed]
-    .filter((chord) => !sameChord(chord, from))
-    .map((chord) => classify(scaleNotes, from, chord));
+  const moves = suggestionsFrom(scaleNotes, [...diatonic, ...borrowed], from);
 
   return {
     strong: moves.filter((move) => move.group === 'strong'),

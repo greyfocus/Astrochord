@@ -64,6 +64,22 @@ describe('weightedPick', () => {
     expect(weightedPick(() => 0.99, ['a', 'b', 'z'], weight)).toBe('b');
   });
 
+  it('falls back to the last item with weight when the draw runs past the total', () => {
+    expect(weightedPick(() => 1, ['z', 'a', 'b', 'z'], weight)).toBe('b');
+  });
+
+  it('rejects weights that are negative or not finite', () => {
+    for (const bad of [-1, Number.NaN, Number.POSITIVE_INFINITY]) {
+      expect(() =>
+        weightedPick(
+          () => 0,
+          ['a', 'b'],
+          (item) => (item === 'a' ? bad : 1),
+        ),
+      ).toThrow(RangeError);
+    }
+  });
+
   it('throws for no items or a total weight of 0', () => {
     expect(() => weightedPick(() => 0, [], weight)).toThrow(RangeError);
     expect(() => weightedPick(() => 0, ['z'], weight)).toThrow(RangeError);

@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import { DEFAULT_ARP } from '$core/arpeggio';
+import { ARP_SEED, DEFAULT_ARP, arpeggiate } from '$core/arpeggio';
 import type { ArpSettings } from '$core/arpeggio';
+import { seededRandom } from '$core/random';
 import type { PatternId } from '$core/rhythm';
 import { soundId } from '$core/sound';
 import type { SoundInfo } from '$core/sound';
@@ -61,7 +62,11 @@ function arranged(
     arp:
       options.arp === undefined
         ? null
-        : { sound: options.arpSound ?? other, settings: options.arp, seed: options.seed ?? 1 },
+        : {
+            sound: options.arpSound ?? other,
+            settings: options.arp,
+            seed: options.seed ?? ARP_SEED,
+          },
   });
 }
 
@@ -206,35 +211,84 @@ describe('the arpeggiator seed', () => {
   const random: ArpSettings = { ...DEFAULT_ARP, mode: 'random', rate: '1/16' };
   const arpPitches = (sequence: Sequence): number[] =>
     sequence.events.filter((e) => e.part === 'arp').map((e) => e.pitch);
+  const barPitches = (sequence: Sequence, bar: number): number[] =>
+    sequence.events
+      .filter((e) => e.part === 'arp' && e.step >= bar * 16 && e.step < (bar + 1) * 16)
+      .map((e) => e.pitch);
+  const expectedBar = (d: Degree, bar: number, seed: number): number[] =>
+    arpeggiate({
+      chord: degree(d),
+      meter: '4/4',
+      settings: random,
+      range: other.range,
+      random: seededRandom(seed + bar),
+    }).map((n) => n.note.pitch);
 
-  it('keeps what package 4 played for seed 1', () => {
-    expect(arranged([1], { arp: random })).toEqual(arranged([1], { arp: random, seed: 1 }));
+  it('seeds each bar with the default seed plus the bar, as package 4 did', () => {
+    const sequence = arranged([1, 4], { arp: random });
+
+    expect(barPitches(sequence, 0)).toEqual(expectedBar(1, 0, ARP_SEED));
+    expect(barPitches(sequence, 1)).toEqual(expectedBar(4, 1, ARP_SEED));
+  });
+
+  it('seeds each bar with the saved seed plus the bar', () => {
+    const sequence = arranged([1, 4], { arp: random, seed: 2 });
+
+    expect(barPitches(sequence, 0)).toEqual(expectedBar(1, 0, 2));
+    expect(barPitches(sequence, 1)).toEqual(expectedBar(4, 1, 2));
   });
 
   it('changes the random notes with another seed, and repeats them for the same one', () => {
     const second = arranged([1], { arp: random, seed: 2 });
 
-    expect(arpPitches(second)).not.toEqual(arpPitches(arranged([1], { arp: random, seed: 1 })));
+    expect(arpPitches(second)).not.toEqual(arpPitches(arranged([1], { arp: random })));
     expect(second).toEqual(arranged([1], { arp: random, seed: 2 }));
   });
 });
 
 describe('arrangePair', () => {
-  it('strikes the first chord at step 0 and the second at half a bar', () => {
-    const voicings = voiceProgression([degree(5), degree(1)], {
+  const pair = (meter: '4/4' | '3/4'): Sequence => {
+    const [first = [], second = []] = voiceProgression([degree(5), degree(1)], {
       style: 'close',
       voiceLeading: true,
       range: wide.range,
     });
-    const [first = [], second = []] = voicings;
-    const sequence = arrangePair({ first, second, sound: wide, meter: '4/4' });
-    const at = (n: number) => sequence.events.filter((e) => e.step === n);
+
+    return arrangePair({ first, second, sound: wide, meter });
+  };
+
+  const summary = (sequence: Sequence): unknown[][] =>
+    sequence.events.map((e) => [e.step, e.length, e.pitch, e.name]);
+
+  it('strikes the first chord at step 0 and the second at half a bar', () => {
+    const sequence = pair('4/4');
 
     expect(sequence.length).toBe(16);
-    expect(sequence.events).toHaveLength(6);
-    expect(at(0).map((e) => e.pitch)).toEqual(first.map((n) => n.pitch));
-    expect(at(8).map((e) => e.pitch)).toEqual(second.map((n) => n.pitch));
-    expect(sequence.events.every((e) => e.length === 8 && e.part === 'chords')).toBe(true);
-    expect(sequence.events.every((e) => e.velocity === 0.8)).toBe(true);
+    expect(summary(sequence)).toEqual([
+      [0, 8, 67, 'G3'],
+      [0, 8, 71, 'B3'],
+      [0, 8, 74, 'D4'],
+      [8, 8, 67, 'G3'],
+      [8, 8, 72, 'C4'],
+      [8, 8, 76, 'E4'],
+    ]);
+    expect(
+      sequence.events.every((e) => e.part === 'chords' && e.sound === 'test' && e.velocity === 0.8),
+    ).toBe(true);
+    expect(new Set(sequence.events.map((e) => e.articulation))).toEqual(new Set(['sustain']));
+  });
+
+  it('puts the second chord at step 6 in 3/4, in a bar of 12', () => {
+    const sequence = pair('3/4');
+
+    expect(sequence.length).toBe(12);
+    expect(summary(sequence)).toEqual([
+      [0, 6, 67, 'G3'],
+      [0, 6, 71, 'B3'],
+      [0, 6, 74, 'D4'],
+      [6, 6, 67, 'G3'],
+      [6, 6, 72, 'C4'],
+      [6, 6, 76, 'E4'],
+    ]);
   });
 });
