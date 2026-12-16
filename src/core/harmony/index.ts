@@ -2,6 +2,7 @@ export { parallelScale } from '$core/theory';
 export { borrowedDegrees, normaliseRef } from './borrowed';
 export { functionOf } from './function';
 export { palette, resolveChord } from './palette';
+export { sameRef, sameRefs } from './refs';
 export type { Chord, ChordRef, HarmonicFunction, Key } from './types';
 export { randomProgression } from './dice';
 export { MOVE_GROUPS, describeMove } from './moves';

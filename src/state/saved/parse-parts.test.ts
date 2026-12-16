@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { ARP_SEED } from '$core/arpeggio';
 import { soundId } from '$core/sound';
 import { DEFAULT_PARTS } from '$state/parts';
 import { parseParts } from './parse-parts';
@@ -67,9 +68,11 @@ describe('parseParts', () => {
   });
 
   it('keeps a package 4 arpeggiator without a seed and gives it seed 1', () => {
-    const old = { ...FULL.arp, seed: undefined };
+    const old: Record<string, unknown> = { ...FULL.arp };
 
-    expect(parseParts({ ...FULL, arp: old }).arp).toEqual({ ...PARSED.arp, seed: 1 });
+    delete old.seed;
+
+    expect(parseParts({ ...FULL, arp: old }).arp).toEqual({ ...PARSED.arp, seed: ARP_SEED });
   });
 
   it('keeps a valid seed at the edges of its range', () => {

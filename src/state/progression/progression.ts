@@ -25,7 +25,7 @@ export function addChord(progression: Progression, ref: ChordRef): Progression {
 
 /** Inserts a chord at an index (0 to the length); returns the same progression when full or the index is bad. */
 export function insertChord(progression: Progression, index: number, ref: ChordRef): Progression {
-  if (isFull(progression) || !Number.isInteger(index) || index < 0 || index > progression.length) {
+  if (isFull(progression) || !(index === progression.length || isIndex(progression, index))) {
     return progression;
   }
 

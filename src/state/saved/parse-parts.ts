@@ -1,4 +1,4 @@
-import { ARP_GATES, ARP_SEED, ARP_MODES, ARP_OCTAVES, ARP_RATES } from '$core/arpeggio';
+import { ARP_GATES, ARP_MODES, ARP_OCTAVES, ARP_RATES, ARP_SEED } from '$core/arpeggio';
 import { SEED_LIMIT } from '$core/random';
 import { PATTERN_IDS } from '$core/rhythm';
 import { soundId } from '$core/sound';

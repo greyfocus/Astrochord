@@ -16,7 +16,10 @@ describe('rollChordPart', () => {
     for (let i = 0; i < DRAWS_FEW; i += 1) {
       const rolled = rollChordPart(DEFAULT_PARTS.chords, random);
 
-      expect(rolled.voicing === 'close' && rolled.pattern === 'block').toBe(false);
+      expect(
+        rolled.voicing === DEFAULT_PARTS.chords.voicing &&
+          rolled.pattern === DEFAULT_PARTS.chords.pattern,
+      ).toBe(false);
     }
   });
 
@@ -27,10 +30,21 @@ describe('rollChordPart', () => {
     for (let i = 0; i < DRAWS_MANY; i += 1) {
       const rolled = rollChordPart(DEFAULT_PARTS.chords, random);
 
-      seen.add(`${String(rolled.voicing)}/${String(rolled.pattern)}`);
+      seen.add(`${rolled.voicing}/${rolled.pattern}`);
     }
 
     expect(seen.size).toBe(PAIR_COUNT - 1);
+  });
+
+  it('never returns a non-default current pair either', () => {
+    const current = { ...DEFAULT_PARTS.chords, voicing: 'spread', pattern: 'ballad' } as const;
+    const random = seededRandom(4);
+
+    for (let i = 0; i < DRAWS_FEW; i += 1) {
+      const rolled = rollChordPart(current, random);
+
+      expect(rolled.voicing === current.voicing && rolled.pattern === current.pattern).toBe(false);
+    }
   });
 
   it('changes only the voicing and the pattern', () => {
@@ -66,7 +80,13 @@ describe('rollArpSeed', () => {
   });
 
   it('skips the current seed even when the draw lands on it', () => {
-    expect(rollArpSeed(0, () => 0)).not.toBe(0);
-    expect(rollArpSeed(0, () => 0)).toBeLessThan(SEED_LIMIT);
+    expect(rollArpSeed(0, () => 0)).toBe(1);
+  });
+
+  it('reaches the top of the range and never leaves it', () => {
+    const top = SEED_LIMIT - 1;
+
+    expect(rollArpSeed(0, () => 1 - Number.EPSILON)).toBe(top);
+    expect(rollArpSeed(top, () => 1 - Number.EPSILON)).toBe(top - 1);
   });
 });

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { noteName, pitchClass } from '$core/theory';
 import { bpm } from '$core/time';
+import { MAX_CHORDS } from '$state/progression';
 import { DEFAULT_STATE } from '$state/saved';
 import {
   add,
@@ -10,6 +11,9 @@ import {
   remove,
   replaceProgression,
   select,
+  setArp,
+  setChordPart,
+  setMeter,
   sessionFrom,
   setChordKind,
   setScale,
@@ -48,7 +52,7 @@ describe('insert', () => {
     const s = withChords(1);
     const fullSession = {
       ...s,
-      saved: { ...s.saved, progression: Array.from({ length: 8 }, () => one) },
+      saved: { ...s.saved, progression: Array.from({ length: MAX_CHORDS }, () => one) },
     };
 
     expect(insert(fullSession, 1, four)).toBe(fullSession);
@@ -129,6 +133,14 @@ describe('what keeps or drops the undo point', () => {
     expect(setTempo(s, bpm(120)).undo).toBe(s.undo);
     expect(setChordKind(s, 'seventh').undo).toBe(s.undo);
     expect(select(s, 0).undo).toBe(s.undo);
+  });
+
+  it('keeps it through meter, chord part and arpeggiator changes', () => {
+    const s = undoable();
+
+    expect(setMeter(s, '3/4').undo).toBe(s.undo);
+    expect(setChordPart(s, { voicing: 'spread' }).undo).toBe(s.undo);
+    expect(setArp(s, { on: true }).undo).toBe(s.undo);
   });
 
   it('drops it when the progression, tonic or scale really change', () => {
