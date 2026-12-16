@@ -5,10 +5,9 @@
 
   import { chordLabel } from './chord-label.js';
   import ChordKeyboard from './ChordKeyboard.svelte';
-  import { reasonOf } from './explorer-copy.js';
+  import { GROUP_TEXT, NO_SUGGESTIONS, WHERE_NEXT_HINT, reasonOf } from './explorer-copy.js';
   import { PAIR_LEGEND, pairKeys } from './pair.js';
   import type { PairView } from './pair.js';
-  import { GROUP_TEXT, NO_SUGGESTIONS, WHERE_NEXT_HINT } from './where-next-copy.js';
 
   interface Props {
     key: Key;
@@ -23,12 +22,19 @@
     onhear: (to: Chord) => void;
   }
 
+  /** The ids tying each group's title to its list. */
+  const GROUP_IDS: Readonly<Record<MoveGroup, string>> = {
+    strong: 'where-next-strong',
+    smooth: 'where-next-smooth',
+    twist: 'where-next-twist',
+  };
+
   const { key, kind, from, next, full, pair, onadd, onhear }: Props = $props();
-  const shown = $derived(pair === null ? null : pairKeys(pair.voicings));
 </script>
 
 <p class="hint">{WHERE_NEXT_HINT}</p>
-{#if pair !== null && shown !== null}
+{#if pair !== null}
+  {@const shown = pairKeys(pair.voicings)}
   <div class="pair">
     <p class="caption">{pair.caption}</p>
     <ChordKeyboard pitches={shown.pitches} marks={shown.marks} label={shown.label} />
@@ -40,11 +46,11 @@
   </div>
 {/if}
 {#each MOVE_GROUPS as group (group)}
-  <h3>{GROUP_TEXT[group]}</h3>
+  <p class="group" id={GROUP_IDS[group]}>{GROUP_TEXT[group]}</p>
   {#if next[group].length === 0}
     <p class="hint">{NO_SUGGESTIONS}</p>
   {:else}
-    <ul class="suggestions">
+    <ul class="suggestions" aria-labelledby={GROUP_IDS[group]}>
       {#each next[group] as move (move.to.symbol + String(move.to.ref.borrowed))}
         <li>
           <div class="buttons">
@@ -78,9 +84,10 @@
 {/each}
 
 <style>
-  h3 {
+  .group {
     margin: var(--space-s) 0 0;
     font-size: 1rem;
+    font-weight: bold;
   }
 
   .suggestions,
@@ -127,22 +134,21 @@
 
   .swatch {
     box-sizing: border-box;
-    width: 1rem;
-    height: 1rem;
-    border: 2px solid var(--chord-part);
+    width: var(--swatch-size);
+    height: var(--swatch-size);
+    border: var(--marker-width) solid transparent;
     border-radius: var(--space-xs);
   }
 
-  .swatch[data-role='arrive'],
-  .swatch[data-role='stay'] {
-    background: var(--chord-part);
+  .swatch[data-role='arrive'] {
+    background: var(--pair-arrive);
   }
 
   .swatch[data-role='stay'] {
-    border-color: var(--accent);
+    background: var(--pair-stay);
   }
 
   .swatch[data-role='leave'] {
-    border-color: var(--ink);
+    border-color: var(--pair-leave);
   }
 </style>

@@ -1,5 +1,6 @@
 import { SEMITONES_PER_OCTAVE, displayName, midi, noteName, pitchName } from '$core/theory';
 import type { Midi, MidiRange } from '$core/theory';
+import type { VoicedNote } from '$core/voicing';
 
 /** The twelve keys of an octave from C, `w` white and `b` black. */
 const KEY_COLOURS = 'wbwbwwbwbwbw';
@@ -39,4 +40,13 @@ export function keyShapes(range: MidiRange): readonly KeyShape[] {
 
     return { pitch, black, whiteBefore, label };
   });
+}
+
+/** A note's name with its octave, as spoken and shown. */
+export const pitchLabel = (note: VoicedNote): string =>
+  displayName(pitchName(note.name, note.pitch));
+
+/** The keys of a note list, as a range. */
+export function spanOf(pitches: readonly Midi[]): MidiRange {
+  return { low: midi(Math.min(...pitches)), high: midi(Math.max(...pitches)) };
 }

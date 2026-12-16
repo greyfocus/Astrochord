@@ -1,8 +1,61 @@
-import type { Key, Move } from '$core/harmony';
+import type { Key, Move, MoveGroup } from '$core/harmony';
 import { displayName, parallelScale, scaleChords } from '$core/theory';
-import type { ChordKind, NoteName } from '$core/theory';
+import type { ChordKind, ChordQuality, IntervalName, NoteName } from '$core/theory';
 
+import type { PairRole } from './keys.js';
 import { SCALE_LABELS } from './scale-copy.js';
+
+export const QUALITY_TEXT: Readonly<Record<ChordQuality, string>> = {
+  major: 'Major chord: a root, a major third and a perfect fifth.',
+  minor: 'Minor chord: a root, a minor third and a perfect fifth.',
+  diminished: 'Diminished chord: a root, a minor third and a diminished fifth.',
+  'major-seventh': 'Major seventh chord: a major chord with a major seventh on top.',
+  'minor-seventh': 'Minor seventh chord: a minor chord with a minor seventh on top.',
+  'dominant-seventh': 'Dominant seventh chord: a major chord with a minor seventh on top.',
+  'half-diminished': 'Half-diminished chord: a diminished chord with a minor seventh on top.',
+};
+
+/** The root in words, with its one-line hint (ADR 0012). */
+export const ROOT_TEXT = 'the root, the note the chord is named after.';
+
+/** Each other interval in words, with its one-line hint (ADR 0012). */
+export const INTERVAL_TEXT: Readonly<
+  Record<Exclude<IntervalName, 'root'>, { name: string; hint: string }>
+> = {
+  'minor-third': { name: 'minor third', hint: 'Gives a minor chord its darker sound.' },
+  'major-third': { name: 'major third', hint: 'Gives a major chord its bright sound.' },
+  'diminished-fifth': { name: 'diminished fifth', hint: 'Tense and unstable.' },
+  'perfect-fifth': { name: 'perfect fifth', hint: 'Solid and open.' },
+  'minor-seventh': { name: 'minor seventh', hint: 'Adds a bluesy pull.' },
+  'major-seventh': { name: 'major seventh', hint: 'Adds a dreamy shimmer.' },
+};
+
+export const WHERE_NEXT_HINT =
+  'Chords that sound good after this one. Add one to put it next in your progression.';
+
+export const GROUP_TEXT: Readonly<Record<MoveGroup, string>> = {
+  strong: 'Strong: tension resolving.',
+  smooth: 'Smooth: shared notes, little movement.',
+  twist: 'Twist: a surprise, or a borrowed colour.',
+};
+
+/** A group's bare name, where its sentence would be too long. */
+export const GROUP_NAMES: Readonly<Record<MoveGroup, string>> = {
+  strong: 'Strong',
+  smooth: 'Smooth',
+  twist: 'Twist',
+};
+
+export const NO_SUGGESTIONS = 'None from here.';
+
+export const NOTHING_TO_EXPLORE = 'Add a chord to explore where it can go next.';
+
+/** What each key does between two chords, in words. */
+export const PAIR_ROLE_TITLES: Readonly<Record<PairRole, string>> = {
+  stay: 'Stays',
+  leave: 'Moves away',
+  arrive: 'Arrives',
+};
 
 const list = (notes: readonly NoteName[]): string => {
   const names = notes.map((note) => displayName(note));

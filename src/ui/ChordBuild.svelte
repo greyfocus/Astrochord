@@ -4,11 +4,11 @@
   import type { ChordTone, Midi } from '$core/theory';
   import type { VoicedNote } from '$core/voicing';
 
+  import { pitchLabel } from './keys.js';
   import type { KeyMark } from './keys.js';
-  import { INTERVAL_TEXT, QUALITY_TEXT } from './build-copy.js';
   import ChordKeyboard from './ChordKeyboard.svelte';
+  import { INTERVAL_TEXT, QUALITY_TEXT, ROOT_TEXT } from './explorer-copy.js';
   import { FUNCTION_TEXT } from './function-copy.js';
-  import { pitchLabel } from './pair.js';
 
   interface Props {
     chord: Chord;
@@ -28,10 +28,11 @@
   const label = $derived(`Notes: ${voicing.map(pitchLabel).join(', ')}`);
 
   function toneLine({ note, interval, semitones }: ChordTone): string {
-    const { name, hint } = INTERVAL_TEXT[interval];
-    const lead = interval === 'root' ? hint : `${name}, ${String(semitones)} half steps. ${hint}`;
+    if (interval === 'root') return `${displayName(note)}: ${ROOT_TEXT}`;
 
-    return `${displayName(note)}: ${lead}`;
+    const { name, hint } = INTERVAL_TEXT[interval];
+
+    return `${displayName(note)}: ${name}, ${String(semitones)} half steps. ${hint}`;
   }
 </script>
 

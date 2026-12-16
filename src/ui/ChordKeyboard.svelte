@@ -4,7 +4,7 @@
 
   import KeyRow from './KeyRow.svelte';
   import type { KeyMark } from './keys.js';
-  import { spanOf } from './pair.js';
+  import { spanOf } from './keys.js';
 
   interface Props {
     /** The pitches the keyboard must reach; it shows every key between them. */

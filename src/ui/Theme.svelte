@@ -30,6 +30,10 @@
     --cell-text-size: 0.7rem;
     --key-label-size: 0.5rem;
     --marker-width: 2px;
+    --swatch-size: 1rem;
+    --pair-stay: #5ec98f;
+    --pair-leave: #e0457b;
+    --pair-arrive: var(--accent);
   }
 
   :global([data-function='tonic']) {

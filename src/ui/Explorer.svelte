@@ -6,10 +6,10 @@
 
   import { chordLabel } from './chord-label.js';
   import ChordBuild from './ChordBuild.svelte';
+  import { NOTHING_TO_EXPLORE } from './explorer-copy.js';
   import PartSection from './PartSection.svelte';
   import type { PairView } from './pair.js';
   import WhereNext from './WhereNext.svelte';
-  import { NOTHING_TO_EXPLORE } from './where-next-copy.js';
 
   interface Props {
     key: Key;
