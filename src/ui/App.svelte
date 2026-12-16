@@ -1,14 +1,11 @@
 <script lang="ts">
   import type { SoundCatalogue } from '$core/arrangement';
-  import type { Chord } from '$core/harmony';
   import { displayName } from '$core/theory';
-  import type { ChordKind, PitchClass, ScaleName } from '$core/theory';
-  import type { Bpm, Meter } from '$core/time';
-  import type { ArpPartSettings, ChordPartSettings } from '$state/parts';
-  import { followMeter, followMove, followRemoval, isFull } from '$state/progression';
+  import { isFull } from '$state/progression';
   import { loadState, saveState } from '$state/saved';
   import type { KeyValueStore } from '$state/saved';
 
+  import { Actions } from './actions.js';
   import { AudioLink } from './audio-link.svelte.js';
   import type { AudioStatus, ConnectAudio } from './audio-link.svelte.js';
   import ChordPalette from './ChordPalette.svelte';
@@ -43,6 +40,7 @@
     catalogue,
   );
   const conductor = new Conductor(link, studio);
+  const actions = new Actions(studio, conductor);
   const STATUS_TEXT: Record<AudioStatus, string> = {
     off: 'Sound starts with your first tap.',
     starting: 'Starting sound…',
@@ -56,83 +54,6 @@
   const heading = $derived(
     `${displayName(studio.key.tonic)} ${SCALE_LABELS[settings.scale].toLowerCase()} · ${String(settings.tempo)} BPM · ${settings.meter}`,
   );
-
-  /** The player hears about a change only when it changed the saved state. */
-  function whenChanged(changed: boolean, notify: () => void): void {
-    if (changed) notify();
-  }
-
-  function changeTonic(tonic: PitchClass): void {
-    whenChanged(studio.setTonic(tonic), () => {
-      conductor.arrangementChanged();
-    });
-  }
-
-  function changeScale(scale: ScaleName): void {
-    whenChanged(studio.setScale(scale), () => {
-      conductor.arrangementChanged();
-    });
-  }
-
-  function changeMeter(meter: Meter): void {
-    const before = settings.meter;
-
-    whenChanged(studio.setMeter(meter), () => {
-      conductor.arrangementChanged(followMeter(before, meter));
-    });
-  }
-
-  function changeTempo(tempo: Bpm): void {
-    whenChanged(studio.setTempo(tempo), () => {
-      conductor.tempoChanged();
-    });
-  }
-
-  function tap(chord: Chord): void {
-    conductor.tap(chord);
-  }
-
-  function toggle(): void {
-    conductor.toggle();
-  }
-
-  function clear(): void {
-    whenChanged(studio.clear(), () => {
-      conductor.arrangementChanged();
-    });
-  }
-
-  function remove(index: number): void {
-    whenChanged(studio.remove(index), () => {
-      conductor.arrangementChanged(followRemoval(index, settings.meter));
-    });
-  }
-
-  function move(from: number, to: number): void {
-    whenChanged(studio.move(from, to), () => {
-      conductor.arrangementChanged(followMove(from, to, settings.meter));
-    });
-  }
-
-  function changeChordPart(change: Partial<ChordPartSettings>): void {
-    whenChanged(studio.setChordPart(change), () => {
-      conductor.partsChanged();
-    });
-  }
-
-  function changeArp(change: Partial<ArpPartSettings>): void {
-    whenChanged(studio.setArp(change), () => {
-      conductor.partsChanged();
-    });
-  }
-
-  function select(index: number | null): void {
-    studio.select(index);
-  }
-
-  function changeKind(kind: ChordKind): void {
-    studio.setChordKind(kind);
-  }
 
   $effect(() => {
     if (!conductor.playing) return;
@@ -155,10 +76,10 @@
   <p class="key">{heading}</p>
   <Settings
     {settings}
-    ontonic={changeTonic}
-    onscale={changeScale}
-    onmeter={changeMeter}
-    ontempo={changeTempo}
+    ontonic={actions.changeTonic}
+    onscale={actions.changeScale}
+    onmeter={actions.changeMeter}
+    ontempo={actions.changeTempo}
   />
   <ChordPalette
     diatonic={studio.palette.diatonic}
@@ -166,8 +87,8 @@
     scale={settings.scale}
     chordKind={settings.chordKind}
     disabled={isFull(studio.progression)}
-    onpick={tap}
-    onkind={changeKind}
+    onpick={actions.tap}
+    onkind={actions.changeKind}
   />
   <FunctionLegend />
   <ProgressionStrip
@@ -175,22 +96,22 @@
     current={conductor.currentBar}
     selected={studio.selected}
     full={isFull(studio.progression)}
-    onselect={select}
-    onremove={remove}
-    onmove={move}
-    onclear={clear}
+    onselect={actions.select}
+    onremove={actions.remove}
+    onmove={actions.move}
+    onclear={actions.clear}
   />
   <ChordPartControls
     settings={studio.parts.chords}
     sound={studio.chordSound}
     sounds={catalogue.sounds}
-    onchange={changeChordPart}
+    onchange={actions.changeChordPart}
   />
   <ArpControls
     settings={studio.parts.arp}
     sound={studio.arpSound}
     sounds={catalogue.sounds}
-    onchange={changeArp}
+    onchange={actions.changeArp}
   />
   <WhatPlays
     sequence={studio.sequence}
@@ -202,7 +123,7 @@
   <Transport
     playing={conductor.playing}
     disabled={studio.progression.length === 0}
-    ontoggle={toggle}
+    ontoggle={actions.toggle}
   />
   <p class="status" role="status">{STATUS_TEXT[link.status]}</p>
   {#each studio.soundNotices as notice (notice)}
