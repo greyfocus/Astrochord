@@ -1,9 +1,10 @@
 import { pick, weightedPick } from '$core/random';
 import type { Random } from '$core/random';
-import type { ChordKind } from '$core/theory';
+import type { ChordKind, PitchClass } from '$core/theory';
 
 import { MOVE_GROUPS, classify, scaleNotesOf } from './moves';
 import type { Move, MoveGroup } from './moves';
+import { sameChord, suggestionsFrom } from './next';
 import { palette, resolveChord } from './palette';
 import type { Chord, ChordRef, Key } from './types';
 
@@ -15,21 +16,17 @@ const GROUP_WEIGHTS: Readonly<Record<MoveGroup, number>> = { strong: 4, smooth: 
 
 /** What every draw of one roll shares: worked out once, since the palette is slow to build. */
 interface Roll {
-  readonly scaleNotes: ReturnType<typeof scaleNotesOf>;
+  readonly scaleNotes: readonly PitchClass[];
   readonly chords: readonly Chord[];
   readonly tonic: Chord;
   readonly random: Random;
 }
 
-const sameChord = (a: Chord, b: Chord): boolean =>
-  a.ref.degree === b.ref.degree && a.ref.borrowed === b.ref.borrowed;
-
 /** The suggestions after a chord, never the tonic chord, that pass the test. */
 function choices(roll: Roll, from: Chord, accept: (move: Move) => boolean): readonly Move[] {
-  return roll.chords
-    .filter((chord) => !sameChord(chord, from) && !sameChord(chord, roll.tonic))
-    .map((chord) => classify(roll.scaleNotes, from, chord))
-    .filter((move) => move.group !== null && accept(move));
+  return suggestionsFrom(roll.scaleNotes, roll.chords, from).filter(
+    (move) => !sameChord(move.to, roll.tonic) && accept(move),
+  );
 }
 
 /** A group first, weighted, among those with a chord; then a chord of it, each equally likely. */
@@ -57,11 +54,11 @@ export function randomProgression(key: Key, kind: ChordKind, random: Random): re
   const homeward = (move: Move): boolean =>
     classify(roll.scaleNotes, move.to, tonic).group === 'strong';
   const progression = [tonic];
+  let from = tonic;
 
   for (let i = 1; i < PROGRESSION_LENGTH; i += 1) {
-    const from = progression[i - 1] as Chord;
-
-    progression.push(draw(roll, from, i === PROGRESSION_LENGTH - 1 ? homeward : () => true));
+    from = draw(roll, from, i === PROGRESSION_LENGTH - 1 ? homeward : () => true);
+    progression.push(from);
   }
 
   return progression.map((chord) => chord.ref);

@@ -164,12 +164,12 @@ export function arrangeProgression(input: ArrangementInput): Sequence {
 
 function struck(
   notes: readonly VoicedNote[],
-  at: number,
+  at: Step,
   length: StepCount,
   sound: SoundInfo,
 ): readonly NoteEvent[] {
   return notes.map((note) => ({
-    step: step(at),
+    step: at,
     length: duration(length),
     pitch: note.pitch,
     name: pitchName(note.name, note.pitch),
@@ -189,7 +189,7 @@ export function arrangePreview(input: {
   const { notes, sound, meter } = input;
   const length = previewLength(meter);
 
-  return { events: struck(notes, 0, length, sound), length };
+  return { events: struck(notes, step(0), length, sound), length };
 }
 
 /** Two chords one after the other, each struck for half a bar: the first at step 0. */
@@ -203,7 +203,10 @@ export function arrangePair(input: {
   const length = previewLength(meter);
 
   return {
-    events: [...struck(first, 0, length, sound), ...struck(second, length, length, sound)],
-    length: stepCount(stepsPerBar(meter)),
+    events: [
+      ...struck(first, step(0), length, sound),
+      ...struck(second, step(length), length, sound),
+    ],
+    length: stepsPerBar(meter),
   };
 }
