@@ -427,20 +427,20 @@ Run: `npm run check && npm run test:e2e`. Commit: `Explore where a chord can go 
 
 Copy and markup: a disclosure with the summary `Explain my progression`, shown when the progression has a chord. When `studio.preset` is set, a first line `${style} · ${name}: ${note}` (`Pop · Axis: The loop behind …`). Then an ordered list, one item per chord: the chord's label, its function line, and for every chord after the first the group (`Strong`, `Smooth`, `Twist`, or nothing) and the move's reason. With two or more chords, a last item `Back to the start:` with the group and reason of `explanation.back`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 - C–Am–F–G: four items; the second reads `Am · vi`, `Tonic: home, stable and resolved.`, `Smooth`, `Little movement: C and E stay; G moves to A.`; the fourth has no group and `The root moves a step, from F to G.`; the last line is `Back to the start:` with `Strong` and `Perfect cadence: the strongest way home.`
 - Loading *Axis* shows `Pop · Axis:` with its note; adding a chord removes it.
 - One chord: one item, no `Back to the start`.
 - C, then Am7 added after switching to sevenths: the second item's reason ends `C, E and G stay; A is added.`, and `Back to the start:` ends `C, E and G stay; A drops out.`
 
-- [ ] **Step 2: Run to verify they fail**
+- [x] **Step 2: Run to verify they fail**
 
 Run: `npx vitest run --project component`. Expected: FAIL.
 
-- [ ] **Step 3: Implement.**
+- [x] **Step 3: Implement.**
 
-- [ ] **Step 4: Verify and commit**
+- [x] **Step 4: Verify and commit**
 
 Run: `npm run check && npm run test:e2e`. Commit: `Explain the progression chord by chord`.
 
