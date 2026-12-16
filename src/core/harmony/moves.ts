@@ -1,5 +1,5 @@
 import { SEMITONES_PER_OCTAVE, pitchClass, scaleChords } from '$core/theory';
-import type { NoteName, PitchClass } from '$core/theory';
+import type { Degree, NoteName, PitchClass } from '$core/theory';
 
 import type { Chord, Key } from './types';
 
@@ -34,9 +34,11 @@ const FALLING_FIFTH = 7;
 /** Roots this many semitones apart or fewer are a step. */
 const STEP_LIMIT = 2;
 
-const SCALE_DEGREE_SIX = 6;
-const SCALE_DEGREE_FIVE = 5;
-const SCALE_DEGREE_FOUR = 4;
+const TONIC_DEGREE: Degree = 1;
+const SUBDOMINANT_DEGREE: Degree = 4;
+const DOMINANT_DEGREE: Degree = 5;
+/** The degree a deceptive cadence lands on instead of the tonic. */
+const SUBMEDIANT_DEGREE: Degree = 6;
 
 type Rule = readonly [(from: Chord, to: Chord) => boolean, MoveKind, MoveGroup | null];
 
@@ -44,15 +46,19 @@ const root = (chord: Chord): PitchClass => pitchClass(chord.notes[0]);
 
 const classes = (chord: Chord): readonly PitchClass[] => chord.notes.map(pitchClass);
 
-const isOwn = (chord: Chord, degree: number): boolean =>
+const isOwn = (chord: Chord, degree: Degree): boolean =>
   !chord.ref.borrowed && chord.degree === degree;
 
 const isDominant = (chord: Chord): boolean =>
-  chord.degree === SCALE_DEGREE_FIVE &&
+  chord.degree === DOMINANT_DEGREE &&
   (chord.quality === 'major' || chord.quality === 'dominant-seventh');
 
+/** Semitones from one pitch class up to the other, from 0 to 11. */
+const semitonesUp = (from: PitchClass, to: PitchClass): number =>
+  (to - from + SEMITONES_PER_OCTAVE) % SEMITONES_PER_OCTAVE;
+
 const fallsFifth = (from: Chord, to: Chord): boolean =>
-  (root(from) - root(to) + SEMITONES_PER_OCTAVE) % SEMITONES_PER_OCTAVE === FALLING_FIFTH;
+  semitonesUp(root(to), root(from)) === FALLING_FIFTH;
 
 const isSame = (from: Chord, to: Chord): boolean => {
   const fromClasses = classes(from);
@@ -72,7 +78,7 @@ const shares = (from: Chord, to: Chord): boolean => {
 };
 
 const isStep = (from: Chord, to: Chord): boolean => {
-  const apart = (root(to) - root(from) + SEMITONES_PER_OCTAVE) % SEMITONES_PER_OCTAVE;
+  const apart = semitonesUp(root(from), root(to));
 
   return Math.min(apart, SEMITONES_PER_OCTAVE - apart) <= STEP_LIMIT;
 };
@@ -81,8 +87,8 @@ const isStep = (from: Chord, to: Chord): boolean => {
 const RULES: readonly Rule[] = [
   [isSame, 'same', null],
   [(_from, to) => to.ref.borrowed, 'borrowed', 'twist'],
-  [(from, to) => isDominant(from) && isOwn(to, SCALE_DEGREE_SIX), 'deceptive', 'twist'],
-  [(from, to) => isOwn(to, 1) && from.harmonicFunction !== 'tonic', 'home', 'strong'],
+  [(from, to) => isDominant(from) && isOwn(to, SUBMEDIANT_DEGREE), 'deceptive', 'twist'],
+  [(from, to) => isOwn(to, TONIC_DEGREE) && from.harmonicFunction !== 'tonic', 'home', 'strong'],
   [fallsFifth, 'falling-fifth', 'strong'],
   [shares, 'shared', 'smooth'],
   [isStep, 'step', null],
@@ -97,7 +103,7 @@ function cadenceOf(kind: MoveKind, from: Chord): Cadence | null {
 
   if (isDominant(from)) return 'perfect';
 
-  return from.degree === SCALE_DEGREE_FOUR ? 'plagal' : null;
+  return from.degree === SUBDOMINANT_DEGREE ? 'plagal' : null;
 }
 
 /** The pitch classes of the key's own scale. */
@@ -110,6 +116,8 @@ export function classify(scaleNotes: readonly PitchClass[], from: Chord, to: Cho
   const [, kind, group] = RULES.find(([test]) => test(from, to)) ?? LEAP_RULE;
   const fromClasses = classes(from);
   const toClasses = classes(to);
+  const inFrom = (note: NoteName): boolean => fromClasses.includes(pitchClass(note));
+  const inTo = (note: NoteName): boolean => toClasses.includes(pitchClass(note));
 
   return {
     from,
@@ -117,10 +125,10 @@ export function classify(scaleNotes: readonly PitchClass[], from: Chord, to: Cho
     group,
     kind,
     cadence: cadenceOf(kind, from),
-    kept: to.notes.filter((_, i) => fromClasses.includes(toClasses[i] as PitchClass)),
-    left: from.notes.filter((_, i) => !toClasses.includes(fromClasses[i] as PitchClass)),
-    arrived: to.notes.filter((_, i) => !fromClasses.includes(toClasses[i] as PitchClass)),
-    outside: to.notes.filter((_, i) => !scaleNotes.includes(toClasses[i] as PitchClass)),
+    kept: to.notes.filter(inFrom),
+    left: from.notes.filter((note) => !inTo(note)),
+    arrived: to.notes.filter((note) => !inFrom(note)),
+    outside: to.notes.filter((note) => !scaleNotes.includes(pitchClass(note))),
   };
 }
 
