@@ -7,10 +7,7 @@ import type { ChordPartSettings } from './parts';
 type VoicingAndPattern = Pick<ChordPartSettings, 'voicing' | 'pattern'>;
 
 /** A voicing and a pattern drawn at random, always a different pair from the current one. */
-export function rollChordPart(
-  settings: ChordPartSettings,
-  random: Random,
-): Partial<ChordPartSettings> {
+export function rollChordPart(settings: ChordPartSettings, random: Random): VoicingAndPattern {
   const pairs: VoicingAndPattern[] = VOICING_STYLES.flatMap((voicing) =>
     PATTERN_IDS.map((pattern) => ({ voicing, pattern })),
   );

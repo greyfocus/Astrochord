@@ -4,8 +4,8 @@ import type { Degree } from '$core/theory';
 import { step } from '$core/time';
 import {
   addChord,
-  barAfterMove,
   barAfterInsert,
+  barAfterMove,
   barAfterRemoval,
   followInsert,
   followMeter,

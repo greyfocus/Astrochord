@@ -1,4 +1,4 @@
-import { normaliseRef } from '$core/harmony';
+import { normaliseRef, sameRefs } from '$core/harmony';
 import type { ChordRef } from '$core/harmony';
 import type { ChordKind, PitchClass, ScaleName } from '$core/theory';
 import type { Bpm, Meter } from '$core/time';
@@ -150,14 +150,6 @@ export function move(session: Session, from: number, to: number): Session {
     progression,
     selected === null ? null : barAfterMove(selected, from, to),
   );
-}
-
-function refKey(progression: Progression): string {
-  return progression.map((ref) => [ref.degree, ref.borrowed, ref.seventh].join('/')).join(' ');
-}
-
-function sameRefs(a: Progression, b: Progression): boolean {
-  return refKey(a) === refKey(b);
 }
 
 function undoPoint(session: Session): UndoPoint {
