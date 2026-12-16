@@ -5,7 +5,15 @@ import { parseParts } from './parse-parts';
 
 const FULL = {
   chords: { voicing: 'spread', voiceLeading: false, pattern: 'ballad', sound: 'pluck' },
-  arp: { on: true, mode: 'alberti', rate: '1/16', octaves: 3, gate: 'long', sound: 'soft-pad' },
+  arp: {
+    on: true,
+    mode: 'alberti',
+    rate: '1/16',
+    octaves: 3,
+    gate: 'long',
+    sound: 'soft-pad',
+    seed: 123,
+  },
 };
 
 const PARSED = parseParts(FULL);
@@ -14,7 +22,15 @@ describe('parseParts', () => {
   it('reads a full record', () => {
     expect(PARSED).toEqual({
       chords: { voicing: 'spread', voiceLeading: false, pattern: 'ballad', sound: 'pluck' },
-      arp: { on: true, mode: 'alberti', rate: '1/16', octaves: 3, gate: 'long', sound: 'soft-pad' },
+      arp: {
+        on: true,
+        mode: 'alberti',
+        rate: '1/16',
+        octaves: 3,
+        gate: 'long',
+        sound: 'soft-pad',
+        seed: 123,
+      },
     });
   });
 
@@ -37,6 +53,10 @@ describe('parseParts', () => {
     ['arp', 'octaves', 4],
     ['arp', 'octaves', 1.5],
     ['arp', 'gate', 'staccato'],
+    ['arp', 'seed', -1],
+    ['arp', 'seed', 1.5],
+    ['arp', 'seed', 2 ** 32],
+    ['arp', 'seed', '7'],
   ] as const)('falls back for %s.%s = %j and keeps the other fields', (part, field, value) => {
     const other = part === 'chords' ? 'arp' : 'chords';
     const parsed = parseParts({ ...FULL, [part]: { ...FULL[part], [field]: value } });
@@ -44,6 +64,20 @@ describe('parseParts', () => {
 
     expect(parsed[part]).toEqual({ ...PARSED[part], [field]: defaults.get(field) });
     expect(parsed[other]).toEqual(PARSED[other]);
+  });
+
+  it('keeps a package 4 arpeggiator without a seed and gives it seed 1', () => {
+    const old = { ...FULL.arp, seed: undefined };
+
+    expect(parseParts({ ...FULL, arp: old }).arp).toEqual({ ...PARSED.arp, seed: 1 });
+  });
+
+  it('keeps a valid seed at the edges of its range', () => {
+    const seed = (value: number) =>
+      parseParts({ ...FULL, arp: { ...FULL.arp, seed: value } }).arp.seed;
+
+    expect(seed(0)).toBe(0);
+    expect(seed(2 ** 32 - 1)).toBe(2 ** 32 - 1);
   });
 
   it('keeps a sound id of the right shape and drops anything else', () => {

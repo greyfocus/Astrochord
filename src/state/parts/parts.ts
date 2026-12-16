@@ -1,4 +1,4 @@
-import { DEFAULT_ARP } from '$core/arpeggio';
+import { ARP_SEED, DEFAULT_ARP } from '$core/arpeggio';
 import type { ArpSettings } from '$core/arpeggio';
 import { DEFAULT_PATTERN } from '$core/rhythm';
 import type { PatternId } from '$core/rhythm';
@@ -13,10 +13,11 @@ export interface ChordPartSettings {
   readonly sound: SoundId | null;
 }
 
-/** The arpeggiator: its own settings, whether it plays, and its sound. */
+/** The arpeggiator: its own settings, whether it plays, its sound and the seed of its random notes. */
 export interface ArpPartSettings extends ArpSettings {
   readonly on: boolean;
   readonly sound: SoundId | null;
+  readonly seed: number;
 }
 
 /** How both parts are played; kept between visits. */
@@ -27,5 +28,5 @@ export interface Parts {
 
 export const DEFAULT_PARTS: Parts = {
   chords: { voicing: 'close', voiceLeading: true, pattern: DEFAULT_PATTERN, sound: null },
-  arp: { ...DEFAULT_ARP, on: false, sound: null },
+  arp: { ...DEFAULT_ARP, on: false, sound: null, seed: ARP_SEED },
 };

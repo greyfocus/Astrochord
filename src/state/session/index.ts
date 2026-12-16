@@ -1,8 +1,10 @@
 export {
   add,
   clear,
+  insert,
   move,
   remove,
+  replaceProgression,
   select,
   sessionFrom,
   setArp,
@@ -12,5 +14,6 @@ export {
   setScale,
   setTempo,
   setTonic,
+  undo,
 } from './session';
-export type { Session } from './session';
+export type { Session, UndoPoint } from './session';

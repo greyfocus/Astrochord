@@ -7,6 +7,7 @@ import {
   addChord,
   barAfterMove,
   barAfterRemoval,
+  insertChord,
   isIndex,
   moveChord,
   removeChord,
@@ -15,14 +16,22 @@ import type { Progression } from '$state/progression';
 import type { SavedState } from '$state/saved';
 import type { Settings } from '$state/settings';
 
-/** The saved state plus which chord, if any, is selected. */
-export interface Session {
-  readonly saved: SavedState;
+/** What replacing the progression took away, so one Undo can bring it back. */
+export interface UndoPoint {
+  readonly scale: ScaleName;
+  readonly progression: Progression;
   readonly selected: number | null;
 }
 
+/** The saved state, which chord (if any) is selected, and the one level of undo (not saved). */
+export interface Session {
+  readonly saved: SavedState;
+  readonly selected: number | null;
+  readonly undo: UndoPoint | null;
+}
+
 export function sessionFrom(saved: SavedState): Session {
-  return { saved, selected: null };
+  return { saved, selected: null, undo: null };
 }
 
 function differs<T extends object>(current: T, change: Partial<T>): boolean {
@@ -51,11 +60,13 @@ function withProgression(
   progression: Progression,
   selected: number | null,
 ): Session {
-  return { saved: { ...session.saved, progression }, selected };
+  return { saved: { ...session.saved, progression }, selected, undo: null };
 }
 
 export function setTonic(session: Session, tonic: PitchClass): Session {
-  return withSettings(session, { tonic });
+  const next = withSettings(session, { tonic });
+
+  return next === session ? session : { ...next, undo: null };
 }
 
 /** Keeps each chord's degree and reads it in the new scale. */
@@ -102,6 +113,17 @@ export function add(session: Session, ref: ChordRef): Session {
     : withProgression(session, progression, session.selected);
 }
 
+/** Inserts a chord at an index; the selection, when there is one, moves to the new chord. */
+export function insert(session: Session, index: number, ref: ChordRef): Session {
+  const progression = insertChord(session.saved.progression, index, ref);
+
+  if (progression === session.saved.progression) return session;
+
+  const { selected } = session;
+
+  return withProgression(session, progression, selected === null ? null : index);
+}
+
 export function remove(session: Session, index: number): Session {
   const progression = removeChord(session.saved.progression, index);
 
@@ -130,10 +152,62 @@ export function move(session: Session, from: number, to: number): Session {
   );
 }
 
+function refKey(progression: Progression): string {
+  return progression.map((ref) => [ref.degree, ref.borrowed, ref.seventh].join('/')).join(' ');
+}
+
+function sameRefs(a: Progression, b: Progression): boolean {
+  return refKey(a) === refKey(b);
+}
+
+function undoPoint(session: Session): UndoPoint {
+  return {
+    scale: session.saved.settings.scale,
+    progression: session.saved.progression,
+    selected: session.selected,
+  };
+}
+
+/** Replaces the progression (and the scale, when given), keeping one undo point. */
+export function replaceProgression(
+  session: Session,
+  progression: Progression,
+  scale: ScaleName = session.saved.settings.scale,
+): Session {
+  const { settings } = session.saved;
+
+  if (scale === settings.scale && sameRefs(progression, session.saved.progression)) return session;
+
+  return {
+    saved: { ...session.saved, progression, settings: { ...settings, scale } },
+    selected: null,
+    undo: undoPoint(session),
+  };
+}
+
 export function clear(session: Session): Session {
   if (session.saved.progression.length === 0 && session.selected === null) return session;
 
-  return withProgression(session, [], null);
+  return { ...withProgression(session, [], null), undo: undoPoint(session) };
+}
+
+/** Brings back what the last replacement took away; the same session without a point. */
+export function undo(session: Session): Session {
+  const point = session.undo;
+
+  if (point === null) return session;
+
+  const { settings } = session.saved;
+
+  return {
+    saved: {
+      ...session.saved,
+      progression: point.progression,
+      settings: { ...settings, scale: point.scale },
+    },
+    selected: point.selected,
+    undo: null,
+  };
 }
 
 export function select(session: Session, selected: number | null): Session {

@@ -1,4 +1,5 @@
-import { ARP_GATES, ARP_MODES, ARP_OCTAVES, ARP_RATES } from '$core/arpeggio';
+import { ARP_GATES, ARP_SEED, ARP_MODES, ARP_OCTAVES, ARP_RATES } from '$core/arpeggio';
+import { SEED_LIMIT } from '$core/random';
 import { PATTERN_IDS } from '$core/rhythm';
 import { soundId } from '$core/sound';
 import type { SoundId } from '$core/sound';
@@ -16,6 +17,13 @@ function parseSound(value: unknown): SoundId | null {
   } catch {
     return null;
   }
+}
+
+function parseSeed(value: unknown): number {
+  const valid =
+    typeof value === 'number' && Number.isInteger(value) && value >= 0 && value < SEED_LIMIT;
+
+  return valid ? value : ARP_SEED;
 }
 
 function parseChords(value: unknown): ChordPartSettings {
@@ -44,6 +52,7 @@ function parseArp(value: unknown): ArpPartSettings {
     octaves: oneOf(ARP_OCTAVES, value.octaves, defaults.octaves),
     gate: oneOf(ARP_GATES, value.gate, defaults.gate),
     sound: parseSound(value.sound),
+    seed: parseSeed(value.seed),
   };
 }
 

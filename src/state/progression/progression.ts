@@ -23,6 +23,15 @@ export function addChord(progression: Progression, ref: ChordRef): Progression {
   return isFull(progression) ? progression : [...progression, ref];
 }
 
+/** Inserts a chord at an index (0 to the length); returns the same progression when full or the index is bad. */
+export function insertChord(progression: Progression, index: number, ref: ChordRef): Progression {
+  if (isFull(progression) || !Number.isInteger(index) || index < 0 || index > progression.length) {
+    return progression;
+  }
+
+  return [...progression.slice(0, index), ref, ...progression.slice(index)];
+}
+
 /** Removes the chord at an index; returns the same progression for an index out of range. */
 export function removeChord(progression: Progression, index: number): Progression {
   if (!isIndex(progression, index)) return progression;
@@ -47,6 +56,11 @@ export function barAfterRemoval(bar: number, removed: number): number | null {
   if (bar === removed) return null;
 
   return bar > removed ? bar - 1 : bar;
+}
+
+/** Where a bar sits after a chord is inserted at an index. */
+export function barAfterInsert(bar: number, index: number): number {
+  return bar < index ? bar : bar + 1;
 }
 
 /** Where a bar sits after the chord at `from` moves to `to`. */
@@ -76,6 +90,11 @@ function mapBar(from: Meter, to: Meter, toBar: (bar: number) => number | null): 
 /** The loop position after a bar is removed: the step in the bar is kept. */
 export function followRemoval(removed: number, meter: Meter): PositionMap {
   return mapBar(meter, meter, (bar) => barAfterRemoval(bar, removed));
+}
+
+/** The loop position after a chord is inserted: the step in the bar is kept. */
+export function followInsert(index: number, meter: Meter): PositionMap {
+  return mapBar(meter, meter, (bar) => barAfterInsert(bar, index));
 }
 
 /** The loop position after a chord moves: the step in the bar is kept. */
