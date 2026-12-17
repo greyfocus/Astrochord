@@ -5,12 +5,14 @@ import type { Chord } from '$core/harmony';
 import { midi, noteName } from '$core/theory';
 import type { VoicedNote } from '$core/voicing';
 import type { ComponentProps } from 'svelte';
+import { suggestionKey } from './pair.js';
 import Theme from './Theme.svelte';
 import WhereNext from './WhereNext.svelte';
 
 const key = { tonic: noteName('C'), scale: 'major' } as const;
 const { diatonic } = palette(key, 'triad');
 const five = diatonic[4] as Chord;
+const one = diatonic[0] as Chord;
 
 const note = (name: string, pitch: number): VoicedNote => ({
   name: noteName(name),
@@ -79,7 +81,11 @@ test('an empty group says so', async () => {
 });
 
 test('the pair keyboard marks the notes that stay, leave and arrive', async () => {
-  const pair = { to: 'C' + 'false', caption: 'G · V to C · I', voicings: [G_CHORD, C_CHORD] };
+  const pair = {
+    toKey: suggestionKey(one),
+    caption: 'G · V to C · I',
+    voicings: [G_CHORD, C_CHORD],
+  };
   const screen = await render(WhereNext, props({ pair }));
   const marked = (name: string) =>
     [...screen.container.querySelectorAll(`[data-pair="${name}"]`)].map((k) =>
@@ -99,7 +105,11 @@ test('the pair keyboard marks the notes that stay, leave and arrive', async () =
 });
 
 test('the pair shows inside the suggestion that was heard, and nowhere else', async () => {
-  const pair = { to: 'Cfalse', caption: 'G · V to C · I', voicings: [G_CHORD, C_CHORD] };
+  const pair = {
+    toKey: suggestionKey(one),
+    caption: 'G · V to C · I',
+    voicings: [G_CHORD, C_CHORD],
+  };
   const screen = await render(WhereNext, props({ pair }));
   const items = [...screen.container.querySelectorAll('li')].filter((li) =>
     li.querySelector('.pair'),
@@ -186,7 +196,7 @@ test.each(keyCases)(
 
     await render(Theme);
 
-    const pair = { to: 'Cfalse', caption: 'pair', voicings };
+    const pair = { toKey: suggestionKey(one), caption: 'pair', voicings };
     const screen = await render(WhereNext, props({ pair }));
     const keyOf = (pitch: number) =>
       screen.container.querySelector(`${selector}[data-pitch="${String(pitch)}"]`) as HTMLElement;
@@ -226,7 +236,7 @@ test.each(keyCases)(
 test('the legend swatch for Stays keeps the light ring on the page', async () => {
   await render(Theme);
 
-  const pair = { to: 'Cfalse', caption: 'pair', voicings: [G_CHORD, C_CHORD] };
+  const pair = { toKey: suggestionKey(one), caption: 'pair', voicings: [G_CHORD, C_CHORD] };
   const screen = await render(WhereNext, props({ pair }));
   const swatch = getComputedStyle(
     screen.container.querySelector('.swatch[data-role="stay"]') as HTMLElement,

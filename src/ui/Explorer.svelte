@@ -76,7 +76,7 @@
     if (explored === null || voicings.length === 0) return;
 
     heard = {
-      to: suggestionKey(to),
+      toKey: suggestionKey(to),
       caption: pairCaption(explored, to),
       voicings,
       index: exploredIndex,

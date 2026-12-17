@@ -79,7 +79,7 @@
             </button>
           </div>
           <p class="hint">{reasonOf(key, move)}</p>
-          {#if pair?.to === suggestionKey(move.to)}{@render pairBlock(pair)}{/if}
+          {#if pair?.toKey === suggestionKey(move.to)}{@render pairBlock(pair)}{/if}
         </li>
       {/each}
     </ul>

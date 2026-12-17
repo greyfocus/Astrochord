@@ -4,6 +4,7 @@ import {
   disclosure,
   expectSoundOnOnce,
   expectTouchTargets,
+  grid,
   gridSquares,
   horizontalOverflow,
   MAX_CHORDS,
@@ -21,6 +22,7 @@ const AXIS = ['C · I', 'G · V', 'Am · vi', 'F · IV'];
 const UNDO = 'Undo: bring back your previous progression';
 const PAIR_NOTES = 'Stays: G3. Moves away: B3, D4. Arrives: C4, E4.';
 const MOST_ROLLS = 20;
+const CHORDS_AFTER_ADD = 3;
 const ARP_CAPTION = 'Arpeggiator, bar 1 of 1';
 
 watchPage();
@@ -40,6 +42,11 @@ async function loadPreset(page: Page, style: string, name: string): Promise<void
 
 async function addChords(page: Page, ...names: string[]): Promise<void> {
   for (const name of names) await tap(page, name);
+}
+
+/** The chord grid's square that is sounding now. */
+function playingStep(page: Page) {
+  return grid(page, 'Chord part').and(page.locator('[aria-current="step"]')).first();
 }
 
 /** The suggestion of the open "Where next" list that offers this pair, with its pair keyboard. */
@@ -63,11 +70,17 @@ test('loads a preset in its own scale and takes it back', async ({ page }) => {
 test('takes back a cleared progression and its selection', async ({ page }) => {
   await page.goto('/');
   await addChords(page, 'C · I', 'G · V');
+  await progressionChips(page).first().getByRole('button').first().click();
+  await expect(disclosure(page, 'Where next after C · I?')).toBeVisible();
   await tap(page, 'Clear');
   await expect(progressionChips(page)).toHaveCount(0);
   await tap(page, UNDO);
   await expect(progressionChips(page)).toHaveText(['C · I', 'G · V']);
-  await expect(disclosure(page, 'Where next after G · V?')).toBeVisible();
+  await expect(progressionChips(page).first().getByRole('button').first()).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await expect(disclosure(page, 'Where next after C · I?')).toBeVisible();
   await expectSoundOnOnce(page);
 });
 
@@ -93,9 +106,7 @@ test('replaces the progression while it plays', async ({ page }) => {
   await loadPreset(page, 'Pop', 'Axis');
   await expect(button(page, 'Stop')).toBeVisible();
   await expect(progressionChips(page)).toHaveText(AXIS);
-  await expect(page.locator('.cell[aria-current="step"]').first()).toBeVisible({
-    timeout: PLAYING_WAIT,
-  });
+  await expect(playingStep(page)).toBeVisible({ timeout: PLAYING_WAIT });
   await expectSoundOnOnce(page);
 });
 
@@ -106,10 +117,8 @@ test('adds a chord while the loop plays', async ({ page }) => {
   await open(page, 'Where next after G · V?');
   await tap(page, 'Add C · I after G · V');
   await expect(button(page, 'Stop')).toBeVisible();
-  await expect(progressionChips(page)).toHaveCount(3);
-  await expect(page.locator('.cell[aria-current="step"]').first()).toBeVisible({
-    timeout: PLAYING_WAIT,
-  });
+  await expect(progressionChips(page)).toHaveCount(CHORDS_AFTER_ADD);
+  await expect(playingStep(page)).toBeVisible({ timeout: PLAYING_WAIT });
   await expectSoundOnOnce(page);
 });
 
