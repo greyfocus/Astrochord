@@ -3,7 +3,15 @@ import { describeMove, palette } from '$core/harmony';
 import type { Chord, Key } from '$core/harmony';
 import { CHORD_KINDS, PITCH_CLASSES, SCALE_NAMES, noteName, tonicOf } from '$core/theory';
 import type { ChordKind, ScaleName } from '$core/theory';
-import { reasonOf } from './explorer-copy.js';
+import {
+  addLabel,
+  builtSummary,
+  hearLabel,
+  pairCaption,
+  reasonOf,
+  toneLine,
+  whereNextSummary,
+} from './explorer-copy.js';
 
 function find(key: Key, kind: ChordKind, symbol: string): Chord {
   const { diatonic, borrowed } = palette(key, kind);
@@ -26,7 +34,7 @@ interface Case {
 function reason({ tonic, scale, from, to, fromKind = 'triad', kind = 'triad' }: Case): string {
   const key: Key = { tonic: noteName(tonic), scale };
 
-  return reasonOf(key, kind, describeMove(key, find(key, fromKind, from), find(key, kind, to)));
+  return reasonOf(key, describeMove(key, find(key, fromKind, from), find(key, kind, to)));
 }
 
 const C = { tonic: 'C', scale: 'major' } as const;
@@ -85,6 +93,13 @@ test('a step, a leap and the same chord', () => {
   expect(reason({ ...C, from: 'C', to: 'C' })).toBe('The same chord again.');
 });
 
+test('the deceptive cadence names the tonic chord in the kind of the move', () => {
+  expect(reason({ ...C, from: 'G7', to: 'Am7', fromKind: 'seventh', kind: 'seventh' })).toContain(
+    'the ear expects Cmaj7, and Am7 arrives',
+  );
+  expect(reason({ ...C, from: 'G', to: 'Am' })).toContain('the ear expects C, and');
+});
+
 test('a seventh added or dropped', () => {
   expect(reason({ ...C, from: 'C', to: 'Am7', kind: 'seventh' })).toBe(
     'Little movement: C, E and G stay; A is added.',
@@ -94,14 +109,12 @@ test('a seventh added or dropped', () => {
   );
 });
 
-/** Every reason from the tonic chord to each chord of the palette, in one key. */
+/** Every reason from each chord of the palette to each other chord, in one key. */
 function reasonsIn(key: Key, kind: ChordKind): string[] {
   const { diatonic, borrowed } = palette(key, kind);
-  const [first] = diatonic;
+  const all = [...diatonic, ...borrowed];
 
-  if (first === undefined) throw new Error('no tonic chord');
-
-  return [...diatonic, ...borrowed].map((to) => reasonOf(key, kind, describeMove(key, first, to)));
+  return all.flatMap((from) => all.map((to) => reasonOf(key, describeMove(key, from, to))));
 }
 
 test('no sentence spells an accidental in plain text, in any key, scale and kind', () => {
@@ -114,4 +127,31 @@ test('no sentence spells an accidental in plain text, in any key, scale and kind
       expect(reasonsIn(key, kind).filter((line) => /[A-G](?:b|#)/.test(line))).toEqual([]);
     }
   }
+});
+
+test('a move without notes to name still reads without a stray "and"', () => {
+  const key: Key = { tonic: noteName('C'), scale: 'major' };
+  const move = describeMove(key, find(key, 'triad', 'C'), find(key, 'triad', 'Fm'));
+
+  expect(reasonOf(key, { ...move, outside: [], kept: [], left: [], arrived: [] })).not.toContain(
+    ' and ',
+  );
+});
+
+test('the sentences built around a chord read as the page shows them', () => {
+  const key: Key = { tonic: noteName('C'), scale: 'major' };
+  const c = find(key, 'triad', 'C');
+  const g = find(key, 'triad', 'G');
+
+  expect(builtSummary(g)).toBe('How G · V is built');
+  expect(whereNextSummary(g)).toBe('Where next after G · V?');
+  expect(pairCaption(g, c)).toBe('G · V to C · I');
+  expect(addLabel(g, c)).toBe('Add C · I after G · V');
+  expect(hearLabel(g, c)).toBe('Hear the pair: G · V then C · I');
+  expect(toneLine({ note: noteName('E'), interval: 'major-third', semitones: 4 })).toBe(
+    'E: major third, 4 half steps. Gives a major chord its bright sound.',
+  );
+  expect(toneLine({ note: noteName('C'), interval: 'root', semitones: 0 })).toBe(
+    'C: the root, the note the chord is named after.',
+  );
 });

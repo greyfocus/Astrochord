@@ -15,6 +15,7 @@
     ARP_RATE_HINT,
     octavesLabel,
     ROLL_ARP_HINT,
+    ROLL_ARP_LABEL,
   } from './part-copy.js';
   import SelectField from './SelectField.svelte';
   import SoundField from './SoundField.svelte';
@@ -79,7 +80,7 @@
       <p class="hint">{ARP_MODE_HINTS[settings.mode]}</p>
     {/if}
     {#if settings.mode === 'random'}
-      <button type="button" class="choice roll" onclick={onroll}>Roll again</button>
+      <button type="button" class="choice roll" onclick={onroll}>{ROLL_ARP_LABEL}</button>
       <p class="hint">{ROLL_ARP_HINT}</p>
     {/if}
     <ToggleGroup

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { ROLL_PROGRESSION_HINT } from './preset-copy.js';
+  import { ROLL_PROGRESSION_HINT, ROLL_PROGRESSION_LABEL, UNDO_LABEL } from './preset-copy.js';
 
   interface Props {
     canUndo: boolean;
@@ -19,17 +19,12 @@
 </script>
 
 <div class="tools">
-  <button type="button" class="choice" bind:this={roll} onclick={onroll}>Roll a progression</button>
+  <button type="button" class="choice" bind:this={roll} onclick={onroll}>
+    {ROLL_PROGRESSION_LABEL}
+  </button>
   <p class="hint">{ROLL_PROGRESSION_HINT}</p>
   {#if canUndo}
-    <button
-      type="button"
-      class="choice"
-      aria-label="Undo: bring back your previous progression"
-      onclick={undo}
-    >
-      Undo
-    </button>
+    <button type="button" class="choice" aria-label={UNDO_LABEL} onclick={undo}> Undo </button>
   {/if}
 </div>
 

@@ -27,12 +27,12 @@
     --key-height: 7rem;
     --roll-row-height: 6px;
     --ink: #11131a;
+    --white-key: #f2f3f7;
     --cell-text-size: 0.7rem;
     --key-label-size: 0.5rem;
     --marker-width: 2px;
     --swatch-size: 1rem;
     --pair-stay: #8a5cf0;
-    --pair-stay-outline: #f2f3f7;
     --pair-leave: #d4356f;
     --pair-arrive: #3f7fe0;
   }

@@ -1,3 +1,4 @@
+import type { Chord } from '$core/harmony';
 import type { Midi } from '$core/theory';
 import type { VoicedNote } from '$core/voicing';
 
@@ -7,9 +8,14 @@ import type { KeyMark, PairRole } from './keys.js';
 
 /** The pair as the keyboard shows it: the voicings that were played, and the caption. */
 export interface PairView {
+  /** Which suggestion was heard: its `suggestionKey`. */
+  readonly to: string;
   readonly caption: string;
   readonly voicings: readonly (readonly VoicedNote[])[];
 }
+
+/** What tells one suggested chord from another in a list. */
+export const suggestionKey = (chord: Chord): string => chord.symbol + String(chord.ref.borrowed);
 
 /** The legend of the pair keyboard, in reading order. */
 export const PAIR_LEGEND: readonly { role: PairRole; title: string }[] = (

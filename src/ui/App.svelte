@@ -132,7 +132,6 @@
   />
   <Explanation
     key={studio.key}
-    kind={settings.chordKind}
     chords={studio.chords}
     explanation={studio.explanation}
     preset={studio.preset}

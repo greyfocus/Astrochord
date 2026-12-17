@@ -1,7 +1,8 @@
-import type { Key, Move, MoveGroup } from '$core/harmony';
+import type { Chord, Key, Move, MoveGroup } from '$core/harmony';
 import { displayName, parallelScale, scaleChords } from '$core/theory';
-import type { ChordKind, ChordQuality, IntervalName, NoteName } from '$core/theory';
+import type { ChordQuality, ChordTone, IntervalName, NoteName } from '$core/theory';
 
+import { chordLabel } from './chord-label.js';
 import type { PairRole } from './keys.js';
 import { SCALE_LABELS } from './scale-copy.js';
 
@@ -40,17 +41,17 @@ export const GROUP_TEXT: Readonly<Record<MoveGroup, string>> = {
 };
 
 /** A group's bare name, where its sentence would be too long. */
-/** The explanation's disclosure title. */
-export const EXPLAIN_SUMMARY = 'Explain my progression';
-
-/** The label of the explanation's last item, the move back to the first chord. */
-export const BACK_TO_START = 'Back to the start:';
-
 export const GROUP_NAMES: Readonly<Record<MoveGroup, string>> = {
   strong: 'Strong',
   smooth: 'Smooth',
   twist: 'Twist',
 };
+
+/** The explanation's disclosure title. */
+export const EXPLAIN_SUMMARY = 'Explain my progression';
+
+/** The label of the explanation's last paragraph, the move back to the first chord. */
+export const BACK_TO_START = 'Back to the start:';
 
 export const NO_SUGGESTIONS = 'None from here.';
 
@@ -67,7 +68,9 @@ const list = (notes: readonly NoteName[]): string => {
   const names = notes.map((note) => displayName(note));
   const last = names[names.length - 1];
 
-  return names.length === 1 ? (last ?? '') : `${names.slice(0, -1).join(', ')} and ${last ?? ''}`;
+  if (last === undefined) return '';
+
+  return names.length === 1 ? last : `${names.slice(0, -1).join(', ')} and ${last}`;
 };
 
 const rootOf = (chord: Move['from']): string => displayName(chord.notes[0]);
@@ -83,8 +86,8 @@ function borrowedLead(key: Key, move: Move): string {
   return `Borrowed from ${parent}: ${list(move.outside)} ${verb} not in ${keyName(key)}, for a ${parallel === 'major' ? 'brighter' : 'darker'} colour.`;
 }
 
-function deceptiveLead(key: Key, kind: ChordKind, move: Move): string {
-  const [tonicChord] = scaleChords(key.tonic, key.scale, kind);
+function deceptiveLead(key: Key, move: Move): string {
+  const [tonicChord] = scaleChords(key.tonic, key.scale, move.to.ref.seventh ? 'seventh' : 'triad');
   const expected = tonicChord === undefined ? '' : displayName(tonicChord.symbol);
 
   return `Deceptive cadence: the ear expects ${expected}, and ${displayName(move.to.symbol)} arrives instead.`;
@@ -99,7 +102,7 @@ function homeLead(key: Key, move: Move): string {
 }
 
 /** The sentence that opens a reason: what kind of move it is. */
-function lead(key: Key, kind: ChordKind, move: Move): string {
+function lead(key: Key, move: Move): string {
   const roots = `from ${rootOf(move.from)} to ${rootOf(move.to)}`;
 
   switch (move.kind) {
@@ -108,7 +111,7 @@ function lead(key: Key, kind: ChordKind, move: Move): string {
     case 'home':
       return homeLead(key, move);
     case 'deceptive':
-      return deceptiveLead(key, kind, move);
+      return deceptiveLead(key, move);
     case 'borrowed':
       return borrowedLead(key, move);
     case 'shared':
@@ -140,8 +143,35 @@ function changes(move: Move): string {
 }
 
 /** Why a move sounds the way it does, naming the notes involved. */
-export function reasonOf(key: Key, kind: ChordKind, move: Move): string {
-  const opening = lead(key, kind, move);
+export function reasonOf(key: Key, move: Move): string {
+  const opening = lead(key, move);
 
   return move.kind === 'same' ? opening : `${opening} ${changes(move)}`;
 }
+
+/** One note of a chord: its name, its interval, the half steps from the root and a hint. */
+export function toneLine({ note, interval, semitones }: ChordTone): string {
+  if (interval === 'root') return `${displayName(note)}: ${ROOT_TEXT}`;
+
+  const { name, hint } = INTERVAL_TEXT[interval];
+
+  return `${displayName(note)}: ${name}, ${String(semitones)} half steps. ${hint}`;
+}
+
+/** The title of the section that shows how a chord is built. */
+export const builtSummary = (chord: Chord): string => `How ${chordLabel(chord)} is built`;
+
+/** The title of the section that suggests what follows a chord. */
+export const whereNextSummary = (chord: Chord): string => `Where next after ${chordLabel(chord)}?`;
+
+/** The caption of a heard pair. */
+export const pairCaption = (from: Chord, to: Chord): string =>
+  `${chordLabel(from)} to ${chordLabel(to)}`;
+
+/** The accessible name of a suggestion's Add button. */
+export const addLabel = (from: Chord, to: Chord): string =>
+  `Add ${chordLabel(to)} after ${chordLabel(from)}`;
+
+/** The accessible name of a suggestion's Hear the pair button. */
+export const hearLabel = (from: Chord, to: Chord): string =>
+  `Hear the pair: ${chordLabel(from)} then ${chordLabel(to)}`;
