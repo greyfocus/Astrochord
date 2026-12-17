@@ -452,7 +452,7 @@ Run: `npm run check && npm run test:e2e`. Commit: `Explain the progression chord
 - Create: `tests/e2e/explorer-and-presets.test.ts`
 - Modify: `tests/e2e/helpers.ts` (shared helpers, if any), `README.md` (package 4's narrow-phone test stays as it is; this package adds its own)
 
-- [ ] **Step 1: Write the failing browser tests**
+- [x] **Step 1: Write the failing browser tests**
 
 Every test asserts no console or page errors; the tests that make sound also assert `Sound on.` and one `AudioContext`.
 - **Preset and undo:** open *Presets*, choose `Rock`, load `Minor riff`: the chips read `Cm · i`, `A♭ · ♭VI`, `B♭ · ♭VII`, `Cm · i`, and the scale select shows *Natural minor*. Press `Undo`: the earlier progression and scale are back.
@@ -465,11 +465,11 @@ Every test asserts no console or page errors; the tests that make sound also ass
 - **Closed by default:** on a fresh page with two chords, the *Presets*, *How it's built*, *Where next?* and *Explain my progression* disclosures are closed.
 - **Narrow phone:** at 320 × 640, with eight seventh chords and every disclosure open (presets, explorer, explanation, both parts): no horizontal overflow of the page; every button, select, range input and `summary` at least 44 px tall and every button 44 px wide.
 
-- [ ] **Step 2: Run to verify they fail, then fix until they pass**
+- [x] **Step 2: Run to verify they fail, then fix until they pass**
 
 Run: `npm run test:e2e`. Expected first: FAIL only where earlier tasks left gaps; then fix the code, not the assertions. Then `npm run check && npm run test:e2e`: all pass in all six projects.
 
-- [ ] **Step 3: Update `README.md`** (what can be tried now: where next with reasons, hear the pair, how a chord is built, the explanation, thirty presets, the dice and undo) and commit: `Test the explorer and presets in browsers`.
+- [x] **Step 3: Update `README.md`** (what can be tried now: where next with reasons, hear the pair, how a chord is built, the explanation, thirty presets, the dice and undo) and commit: `Test the explorer and presets in browsers`.
 
 - [ ] **Step 4: Branch review** (controller)
 

@@ -12,6 +12,9 @@ What you can try now:
 - Switch on an arpeggiator beside them: seven modes, three rates, one to three octaves and three gate lengths.
 - Pick a sound for each part: electric piano, soft pad or pluck.
 - See what plays: a step grid per part, the notes of every chord, a piano roll of the loop and a keyboard that lights the notes sounding now.
+- Ask where a chord can go next: strong, smooth or twist moves, each with a reason that names the notes, and a button to hear the pair.
+- See how a chord is built from intervals, and read your whole progression explained chord by chord.
+- Start from one of thirty presets in six styles, roll a random progression that stays musically sensible, roll a random voicing and pattern, or roll the arpeggiator's notes again; Undo brings back a replaced progression.
 - Close the page and find it all again on your next visit.
 
 Run it locally: `sh scripts/setup.sh`, then `npm run dev` (Node 24).
