@@ -89,6 +89,8 @@
   }
 
   .key[data-pair='stay'] {
+    outline: var(--marker-width) solid var(--pair-stay-outline);
+    outline-offset: -3px;
     background: var(--pair-stay);
   }
 

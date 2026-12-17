@@ -145,6 +145,7 @@
   }
 
   .swatch[data-role='stay'] {
+    border-color: var(--pair-stay-outline);
     background: var(--pair-stay);
   }
 
