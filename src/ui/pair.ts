@@ -9,7 +9,7 @@ import type { KeyMark, PairRole } from './keys.js';
 /** The pair as the keyboard shows it: the voicings that were played, and the caption. */
 export interface PairView {
   /** Which suggestion was heard: its `suggestionKey`. */
-  readonly to: string;
+  readonly toKey: string;
   readonly caption: string;
   readonly voicings: readonly (readonly VoicedNote[])[];
 }

@@ -17,10 +17,10 @@ export const QUALITY_TEXT: Readonly<Record<ChordQuality, string>> = {
 };
 
 /** The root in words, with its one-line hint (ADR 0012). */
-export const ROOT_TEXT = 'the root, the note the chord is named after.';
+const ROOT_TEXT = 'the root, the note the chord is named after.';
 
 /** Each other interval in words, with its one-line hint (ADR 0012). */
-export const INTERVAL_TEXT: Readonly<
+const INTERVAL_TEXT: Readonly<
   Record<Exclude<IntervalName, 'root'>, { name: string; hint: string }>
 > = {
   'minor-third': { name: 'minor third', hint: 'Gives a minor chord its darker sound.' },
