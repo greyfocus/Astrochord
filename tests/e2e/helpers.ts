@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 
 /** Collects console errors and page errors; call it before `page.goto`. */
 export function collectErrors(page: Page): string[] {
@@ -113,4 +113,31 @@ export async function expectTouchTargets(page: Page): Promise<void> {
     if (box.tag === 'BUTTON')
       expect(box.width, `${box.name} width`).toBeGreaterThanOrEqual(TOUCH_TARGET);
   }
+}
+
+/** How long a test waits for the loop to start sounding. */
+export const PLAYING_WAIT = 2000;
+
+/** The disclosure whose summary has this text. */
+export function disclosure(page: Page, summary: string | RegExp): Locator {
+  return page.locator('details').filter({ has: page.locator('summary', { hasText: summary }) });
+}
+
+/** Opens a disclosure by its summary and returns it. */
+export async function open(page: Page, summary: string | RegExp): Promise<Locator> {
+  const details = disclosure(page, summary);
+
+  await details.locator('summary').first().click();
+
+  return details;
+}
+
+/** The squares of the grid whose caption has this text. */
+export function grid(page: Page, caption: string): Locator {
+  return page.locator('figure').filter({ hasText: caption }).locator('.cell');
+}
+
+/** The text of every square of the grid whose caption has this text. */
+export function gridSquares(page: Page, caption: string): Promise<(string | null)[]> {
+  return grid(page, caption).evaluateAll((cells) => cells.map((cell) => cell.textContent));
 }

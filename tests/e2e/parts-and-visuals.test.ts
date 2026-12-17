@@ -4,32 +4,22 @@ import {
   contextCount,
   expectSoundOnOnce,
   expectTouchTargets,
+  grid,
   horizontalOverflow,
   MAX_CHORDS,
   NARROW,
+  open,
+  PLAYING_WAIT,
   STORAGE_KEY,
   tap,
   watchPage,
 } from './helpers.ts';
 
-const PLAYING_WAIT = 2000;
 const SIXTEENTHS_PER_BAR = 16;
 const TWELVE_STEPS = 12;
 const FIFTH_SQUARE = 4;
 
 watchPage();
-
-function section(page: Page, summary: 'Chord part' | 'Arpeggiator'): Locator {
-  return page.locator('details').filter({ has: page.locator('summary', { hasText: summary }) });
-}
-
-async function open(page: Page, summary: 'Chord part' | 'Arpeggiator'): Promise<Locator> {
-  const details = section(page, summary);
-
-  await details.locator('summary').click();
-
-  return details;
-}
 
 function field(details: Locator, label: string): Locator {
   return details.getByRole('combobox', { name: label, exact: true });
@@ -43,10 +33,6 @@ function toggle(details: Locator, group: string, name: string): Locator {
 
 function noteLines(page: Page): Locator {
   return page.getByRole('region', { name: 'Notes' }).getByRole('listitem');
-}
-
-function grid(page: Page, caption: string): Locator {
-  return page.locator('figure').filter({ hasText: caption }).locator('.cell');
 }
 
 test('voices the chords three ways', async ({ page }) => {
