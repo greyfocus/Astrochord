@@ -64,6 +64,16 @@ test.each(changes)('the heard pair clears when %s changes', async (_name, change
   await expect.poll(() => screen.getByText(CAPTION).elements()).toHaveLength(0);
 });
 
+test('the cleared pair stays gone when the change is undone', async () => {
+  const screen = await render(Explorer, props());
+
+  await hearThePair(screen);
+  await screen.rerender(props({ sound: soundId('other') }));
+  await expect.poll(() => screen.getByText(CAPTION).elements()).toHaveLength(0);
+  await screen.rerender(props());
+  await expect.poll(() => screen.getByText(CAPTION).elements()).toHaveLength(0);
+});
+
 test('the heard pair stays while nothing it depends on changes', async () => {
   const screen = await render(Explorer, props());
 

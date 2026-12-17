@@ -111,26 +111,82 @@ test('each group titles its own list, and C is under Strong', async () => {
 const BLACK_FIRST = [note('C#', 73), note('A#', 70), note('F', 77)];
 const BLACK_SECOND = [note('A#', 70), note('D#', 75), note('G', 79)];
 
-test('black keys carry each pair role in colours the legend shares', async () => {
-  await render(Theme);
+const WHITE_KEY = '#f2f3f7';
+const BLACK_KEY = '#11131a';
+const MIN_NON_TEXT_CONTRAST = 3;
+const HEX_DIGITS = 16;
 
-  const pair = { caption: 'pair', voicings: [BLACK_FIRST, BLACK_SECOND] };
-  const screen = await render(WhereNext, props({ pair }));
-  const key = (pitch: number) =>
-    screen.container.querySelector(`.black[data-pitch="${String(pitch)}"]`) as HTMLElement;
-  const swatch = (role: string) =>
-    getComputedStyle(screen.container.querySelector(`.swatch[data-role="${role}"]`) as HTMLElement);
+function luminance(colour: string): number {
+  const channels = (colour.match(/\d+(\.\d+)?/g) ?? []).slice(0, 3).map(Number);
+  const [r = 0, g = 0, b = 0] = channels.map((c) => {
+    const v = c / 255;
 
-  expect(key(70).dataset['pair']).toBe('stay');
-  expect(key(73).dataset['pair']).toBe('leave');
-  expect(key(75).dataset['pair']).toBe('arrive');
-  expect(getComputedStyle(key(70)).backgroundColor).toBe(swatch('stay').backgroundColor);
-  expect(getComputedStyle(key(75)).backgroundColor).toBe(swatch('arrive').backgroundColor);
-  expect(getComputedStyle(key(70)).backgroundColor).not.toBe(
-    getComputedStyle(key(75)).backgroundColor,
-  );
-  expect(getComputedStyle(key(73)).outlineColor).toBe(swatch('leave').borderColor);
-  expect(getComputedStyle(key(73)).outlineColor).not.toBe(
-    getComputedStyle(key(73)).backgroundColor,
-  );
-});
+    return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  });
+
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+function contrast(a: string, b: string): number {
+  const [x, y] = [luminance(a), luminance(b)];
+
+  return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+}
+
+const hexToRgb = (hex: string): string =>
+  `rgb(${[1, 3, 5].map((i) => String(parseInt(hex.slice(i, i + 2), HEX_DIGITS))).join(', ')})`;
+
+const BLACK_PAIR = [BLACK_FIRST, BLACK_SECOND];
+const WHITE_PAIR = [G_CHORD, C_CHORD];
+const keyCases = [
+  { name: 'black', selector: '.black', keyColour: BLACK_KEY, pitches: [70, 73, 75] },
+  { name: 'white', selector: '.key:not(.black)', keyColour: WHITE_KEY, pitches: [67, 71, 72] },
+] as const;
+
+test.each(keyCases)(
+  '$name keys carry each pair role in readable colours the legend shares',
+  async ({ name, selector, keyColour, pitches }) => {
+    const [stayPitch, leavePitch, arrivePitch] = pitches;
+
+    await render(Theme);
+
+    const voicings = name === 'black' ? BLACK_PAIR : WHITE_PAIR;
+    const screen = await render(WhereNext, props({ pair: { caption: 'pair', voicings } }));
+    const keyAt = (pitch: number) =>
+      getComputedStyle(
+        screen.container.querySelector(`${selector}[data-pitch="${String(pitch)}"]`) as HTMLElement,
+      );
+    const swatch = (role: string) =>
+      getComputedStyle(
+        screen.container.querySelector(`.swatch[data-role="${role}"]`) as HTMLElement,
+      );
+    const dataset = (pitch: number) =>
+      (screen.container.querySelector(`${selector}[data-pitch="${String(pitch)}"]`) as HTMLElement)
+        .dataset['pair'];
+    const keyRgb = hexToRgb(keyColour);
+    const stay = keyAt(stayPitch);
+    const leave = keyAt(leavePitch);
+    const arrive = keyAt(arrivePitch);
+
+    expect([dataset(stayPitch), dataset(leavePitch), dataset(arrivePitch)]).toEqual([
+      'stay',
+      'leave',
+      'arrive',
+    ]);
+    expect(stay.backgroundColor).toBe(swatch('stay').backgroundColor);
+    expect(arrive.backgroundColor).toBe(swatch('arrive').backgroundColor);
+    expect(stay.backgroundColor).not.toBe(arrive.backgroundColor);
+    expect(stay.outlineColor).toBe(swatch('stay').borderColor);
+    expect(leave.outlineColor).toBe(swatch('leave').borderColor);
+    expect(arrive.outlineStyle).toBe('none');
+    expect(stay.outlineStyle).toBe('solid');
+    expect(leave.outlineStyle).toBe('solid');
+    expect(leave.backgroundColor).toBe(keyRgb);
+    expect(contrast(stay.backgroundColor, keyRgb)).toBeGreaterThanOrEqual(MIN_NON_TEXT_CONTRAST);
+    expect(contrast(arrive.backgroundColor, keyRgb)).toBeGreaterThanOrEqual(MIN_NON_TEXT_CONTRAST);
+    expect(contrast(leave.outlineColor, keyRgb)).toBeGreaterThanOrEqual(MIN_NON_TEXT_CONTRAST);
+    expect(contrast(stay.outlineColor, stay.backgroundColor)).toBeGreaterThanOrEqual(
+      MIN_NON_TEXT_CONTRAST,
+    );
+  },
+);
