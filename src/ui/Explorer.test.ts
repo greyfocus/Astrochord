@@ -74,6 +74,20 @@ test('the cleared pair stays gone when the change is undone', async () => {
   await expect.poll(() => screen.getByText(CAPTION).elements()).toHaveLength(0);
 });
 
+test('the pair shows under the suggestion that was heard', async () => {
+  const screen = await render(Explorer, props());
+
+  await hearThePair(screen);
+
+  const item = screen
+    .getByRole('button', { name: 'Hear the pair: G · V then C · I' })
+    .element()
+    .closest('li');
+
+  expect(item?.querySelector('.pair')?.textContent).toContain(CAPTION);
+  expect(screen.container.querySelectorAll('.pair')).toHaveLength(1);
+});
+
 test('the heard pair stays while nothing it depends on changes', async () => {
   const screen = await render(Explorer, props());
 

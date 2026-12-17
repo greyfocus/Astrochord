@@ -8,6 +8,7 @@
   import {
     PATTERN_HINTS,
     ROLL_CHORD_PART_HINT,
+    ROLL_CHORD_PART_LABEL,
     VOICE_LEADING_HINT,
     VOICING_HINT,
     VOICING_LABELS,
@@ -71,7 +72,7 @@
   />
   <p class="hint">{PATTERN_HINTS[settings.pattern]}</p>
   <SoundField {sound} {sounds} onchange={chooseSound} />
-  <button type="button" class="choice roll" onclick={onroll}>Roll voicing and pattern</button>
+  <button type="button" class="choice roll" onclick={onroll}>{ROLL_CHORD_PART_LABEL}</button>
   <p class="hint">{ROLL_CHORD_PART_HINT}</p>
 </PartSection>
 

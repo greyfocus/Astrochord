@@ -4,10 +4,15 @@
   import type { SoundId } from '$core/sound';
   import type { VoicedNote } from '$core/voicing';
 
-  import { chordLabel } from './chord-label.js';
   import ChordBuild from './ChordBuild.svelte';
-  import { NOTHING_TO_EXPLORE } from './explorer-copy.js';
+  import {
+    NOTHING_TO_EXPLORE,
+    builtSummary,
+    pairCaption,
+    whereNextSummary,
+  } from './explorer-copy.js';
   import PartSection from './PartSection.svelte';
+  import { suggestionKey } from './pair.js';
   import type { PairView } from './pair.js';
   import WhereNext from './WhereNext.svelte';
 
@@ -71,7 +76,8 @@
     if (explored === null || voicings.length === 0) return;
 
     heard = {
-      caption: `${chordLabel(explored)} to ${chordLabel(to)}`,
+      to: suggestionKey(to),
+      caption: pairCaption(explored, to),
       voicings,
       index: exploredIndex,
       symbol: explored.symbol,
@@ -86,13 +92,12 @@
 {#if explored === null}
   <p class="hint">{NOTHING_TO_EXPLORE}</p>
 {:else}
-  <PartSection summary="How {chordLabel(explored)} is built">
+  <PartSection summary={builtSummary(explored)}>
     <ChordBuild chord={explored} voicing={builtVoicing} />
   </PartSection>
-  <PartSection summary="Where next after {chordLabel(explored)}?">
+  <PartSection summary={whereNextSummary(explored)}>
     <WhereNext
       {key}
-      {kind}
       from={explored}
       {next}
       {full}

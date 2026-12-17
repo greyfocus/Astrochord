@@ -64,7 +64,7 @@
     min-width: 0;
     border: 1px solid #5b627e;
     border-radius: 0 0 var(--space-xs) var(--space-xs);
-    background: #f2f3f7;
+    background: var(--white-key);
   }
 
   .black {
@@ -79,7 +79,9 @@
     background: var(--ink);
   }
 
-  .key[data-outline] {
+  .key[data-outline],
+  .key[data-pair='stay'],
+  .key[data-pair='leave'] {
     outline: var(--marker-width) solid var(--mark);
     outline-offset: -3px;
   }
@@ -88,15 +90,19 @@
     background: var(--pair-arrive);
   }
 
+  /* The ring contrasts with the key under it: dark on a white key, light on a black one. */
   .key[data-pair='stay'] {
-    outline: var(--marker-width) solid var(--pair-stay-outline);
-    outline-offset: -3px;
+    --mark: var(--ink);
+
     background: var(--pair-stay);
   }
 
+  .black[data-pair='stay'] {
+    --mark: var(--white-key);
+  }
+
   .key[data-pair='leave'] {
-    outline: var(--marker-width) solid var(--pair-leave);
-    outline-offset: -3px;
+    --mark: var(--pair-leave);
   }
 
   .key[data-lit~='chords'] {

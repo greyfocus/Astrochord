@@ -1,14 +1,14 @@
 <script lang="ts">
   import type { Chord } from '$core/harmony';
-  import { chordTones, displayName } from '$core/theory';
-  import type { ChordTone, Midi } from '$core/theory';
+  import { chordTones } from '$core/theory';
+  import type { Midi } from '$core/theory';
   import type { VoicedNote } from '$core/voicing';
 
+  import ChordKeyboard from './ChordKeyboard.svelte';
+  import { QUALITY_TEXT, toneLine } from './explorer-copy.js';
+  import { FUNCTION_TEXT } from './function-copy.js';
   import { pitchLabel } from './keys.js';
   import type { KeyMark } from './keys.js';
-  import ChordKeyboard from './ChordKeyboard.svelte';
-  import { INTERVAL_TEXT, QUALITY_TEXT, ROOT_TEXT } from './explorer-copy.js';
-  import { FUNCTION_TEXT } from './function-copy.js';
 
   interface Props {
     chord: Chord;
@@ -26,14 +26,6 @@
     return outlined;
   });
   const label = $derived(`Notes: ${voicing.map(pitchLabel).join(', ')}`);
-
-  function toneLine({ note, interval, semitones }: ChordTone): string {
-    if (interval === 'root') return `${displayName(note)}: ${ROOT_TEXT}`;
-
-    const { name, hint } = INTERVAL_TEXT[interval];
-
-    return `${displayName(note)}: ${name}, ${String(semitones)} half steps. ${hint}`;
-  }
 </script>
 
 <p>{FUNCTION_TEXT[chord.harmonicFunction]}</p>

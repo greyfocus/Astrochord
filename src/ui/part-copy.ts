@@ -70,6 +70,12 @@ export function soundNotice(part: Part, replacement: string): string {
   return `Your saved sound isn't available, so the ${PART_NAMES[part]} uses ${replacement}.`;
 }
 
+/** The button that draws a new voicing and pattern. */
+export const ROLL_CHORD_PART_LABEL = 'Roll voicing and pattern';
+
 export const ROLL_CHORD_PART_HINT = 'Picks a different voicing and rhythm pattern at random.';
+
+/** The button that draws new random arpeggio notes. */
+export const ROLL_ARP_LABEL = 'Roll again';
 
 export const ROLL_ARP_HINT = 'Shuffles the random notes again; they then repeat every loop.';

@@ -1,7 +1,8 @@
-import { pick, SEED_LIMIT } from '$core/random';
+import { SEED_LIMIT, pick } from '$core/random';
 import type { Random } from '$core/random';
 import { PATTERN_IDS } from '$core/rhythm';
 import { VOICING_STYLES } from '$core/voicing';
+
 import type { ChordPartSettings } from './parts';
 
 type VoicingAndPattern = Pick<ChordPartSettings, 'voicing' | 'pattern'>;

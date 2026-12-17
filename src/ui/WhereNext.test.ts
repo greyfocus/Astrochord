@@ -22,7 +22,6 @@ const C_CHORD = [note('C', 72), note('E', 76), note('G', 67)];
 function props(overrides: Partial<ComponentProps<typeof WhereNext>> = {}) {
   return {
     key,
-    kind: 'triad',
     from: five,
     next: whereNext(key, five, 'triad'),
     full: false,
@@ -80,7 +79,7 @@ test('an empty group says so', async () => {
 });
 
 test('the pair keyboard marks the notes that stay, leave and arrive', async () => {
-  const pair = { caption: 'G · V to C · I', voicings: [G_CHORD, C_CHORD] };
+  const pair = { to: 'C' + 'false', caption: 'G · V to C · I', voicings: [G_CHORD, C_CHORD] };
   const screen = await render(WhereNext, props({ pair }));
   const marked = (name: string) =>
     [...screen.container.querySelectorAll(`[data-pair="${name}"]`)].map((k) =>
@@ -97,6 +96,30 @@ test('the pair keyboard marks the notes that stay, leave and arrive', async () =
   await expect
     .element(screen.getByRole('group', { name: 'Stays: G3. Moves away: B3, D4. Arrives: C4, E4.' }))
     .toBeVisible();
+});
+
+test('the pair shows inside the suggestion that was heard, and nowhere else', async () => {
+  const pair = { to: 'Cfalse', caption: 'G · V to C · I', voicings: [G_CHORD, C_CHORD] };
+  const screen = await render(WhereNext, props({ pair }));
+  const items = [...screen.container.querySelectorAll('li')].filter((li) =>
+    li.querySelector('.pair'),
+  );
+
+  expect(screen.container.querySelectorAll('.pair')).toHaveLength(1);
+  expect(items).toHaveLength(1);
+  expect(items[0]?.querySelector('button')?.getAttribute('aria-label')).toBe(
+    'Add C · I after G · V',
+  );
+});
+
+test('two lists in one page keep their own group ids', async () => {
+  const first = await render(WhereNext, props());
+  const second = await render(WhereNext, props());
+  const ids = [first, second].flatMap((screen) =>
+    [...screen.container.querySelectorAll('p.group')].map((p) => p.id),
+  );
+
+  expect(new Set(ids).size).toBe(ids.length);
 });
 
 test('each group titles its own list, and C is under Strong', async () => {
@@ -136,39 +159,47 @@ function contrast(a: string, b: string): number {
 const hexToRgb = (hex: string): string =>
   `rgb(${[1, 3, 5].map((i) => String(parseInt(hex.slice(i, i + 2), HEX_DIGITS))).join(', ')})`;
 
-const BLACK_PAIR = [BLACK_FIRST, BLACK_SECOND];
-const WHITE_PAIR = [G_CHORD, C_CHORD];
+const INK = '#11131a';
 const keyCases = [
-  { name: 'black', selector: '.black', keyColour: BLACK_KEY, pitches: [70, 73, 75] },
-  { name: 'white', selector: '.key:not(.black)', keyColour: WHITE_KEY, pitches: [67, 71, 72] },
+  {
+    name: 'black',
+    selector: '.black',
+    keyColour: BLACK_KEY,
+    pitches: [70, 73, 75],
+    voicings: [BLACK_FIRST, BLACK_SECOND],
+    ring: WHITE_KEY,
+  },
+  {
+    name: 'white',
+    selector: '.key:not(.black)',
+    keyColour: WHITE_KEY,
+    pitches: [67, 71, 72],
+    voicings: [G_CHORD, C_CHORD],
+    ring: INK,
+  },
 ] as const;
 
 test.each(keyCases)(
   '$name keys carry each pair role in readable colours the legend shares',
-  async ({ name, selector, keyColour, pitches }) => {
+  async ({ selector, keyColour, pitches, voicings, ring }) => {
     const [stayPitch, leavePitch, arrivePitch] = pitches;
 
     await render(Theme);
 
-    const voicings = name === 'black' ? BLACK_PAIR : WHITE_PAIR;
-    const screen = await render(WhereNext, props({ pair: { caption: 'pair', voicings } }));
-    const keyAt = (pitch: number) =>
-      getComputedStyle(
-        screen.container.querySelector(`${selector}[data-pitch="${String(pitch)}"]`) as HTMLElement,
-      );
+    const pair = { to: 'Cfalse', caption: 'pair', voicings };
+    const screen = await render(WhereNext, props({ pair }));
+    const keyOf = (pitch: number) =>
+      screen.container.querySelector(`${selector}[data-pitch="${String(pitch)}"]`) as HTMLElement;
     const swatch = (role: string) =>
       getComputedStyle(
         screen.container.querySelector(`.swatch[data-role="${role}"]`) as HTMLElement,
       );
-    const dataset = (pitch: number) =>
-      (screen.container.querySelector(`${selector}[data-pitch="${String(pitch)}"]`) as HTMLElement)
-        .dataset['pair'];
     const keyRgb = hexToRgb(keyColour);
-    const stay = keyAt(stayPitch);
-    const leave = keyAt(leavePitch);
-    const arrive = keyAt(arrivePitch);
+    const stay = getComputedStyle(keyOf(stayPitch));
+    const leave = getComputedStyle(keyOf(leavePitch));
+    const arrive = getComputedStyle(keyOf(arrivePitch));
 
-    expect([dataset(stayPitch), dataset(leavePitch), dataset(arrivePitch)]).toEqual([
+    expect(pitches.map((pitch) => keyOf(pitch).dataset['pair'])).toEqual([
       'stay',
       'leave',
       'arrive',
@@ -176,7 +207,7 @@ test.each(keyCases)(
     expect(stay.backgroundColor).toBe(swatch('stay').backgroundColor);
     expect(arrive.backgroundColor).toBe(swatch('arrive').backgroundColor);
     expect(stay.backgroundColor).not.toBe(arrive.backgroundColor);
-    expect(stay.outlineColor).toBe(swatch('stay').borderColor);
+    expect(stay.outlineColor).toBe(hexToRgb(ring));
     expect(leave.outlineColor).toBe(swatch('leave').borderColor);
     expect(arrive.outlineStyle).toBe('none');
     expect(stay.outlineStyle).toBe('solid');
@@ -188,5 +219,18 @@ test.each(keyCases)(
     expect(contrast(stay.outlineColor, stay.backgroundColor)).toBeGreaterThanOrEqual(
       MIN_NON_TEXT_CONTRAST,
     );
+    expect(contrast(stay.outlineColor, keyRgb)).toBeGreaterThanOrEqual(MIN_NON_TEXT_CONTRAST);
   },
 );
+
+test('the legend swatch for Stays keeps the light ring on the page', async () => {
+  await render(Theme);
+
+  const pair = { to: 'Cfalse', caption: 'pair', voicings: [G_CHORD, C_CHORD] };
+  const screen = await render(WhereNext, props({ pair }));
+  const swatch = getComputedStyle(
+    screen.container.querySelector('.swatch[data-role="stay"]') as HTMLElement,
+  );
+
+  expect(swatch.borderColor).toBe(hexToRgb(WHITE_KEY));
+});

@@ -1,5 +1,5 @@
-import type { Preset, PresetStyle } from '$core/presets';
 import { resolveChord } from '$core/harmony';
+import type { Preset, PresetStyle } from '$core/presets';
 import { displayName, tonicOf } from '$core/theory';
 import type { PitchClass, ScaleName } from '$core/theory';
 
@@ -18,6 +18,12 @@ export const STYLE_LABELS: Readonly<Record<PresetStyle, string>> = {
   lofi: 'Lo-fi',
   edm: 'EDM',
 };
+
+/** The button that draws a new progression. */
+export const ROLL_PROGRESSION_LABEL = 'Roll a progression';
+
+/** The name of the button that brings back the previous progression. */
+export const UNDO_LABEL = 'Undo: bring back your previous progression';
 
 export const ROLL_PROGRESSION_HINT =
   'Four chords that lead into each other and back home, at random.';
